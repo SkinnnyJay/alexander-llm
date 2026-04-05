@@ -1,0 +1,19 @@
+{
+  "name": "@alexander-llm/cli",
+  "version": "0.0.1",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@alexander-llm/application": "workspace:*",
+    "@alexander-llm/domain": "workspace:*",
+    "@alexander-llm/intake": "workspace:*",
+    "@alexander-llm/processing": "workspace:*",
+    "@alexander-llm/vault": "workspace:*",
+    "commander": "^12.1.0"
+  }
+}

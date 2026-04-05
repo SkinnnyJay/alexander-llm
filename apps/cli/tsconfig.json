@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "."
+  },
+  "include": ["src", "tests"],
+  "references": [
+    { "path": "../../packages/errors" },
+    { "path": "../../packages/domain" },
+    { "path": "../../packages/contracts" },
+    { "path": "../../packages/application" },
+    { "path": "../../packages/vault" },
+    { "path": "../../packages/intake" },
+    { "path": "../../packages/processing" }
+  ]
+}

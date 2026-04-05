@@ -1,0 +1,16 @@
+{
+  "name": "@alexander-llm/application",
+  "version": "0.0.1",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@alexander-llm/contracts": "workspace:*",
+    "@alexander-llm/domain": "workspace:*",
+    "@alexander-llm/errors": "workspace:*"
+  }
+}
