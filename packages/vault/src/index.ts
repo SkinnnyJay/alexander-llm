@@ -1,1 +1,1 @@
-export {}
+export { GitVault } from "./git-vault"

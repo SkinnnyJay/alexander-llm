@@ -1,0 +1,130 @@
+import { createError } from "@alexander-llm/errors"
+import type { VaultPort } from "@alexander-llm/application"
+import { normalize } from "./normalizers/index"
+import { contentToSourceId, contentToContentHash } from "./helpers/source-id"
+import type { ServiceOutput } from "@alexander-llm/contracts"
+import { randomUUID } from "crypto"
+
+export interface NormalizeInput {
+  requestId: string
+  requestedAt: string
+  actor: "cli" | "mcp" | "web" | "worker" | "agent"
+  payload: {
+    uri: string
+    tags?: string[]
+    priority: "high" | "normal" | "low"
+  }
+}
+
+export interface NormalizeData {
+  sourceId: string
+  contentHash: string
+  rawPath: string
+  commitHash: string
+  isDuplicate: boolean
+  suggestedPageKind: "entity" | "concept" | "synthesis" | "notebook"
+}
+
+export class Intake {
+  private seenHashes = new Set<string>()
+
+  constructor(private readonly vault: VaultPort) {}
+
+  async normalizeSource(input: NormalizeInput): Promise<ServiceOutput<NormalizeData>> {
+    const start = Date.now()
+
+    try {
+      const content = await normalize(input.payload.uri)
+      const contentHash = contentToContentHash(content)
+      const sourceId = contentToSourceId(content)
+      const isDuplicate = this.seenHashes.has(contentHash)
+      this.seenHashes.add(contentHash)
+
+      const rawPath = `raw/${sourceId}.md`
+
+      if (!isDuplicate) {
+        const writeResult = await this.vault.writeRaw({
+          requestId: randomUUID(),
+          requestedAt: new Date().toISOString(),
+          actor: input.actor,
+          payload: {
+            content,
+            contentHash,
+            sourceId,
+            uri: input.payload.uri,
+            message: `intake.normalize(${sourceId}): ${new URL(input.payload.uri).hostname} → markdown`,
+            branch: "main",
+          },
+        })
+
+        if (!writeResult.ok) {
+          return {
+            ok: false,
+            error: writeResult.error,
+            requestId: input.requestId,
+            respondedAt: new Date().toISOString(),
+            durationMs: Date.now() - start,
+          }
+        }
+
+        await this.vault.appendJournal({
+          requestId: randomUUID(),
+          requestedAt: new Date().toISOString(),
+          actor: input.actor,
+          payload: {
+            entries: [
+              {
+                eventId: randomUUID(),
+                eventKind: "intake.normalize",
+                entityId: sourceId,
+                occurredAt: input.requestedAt,
+                committedAt: new Date().toISOString(),
+                commitHash: writeResult.data.commitHash,
+                summary: `Normalized ${input.payload.uri}`,
+                meta: { uri: input.payload.uri, bytes: content.length },
+              },
+            ],
+          },
+        })
+
+        return {
+          ok: true,
+          data: {
+            sourceId,
+            contentHash,
+            rawPath,
+            commitHash: writeResult.data.commitHash,
+            isDuplicate: false,
+            suggestedPageKind: "concept",
+          },
+          requestId: input.requestId,
+          respondedAt: new Date().toISOString(),
+          durationMs: Date.now() - start,
+        }
+      }
+
+      return {
+        ok: true,
+        data: {
+          sourceId,
+          contentHash,
+          rawPath,
+          commitHash: "",
+          isDuplicate: true,
+          suggestedPageKind: "concept",
+        },
+        requestId: input.requestId,
+        respondedAt: new Date().toISOString(),
+        durationMs: Date.now() - start,
+      }
+    } catch (err) {
+      return {
+        ok: false,
+        error: createError("INTAKE_FETCH_FAILED", "infra", String(err), {}, err),
+        requestId: input.requestId,
+        respondedAt: new Date().toISOString(),
+        durationMs: Date.now() - start,
+      }
+    }
+  }
+}

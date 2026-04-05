@@ -11,6 +11,7 @@
   "dependencies": {
     "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/domain": "workspace:*",
-    "@alexander-llm/errors": "workspace:*"
+    "@alexander-llm/errors": "workspace:*",
+    "zod": "^4.3.6"
   }
 }

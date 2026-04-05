@@ -1,1 +1,25 @@
-export {}
+export { ServiceInputSchema, ServiceOutputSchema, type Actor } from "./envelope"
+export { JobMessageSchema } from "./queue"
+export { JournalEntrySchema, type JournalEntry } from "./journal"
+export {
+  ReadRawInputSchema,
+  ReadPageInputSchema,
+  WriteRawInputSchema,
+  WritePageInputSchema,
+  AppendJournalInputSchema,
+  BranchInputSchema,
+  MergeInputSchema,
+  DiffInputSchema,
+  FileDiffSchema,
+  DiffOutputSchema,
+  type ReadRawInput,
+  type ReadPageInput,
+  type WriteRawInput,
+  type WritePageInput,
+  type AppendJournalInput,
+  type BranchInput,
+  type MergeInput,
+  type DiffInput,
+  type FileDiff,
+} from "./vault"
+export type { ServiceOutput } from "./types"

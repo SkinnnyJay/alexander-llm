@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      dotenv:
+        specifier: ^17.4.1
+        version: 17.4.1
+      simple-git:
+        specifier: ^3.33.0
+        version: 3.33.0
       zod:
         specifier: ^4.3.6
         version: 4.3.6
@@ -33,6 +39,9 @@ importers:
       '@alexander-llm/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@alexander-llm/errors':
+        specifier: workspace:*
+        version: link:../../packages/errors
       '@alexander-llm/intake':
         specifier: workspace:*
         version: link:../../packages/intake
@@ -45,6 +54,10 @@ importers:
       commander:
         specifier: ^12.1.0
         version: 12.1.0
+    devDependencies:
+      simple-git:
+        specifier: ^3.33.0
+        version: 3.33.0
 
   packages/application:
     dependencies:
@@ -57,6 +70,9 @@ importers:
       '@alexander-llm/errors':
         specifier: workspace:*
         version: link:../errors
+      zod:
+        specifier: ^4.3.6
+        version: 4.3.6
 
   packages/contracts:
     dependencies:
@@ -67,7 +83,11 @@ importers:
         specifier: ^4.3.6
         version: 4.3.6
 
-  packages/domain: {}
+  packages/domain:
+    dependencies:
+      zod:
+        specifier: ^4.3.6
+        version: 4.3.6
 
   packages/errors:
     dependencies:
@@ -638,6 +658,10 @@ packages:
     resolution: {integrity: sha512-h5k/5U50IJJFpzfL6nO9jaaumfjO/f2NjK/oYB2Djzm4p9L+3T9qWpZqZ2hAbLPuuYq9wrU08WQyBTL5GbPk5Q==}
     engines: {node: '>=6'}
 
+  dotenv@17.4.1:
+    resolution: {integrity: sha512-k8DaKGP6r1G30Lx8V4+pCsLzKr8vLmV2paqEj1Y55GdAgJuIqpRp5FfajGF8KtwMxCz9qJc6wUIJnm053d/WCw==}
+    engines: {node: '>=12'}
+
   es-module-lexer@1.7.0:
     resolution: {integrity: sha512-jEQoCwk8hyb2AZziIOLhDqpm5+2ww5uIE6lkO/6jcOCusfk6LhMHpXXfBLXTZ7Ydyt0j4VoUQv6uGNYbdW+kBA==}
 
@@ -1162,6 +1186,8 @@ snapshots:
       ms: 2.1.3
 
   deep-eql@5.0.2: {}
+
+  dotenv@17.4.1: {}
 
   es-module-lexer@1.7.0: {}
 

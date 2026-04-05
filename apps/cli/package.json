@@ -10,10 +10,14 @@
   },
   "dependencies": {
     "@alexander-llm/application": "workspace:*",
+    "@alexander-llm/errors": "workspace:*",
     "@alexander-llm/domain": "workspace:*",
     "@alexander-llm/intake": "workspace:*",
     "@alexander-llm/processing": "workspace:*",
     "@alexander-llm/vault": "workspace:*",
     "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "simple-git": "^3.33.0"
   }
 }
