@@ -12,9 +12,10 @@
   },
   "dependencies": {
     "@alexander-llm/application": "workspace:*",
+    "@alexander-llm/config": "workspace:*",
     "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/domain": "workspace:*",
     "@alexander-llm/errors": "workspace:*",
-    "openai": "^6.33.0"
+    "@alexander-llm/providers": "workspace:*"
   }
 }

@@ -1,4 +1,5 @@
-import { compileConceptPage } from "./concept"
+import { compileConceptPage, type CompileContext } from "./concept"
+import { compileRunPage } from "./run"
 
 export type CompilerResult = { title: string; content: string; claimIds: string[] }
 
@@ -6,11 +7,19 @@ export async function compile(
   pageKind: string,
   rawContent: string,
   sourceId: string,
+  ctx?: CompileContext,
 ): Promise<CompilerResult> {
   switch (pageKind) {
     case "concept":
-      return compileConceptPage(rawContent, sourceId)
+    case "entity":
+    case "synthesis":
+    case "notebook":
+      return compileConceptPage(rawContent, sourceId, ctx)
+    case "run":
+      return compileRunPage(rawContent, sourceId)
     default:
       throw new Error(`No compiler for pageKind: ${pageKind}`)
   }
 }
+
+export type { CompileContext } from "./concept"

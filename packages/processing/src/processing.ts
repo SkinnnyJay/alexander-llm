@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto"
 import { createError } from "@alexander-llm/errors"
 import type { VaultPort } from "@alexander-llm/application"
-import { compile } from "./compilers/index"
+import { compile, type CompileContext } from "./compilers/index"
 import { generatePageId } from "./helpers/page-id"
 import { buildPageVaultPath } from "./helpers/vault-path"
 import { buildFrontmatter } from "./helpers/frontmatter"
@@ -29,25 +29,16 @@ export interface CompileData {
   logUpdated: boolean
 }
 
+const INDEX_VAULT_PATH = "system/index.md"
+
 export class Processing {
-  constructor(private readonly vault: VaultPort) {}
+  constructor(
+    private readonly vault: VaultPort,
+    private readonly compileCtx?: CompileContext,
+  ) {}
 
   async compilePage(input: CompileInput): Promise<ServiceOutput<CompileData>> {
     const start = Date.now()
-
-    if (input.payload.pageKind === "run") {
-      return {
-        ok: false,
-        error: createError(
-          "COMPILE_FAILED",
-          "domain",
-          'pageKind "run" is not supported until V1 (LabWiki loop)',
-        ),
-        requestId: input.requestId,
-        respondedAt: new Date().toISOString(),
-        durationMs: 0,
-      }
-    }
 
     const readResult = await this.vault.readRaw({
       requestId: randomUUID(),
@@ -68,7 +59,12 @@ export class Processing {
 
     let compiled: { title: string; content: string; claimIds: string[] }
     try {
-      compiled = await compile(input.payload.pageKind, readResult.data.content, input.payload.sourceId)
+      compiled = await compile(
+        input.payload.pageKind,
+        readResult.data.content,
+        input.payload.sourceId,
+        this.compileCtx,
+      )
     } catch (err) {
       return {
         ok: false,
@@ -122,6 +118,12 @@ export class Processing {
       }
     }
 
+    let indexUpdated = false
+    const indexResult = await this.upsertIndexRow(input.actor, input.payload.branch, pageId, compiled.title, vaultPath)
+    if (indexResult.ok && indexResult.data.updated) {
+      indexUpdated = true
+    }
+
     await this.vault.appendJournal({
       requestId: randomUUID(),
       requestedAt: new Date().toISOString(),
@@ -150,12 +152,74 @@ export class Processing {
         commitHash: writeResult.data.commitHash,
         claimIds: compiled.claimIds,
         backlinks: [],
-        indexUpdated: false,
+        indexUpdated,
         logUpdated: true,
       },
       requestId: input.requestId,
       respondedAt: new Date().toISOString(),
       durationMs: Date.now() - start,
+    }
+  }
+
+  private async upsertIndexRow(
+    actor: CompileInput["actor"],
+    branch: string,
+    pageId: string,
+    title: string,
+    vaultPath: string,
+  ): Promise<ServiceOutput<{ updated: boolean }>> {
+    const read = await this.vault.readPage({
+      requestId: randomUUID(),
+      requestedAt: new Date().toISOString(),
+      actor,
+      payload: { pageId: "index", vaultPath: INDEX_VAULT_PATH },
+    })
+
+    const row = `| [[${pageId}]] ${title} | \`${vaultPath}\` |`
+    let content: string
+    if (!read.ok) {
+      content = ["# Index", "", "| Page | Path |", "|------|------|", row, ""].join("\n")
+    } else {
+      if (read.data.content.includes(`[[${pageId}]]`)) {
+        return {
+          ok: true,
+          data: { updated: false },
+          requestId: randomUUID(),
+          respondedAt: new Date().toISOString(),
+          durationMs: 0,
+        }
+      }
+      content = `${read.data.content.trimEnd()}\n${row}\n`
+    }
+
+    const wr = await this.vault.writePage({
+      requestId: randomUUID(),
+      requestedAt: new Date().toISOString(),
+      actor,
+      payload: {
+        pageId: "index",
+        pageKind: "notebook",
+        vaultPath: INDEX_VAULT_PATH,
+        content,
+        message: `system: index + ${pageId}`,
+        branch,
+      },
+    })
+    if (!wr.ok) {
+      return {
+        ok: false,
+        error: wr.error,
+        requestId: randomUUID(),
+        respondedAt: new Date().toISOString(),
+        durationMs: 0,
+      }
+    }
+    return {
+      ok: true,
+      data: { updated: true },
+      requestId: randomUUID(),
+      respondedAt: new Date().toISOString(),
+      durationMs: 0,
     }
   }
 

@@ -9,6 +9,8 @@
     { "path": "../errors" },
     { "path": "../domain" },
     { "path": "../contracts" },
-    { "path": "../application" }
+    { "path": "../application" },
+    { "path": "../config" },
+    { "path": "../providers" }
   ]
 }

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest"
 import { Processing } from "../src/processing"
 import type { VaultPort } from "@alexander-llm/application"
 import { randomUUID } from "crypto"
+import { createError } from "@alexander-llm/errors"
 
 const mockVault = (): VaultPort => ({
   readRaw: vi.fn().mockResolvedValue({
@@ -11,7 +12,13 @@ const mockVault = (): VaultPort => ({
     respondedAt: "2026-04-05T00:00:00Z",
     durationMs: 1,
   }),
-  readPage: vi.fn(),
+  readPage: vi.fn().mockResolvedValue({
+    ok: false,
+    error: createError("VAULT_READ_FAILED", "infra", "no system/index.md yet"),
+    requestId: randomUUID(),
+    respondedAt: "2026-04-05T00:00:00Z",
+    durationMs: 0,
+  }),
   writeRaw: vi.fn(),
   writePage: vi.fn().mockResolvedValue({
     ok: true,
@@ -64,11 +71,11 @@ describe("Processing.compilePage", () => {
     if (result.ok) {
       expect(result.data.pageId).toMatch(/^pg_/)
       expect(result.data.vaultPath).toContain("wiki/concepts/")
-      expect(result.data.indexUpdated).toBe(false)
+      expect(result.data.indexUpdated).toBe(true)
     }
 
     expect(vault.readRaw).toHaveBeenCalledOnce()
-    expect(vault.writePage).toHaveBeenCalledOnce()
+    expect(vault.writePage).toHaveBeenCalledTimes(2)
     expect(vault.appendJournal).toHaveBeenCalledOnce()
   })
 })
