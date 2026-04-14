@@ -23,3 +23,11 @@ export {
   type FileDiff,
 } from "./vault"
 export type { ServiceOutput } from "./types"
+export { ResearchConfigSchema, type ResearchConfig } from "./research"
+export { IngestProfileSchema, type IngestProfile } from "./ingest-profiles"
+export {
+  SearchKnowledgePayloadSchema,
+  SearchHttpQuerySchema,
+  type SearchKnowledgePayload,
+} from "./search"
+export { VaultFileHttpQuerySchema, type VaultFileHttpQuery } from "./vault-browser"
