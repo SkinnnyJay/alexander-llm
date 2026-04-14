@@ -1,0 +1,38 @@
+import { z } from "zod"
+import { ServiceInputSchema, ServiceOutputSchema, SearchKnowledgePayloadSchema } from "@alexander-llm/contracts"
+import { searchVault } from "@alexander-llm/retrieval"
+import { assertActor } from "../policy"
+
+export const SearchKnowledgeInputSchema = ServiceInputSchema(SearchKnowledgePayloadSchema)
+export const SearchKnowledgeOutputSchema = ServiceOutputSchema(
+  z.object({
+    hits: z.array(
+      z.object({
+        vaultPath: z.string(),
+        title: z.string(),
+        snippet: z.string(),
+      }),
+    ),
+  }),
+)
+
+export type SearchKnowledgeInput = z.infer<typeof SearchKnowledgeInputSchema>
+export type SearchKnowledgeOutput = z.infer<typeof SearchKnowledgeOutputSchema>
+
+export async function searchKnowledge(
+  input: SearchKnowledgeInput,
+  ports: { vaultPath: string },
+): Promise<SearchKnowledgeOutput> {
+  const start = Date.now()
+  assertActor(input.actor)
+  const hits = await searchVault(ports.vaultPath, input.payload.query, input.payload.limit ?? 12)
+  return {
+    ok: true,
+    data: {
+      hits: hits.map((h) => ({ vaultPath: h.vaultPath, title: h.title, snippet: h.snippet })),
+    },
+    requestId: input.requestId,
+    respondedAt: new Date().toISOString(),
+    durationMs: Date.now() - start,
+  }
+}

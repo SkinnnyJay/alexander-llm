@@ -38,7 +38,22 @@ export interface IntakePort {
     requestId: string
     requestedAt: string
     actor: string
-    payload: { uri: string; tags?: string[] | undefined; priority: string }
+    payload: {
+      uri: string
+      tags?: string[] | undefined
+      priority: string
+      ingestProfile?:
+        | "auto"
+        | "url"
+        | "youtube"
+        | "pdf"
+        | "file"
+        | "article"
+        | "crawl"
+        | "batch"
+        | undefined
+      cwd?: string | undefined
+    }
   }): Promise<
     ServiceOutput<{
       sourceId: string

@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
 import type { VaultPort, ProcessingPort } from "../ports"
+import { assertActor } from "../policy"
 
 const CompilePagePayloadSchema = z.object({
   sourceId: z.string(),
@@ -30,6 +31,7 @@ export async function compilePage(
   ports: { vault: VaultPort; processing: ProcessingPort },
 ): Promise<CompilePageOutput> {
   const start = Date.now()
+  assertActor(input.actor)
 
   const result = await ports.processing.compilePage(input)
 

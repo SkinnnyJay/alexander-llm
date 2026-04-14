@@ -3,15 +3,21 @@
   "version": "0.0.1",
   "type": "module",
   "main": "./src/index.ts",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@alexander-llm/config": "workspace:*",
     "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/domain": "workspace:*",
     "@alexander-llm/errors": "workspace:*",
+    "@alexander-llm/providers": "workspace:*",
+    "@alexander-llm/retrieval": "workspace:*",
+    "yaml": "^2.8.3",
     "zod": "^4.3.6"
   }
 }

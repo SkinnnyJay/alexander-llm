@@ -8,6 +8,9 @@
   "references": [
     { "path": "../errors" },
     { "path": "../domain" },
-    { "path": "../contracts" }
+    { "path": "../contracts" },
+    { "path": "../config" },
+    { "path": "../retrieval" },
+    { "path": "../providers" }
   ]
 }

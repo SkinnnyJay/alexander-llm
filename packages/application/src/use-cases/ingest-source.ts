@@ -1,11 +1,15 @@
 import { z } from "zod"
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
 import type { VaultPort, IntakePort } from "../ports"
+import { assertActor } from "../policy"
+import { IngestProfileSchema } from "@alexander-llm/contracts"
 
 const IngestSourcePayloadSchema = z.object({
-  uri: z.string().url(),
+  uri: z.string().min(1),
   tags: z.array(z.string()).optional(),
   priority: z.enum(["high", "normal", "low"]).default("normal"),
+  ingestProfile: IngestProfileSchema.optional(),
+  cwd: z.string().optional(),
 })
 
 export const IngestSourceInputSchema = ServiceInputSchema(IngestSourcePayloadSchema)
@@ -27,6 +31,7 @@ export async function ingestSource(
   ports: { vault: VaultPort; intake: IntakePort },
 ): Promise<IngestSourceOutput> {
   const start = Date.now()
+  assertActor(input.actor)
 
   const result = await ports.intake.normalizeSource(input)
 
