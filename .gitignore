@@ -3,6 +3,8 @@
 .idea
 .vscode
 node_modules
+.venv/
+
 dist
 build
 .next
@@ -31,3 +33,7 @@ labwiki/vault/
 compendium/vault/
 # Root-level vault data dir only (not packages/vault)
 /vault/
+
+# Playwright
+playwright-report/
+test-results/
