@@ -1,0 +1,27 @@
+{
+  "name": "@alexander-llm/mcp",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "compendium-mcp": "./bin/mcp.cjs"
+  },
+  "scripts": {
+    "start": "node bin/mcp.cjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@alexander-llm/application": "workspace:*",
+    "@alexander-llm/config": "workspace:*",
+    "@alexander-llm/contracts": "workspace:*",
+    "@alexander-llm/domain": "workspace:*",
+    "@alexander-llm/errors": "workspace:*",
+    "@alexander-llm/intake": "workspace:*",
+    "@alexander-llm/processing": "workspace:*",
+    "@alexander-llm/vault": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "dotenv": "^17.4.1",
+    "tsx": "^4.21.0",
+    "zod": "^4.3.6"
+  }
+}
