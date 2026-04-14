@@ -1,0 +1,15 @@
+# LabWiki uses host `docker run` from the CLI/MCP (`runResearch`). This compose file
+# pins the default runner image and offers a one-shot check that the fixture prints a metric.
+services:
+  runner-image:
+    image: node:22-bookworm
+    profiles: ["pinned"]
+    command: ["node", "-e", "console.log('runner-image ok')"]
+
+  labwiki-fixture:
+    image: node:22-bookworm
+    working_dir: /work
+    volumes:
+      - ./fixtures/labwiki-mini-repo:/work:ro
+    profiles: ["labwiki"]
+    command: ["node", "run.mjs"]
