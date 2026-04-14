@@ -4,7 +4,7 @@ import { buildPorts } from "../di"
 import type { PageKind } from "@alexander-llm/domain"
 
 export async function runCompile(sourceId: string, pageKind: PageKind = "concept") {
-  const { vault, processing } = buildPorts()
+  const { vault, processing } = await buildPorts()
 
   return compilePage(
     {

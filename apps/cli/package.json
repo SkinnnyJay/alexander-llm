@@ -2,20 +2,32 @@
   "name": "@alexander-llm/cli",
   "version": "0.0.1",
   "type": "module",
+  "bin": {
+    "compendium": "./bin/compendium.cjs"
+  },
   "main": "./src/index.ts",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@alexander-llm/application": "workspace:*",
-    "@alexander-llm/errors": "workspace:*",
+    "@alexander-llm/config": "workspace:*",
+    "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/domain": "workspace:*",
+    "@alexander-llm/errors": "workspace:*",
     "@alexander-llm/intake": "workspace:*",
+    "@alexander-llm/logging": "workspace:*",
     "@alexander-llm/processing": "workspace:*",
     "@alexander-llm/vault": "workspace:*",
-    "commander": "^12.1.0"
+    "chalk": "^5.6.2",
+    "commander": "^12.1.0",
+    "dotenv": "^17.4.1",
+    "tsx": "^4.21.0",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "simple-git": "^3.33.0"

@@ -3,7 +3,7 @@ import { ingestSource } from "@alexander-llm/application"
 import { buildPorts } from "../di"
 
 export async function runIngest(uri: string) {
-  const { vault, intake } = buildPorts()
+  const { vault, intake } = await buildPorts()
 
   return ingestSource(
     {

@@ -1,23 +1,30 @@
-import { GitVault } from "@alexander-llm/vault"
+import { dirname } from "path"
+import { GitVault, ensureVaultReady } from "@alexander-llm/vault"
 import { Intake } from "@alexander-llm/intake"
-import { Processing } from "@alexander-llm/processing"
+import { Processing, type CompileContext } from "@alexander-llm/processing"
 import { createError } from "@alexander-llm/errors"
+import { loadCompendiumConfig, findConfigPath, resolveVaultPath } from "@alexander-llm/config"
+import type { CompendiumConfig } from "@alexander-llm/config"
 
 export interface Ports {
   vault: GitVault
   intake: Intake
   processing: Processing
+  config: CompendiumConfig
+  repoRoot: string
+  vaultPath: string
 }
 
-export function buildPorts(): Ports {
-  const vaultPath = process.env["VAULT_PATH"]
-  if (!vaultPath) {
-    throw new Error(createError("VAULT_NOT_INITIALIZED", "infra", "VAULT_PATH env var not set").message)
-  }
+export async function buildPorts(): Promise<Ports> {
+  const resolvedPath = await ensureVaultReady(resolveVaultPath())
+  const cfgFile = findConfigPath(dirname(resolvedPath)) ?? findConfigPath(process.cwd())
+  const repoRoot = cfgFile ? dirname(cfgFile) : process.cwd()
+  const config = loadCompendiumConfig(repoRoot)
 
-  const vault = new GitVault(vaultPath)
+  const vault = new GitVault(resolvedPath)
   const intake = new Intake(vault)
-  const processing = new Processing(vault)
+  const compileCtx: CompileContext = { config, repoRoot }
+  const processing = new Processing(vault, compileCtx)
 
-  return { vault, intake, processing }
+  return { vault, intake, processing, config, repoRoot, vaultPath: resolvedPath }
 }
