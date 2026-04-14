@@ -1,7 +1,9 @@
 import { writeFileSync, mkdirSync } from "fs"
 import { join, dirname } from "path"
 import type { SimpleGit } from "simple-git"
-import { createError } from "@alexander-llm/errors"
+import { createError, isAppError } from "@alexander-llm/errors"
+import { assertAllowedVaultWritePath } from "../helpers/allowed-write-path"
+import { appendPolicyAuditLine } from "../helpers/policy-audit"
 import { sourceIdToRawPath } from "../helpers/paths"
 import { readSourcesJson, writeSourcesJson } from "../helpers/sources-json"
 import { formatCommitMessage } from "../helpers/commit-message"
@@ -12,9 +14,10 @@ export async function writeRaw(
   git: SimpleGit,
   input: WriteRawInput,
 ): Promise<ServiceOutput<{ commitHash: string; vaultPath: string }>> {
+  const rawPath = sourceIdToRawPath(input.payload.sourceId)
   try {
+    assertAllowedVaultWritePath(rawPath)
     const { content, contentHash, sourceId, uri, message, branch } = input.payload
-    const rawPath = sourceIdToRawPath(sourceId)
     const fullPath = join(vaultPath, rawPath)
 
     mkdirSync(dirname(fullPath), { recursive: true })
@@ -43,6 +46,26 @@ export async function writeRaw(
       durationMs: 0,
     }
   } catch (err) {
+    if (isAppError(err) && err.code === "POLICY_DENIED") {
+      try {
+        appendPolicyAuditLine(vaultPath, {
+          event: "write_denied",
+          op: "writeRaw",
+          path: rawPath,
+          actor: input.actor,
+          requestId: input.requestId,
+        })
+      } catch {
+        /* ignore audit failures */
+      }
+      return {
+        ok: false,
+        error: err,
+        requestId: input.requestId,
+        respondedAt: new Date().toISOString(),
+        durationMs: 0,
+      }
+    }
     return {
       ok: false,
       error: createError("VAULT_WRITE_FAILED", "infra", String(err), {}, err),
@@ -58,8 +81,10 @@ export async function writePage(
   git: SimpleGit,
   input: WritePageInput,
 ): Promise<ServiceOutput<{ commitHash: string; vaultPath: string }>> {
+  const relPath = input.payload.vaultPath
   try {
-    const { vaultPath: relPath, content, message, branch } = input.payload
+    assertAllowedVaultWritePath(relPath)
+    const { content, message, branch } = input.payload
     const fullPath = join(vaultPath, relPath)
 
     mkdirSync(dirname(fullPath), { recursive: true })
@@ -83,6 +108,26 @@ export async function writePage(
       durationMs: 0,
     }
   } catch (err) {
+    if (isAppError(err) && err.code === "POLICY_DENIED") {
+      try {
+        appendPolicyAuditLine(vaultPath, {
+          event: "write_denied",
+          op: "writePage",
+          path: relPath,
+          actor: input.actor,
+          requestId: input.requestId,
+        })
+      } catch {
+        /* ignore audit failures */
+      }
+      return {
+        ok: false,
+        error: err,
+        requestId: input.requestId,
+        respondedAt: new Date().toISOString(),
+        durationMs: 0,
+      }
+    }
     return {
       ok: false,
       error: createError("VAULT_WRITE_FAILED", "infra", String(err), {}, err),

@@ -115,3 +115,23 @@ describe("GitVault.appendJournal", () => {
     }
   })
 })
+
+describe("GitVault policy", () => {
+  it("rejects writePage outside allowed vault prefixes", async () => {
+    const result = await vault.writePage({
+      requestId: "00000000-0000-0000-0000-000000000099",
+      requestedAt: "2026-04-05T00:00:00Z",
+      actor: "cli",
+      payload: {
+        pageId: "evil",
+        pageKind: "concept",
+        vaultPath: "outside/wiki.md",
+        content: "nope",
+        message: "bad",
+        branch: "main",
+      },
+    })
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.error.code).toBe("POLICY_DENIED")
+  })
+})
