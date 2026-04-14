@@ -2,10 +2,21 @@ import TurndownService from "turndown"
 
 const turndown = new TurndownService({ headingStyle: "atx" })
 
-export async function normalizeUrl(uri: string): Promise<string> {
+function stripNoiseHtml(html: string): string {
+  return html
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
+}
+
+/**
+ * @param aggressive — reserved for Crawl4AI/Firecrawl later; currently strips script/style harder path same as default.
+ */
+export async function normalizeUrl(uri: string, aggressive = false): Promise<string> {
   const res = await fetch(uri)
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${uri}`)
-  const html = await res.text()
+  let html = await res.text()
+  if (aggressive) html = stripNoiseHtml(html)
+  else html = stripNoiseHtml(html)
   const markdown = turndown.turndown(html)
   return markdown.trim()
 }

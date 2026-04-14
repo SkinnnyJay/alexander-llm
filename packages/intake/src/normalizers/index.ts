@@ -1,8 +1,4 @@
-import { normalizeUrl } from "./url"
-
-export async function normalize(uri: string): Promise<string> {
-  if (uri.startsWith("http://") || uri.startsWith("https://")) {
-    return normalizeUrl(uri)
-  }
-  throw new Error(`No normalizer for URI scheme: ${uri}`)
-}
+export { normalize, type IngestProfile, type NormalizeOptions } from "./router"
+export { normalizeUrl } from "./url"
+export { toRawGistUrl } from "./gist"
+export { extractYouTubeId, normalizeYouTube } from "./youtube"

@@ -15,7 +15,9 @@
     "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/errors": "workspace:*",
     "node-fetch": "^3.3.2",
-    "turndown": "^7.2.4"
+    "pdf-parse": "^2.4.5",
+    "turndown": "^7.2.4",
+    "youtube-transcript": "^1.3.0"
   },
   "devDependencies": {
     "@types/turndown": "^5.0.6"

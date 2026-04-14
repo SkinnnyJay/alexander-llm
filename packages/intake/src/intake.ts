@@ -1,9 +1,19 @@
 import { createError } from "@alexander-llm/errors"
 import type { VaultPort } from "@alexander-llm/application"
 import { normalize } from "./normalizers/index"
+import type { IngestProfile } from "./normalizers/router"
 import { contentToSourceId, contentToContentHash } from "./helpers/source-id"
 import type { ServiceOutput } from "@alexander-llm/contracts"
 import { randomUUID } from "crypto"
+
+function describeUri(uri: string): string {
+  try {
+    return new URL(uri).hostname
+  } catch {
+    const parts = uri.split(/[/\\]/)
+    return parts[parts.length - 1] ?? uri
+  }
+}
 
 export interface NormalizeInput {
   requestId: string
@@ -13,6 +23,8 @@ export interface NormalizeInput {
     uri: string
     tags?: string[]
     priority: "high" | "normal" | "low"
+    ingestProfile?: IngestProfile | undefined
+    cwd?: string | undefined
   }
 }
 
@@ -34,7 +46,14 @@ export class Intake {
     const start = Date.now()
 
     try {
-      const content = await normalize(input.payload.uri)
+      const normalizeOpts: import("./normalizers/router").NormalizeOptions = {}
+      if (input.payload.ingestProfile !== undefined) {
+        normalizeOpts.profile = input.payload.ingestProfile
+      }
+      if (input.payload.cwd !== undefined) {
+        normalizeOpts.cwd = input.payload.cwd
+      }
+      const content = await normalize(input.payload.uri, normalizeOpts)
       const contentHash = contentToContentHash(content)
       const sourceId = contentToSourceId(content)
       const isDuplicate = this.seenHashes.has(contentHash)
@@ -52,7 +71,7 @@ export class Intake {
             contentHash,
             sourceId,
             uri: input.payload.uri,
-            message: `intake.normalize(${sourceId}): ${new URL(input.payload.uri).hostname} → markdown`,
+            message: `intake.normalize(${sourceId}): ${describeUri(input.payload.uri)} → markdown`,
             branch: "main",
           },
         })
