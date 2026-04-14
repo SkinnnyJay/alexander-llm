@@ -1,0 +1,47 @@
+import { createOpenAI } from "@ai-sdk/openai"
+import { createAnthropic } from "@ai-sdk/anthropic"
+import { generateText } from "ai"
+import type { CompendiumConfig } from "@alexander-llm/config"
+import { getLlmOptions, resolveLlmProvider, parseEnv, type LlmRole } from "@alexander-llm/config"
+
+export interface CompleteTextParams {
+  role: LlmRole
+  system: string
+  user: string
+  config: CompendiumConfig
+}
+
+export async function completeText(params: CompleteTextParams): Promise<string> {
+  const env = parseEnv()
+  const provider = resolveLlmProvider(env)
+  if (!provider) {
+    throw new Error("No LLM API keys configured")
+  }
+  const opts = getLlmOptions(params.role, params.config, env)
+
+  if (provider === "openai") {
+    const key = env.OPENAI_API_KEY
+    if (!key) throw new Error("OPENAI_API_KEY missing")
+    const openai = createOpenAI({ apiKey: key })
+    const { text } = await generateText({
+      model: openai(opts.model),
+      system: params.system,
+      prompt: params.user,
+      temperature: opts.temperature,
+      maxTokens: opts.maxTokens,
+    })
+    return text
+  }
+
+  const key = env.ANTHROPIC_API_KEY
+  if (!key) throw new Error("ANTHROPIC_API_KEY missing")
+  const anthropic = createAnthropic({ apiKey: key })
+  const { text } = await generateText({
+    model: anthropic(opts.model),
+    system: params.system,
+    prompt: params.user,
+    temperature: opts.temperature,
+    maxTokens: opts.maxTokens,
+  })
+  return text
+}
