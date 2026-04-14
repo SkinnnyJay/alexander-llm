@@ -6,6 +6,7 @@ export const ErrorCodes = {
   INTAKE_NORMALIZE_FAILED: "INTAKE_NORMALIZE_FAILED",
   COMPILE_FAILED: "COMPILE_FAILED",
   INVALID_INPUT: "INVALID_INPUT",
+  POLICY_DENIED: "POLICY_DENIED",
 } as const
 
 export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes]
