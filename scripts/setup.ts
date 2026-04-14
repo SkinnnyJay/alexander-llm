@@ -1,15 +1,16 @@
 #!/usr/bin/env tsx
-import { execSync } from "child_process"
+import { execFileSync } from "child_process"
 import { existsSync, copyFileSync } from "fs"
 import { dirname, resolve } from "path"
 import { fileURLToPath } from "url"
+import { ensureCliTools } from "./ensure-cli-tools"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, "..")
 
-function run(cmd: string, label: string) {
+function runPnpm(args: string[], label: string) {
   console.log(`\n→ ${label}`)
-  execSync(cmd, { cwd: ROOT, stdio: "inherit" })
+  execFileSync("pnpm", args, { cwd: ROOT, stdio: "inherit" })
 }
 
 async function main() {
@@ -24,15 +25,17 @@ async function main() {
     }
   }
 
-  run("pnpm install", "Installing dependencies")
-  run("pnpm setup:vault", "Initializing vault git repo")
-  run("pnpm build", "Building TypeScript")
+  runPnpm(["install"], "Installing dependencies")
+  ensureCliTools(ROOT)
+  runPnpm(["setup:vault"], "Initializing vault git repo")
+  runPnpm(["build"], "Building TypeScript")
 
   console.log("\n✓ Setup complete.")
-  console.log("  Run: VAULT_PATH=./labwiki/vault pnpm --filter @alexander-llm/cli exec tsx src/index.ts ingest <url>")
+  console.log("  Try: pnpm compendium ingest url \"https://example.com\"")
+  console.log("  Web: VAULT_PATH=$PWD/labwiki/vault pnpm dev   MCP: pnpm mcp")
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err)
   process.exit(1)
 })

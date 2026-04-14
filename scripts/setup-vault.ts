@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from "fs"
 import { join, resolve } from "path"
 import { simpleGit } from "simple-git"
 import { config } from "dotenv"
+import { ensureVaultReady } from "../packages/vault/src/ensure-vault.ts"
 
 config()
 
@@ -33,19 +34,8 @@ const SYSTEM_FILES: Record<string, string> = {
 async function main() {
   console.log(`Setting up vault at: ${VAULT_PATH}`)
 
-  mkdirSync(VAULT_PATH, { recursive: true })
-
+  await ensureVaultReady(VAULT_PATH)
   const git = simpleGit(VAULT_PATH)
-  const isRepo = await git.checkIsRepo().catch(() => false)
-
-  if (!isRepo) {
-    console.log("  git init...")
-    await git.init()
-    await git.addConfig("user.name", VAULT_AUTHOR_NAME)
-    await git.addConfig("user.email", VAULT_AUTHOR_EMAIL)
-  } else {
-    console.log("  Already a git repo, skipping init.")
-  }
 
   for (const folder of FOLDERS) {
     const fullPath = join(VAULT_PATH, folder)
