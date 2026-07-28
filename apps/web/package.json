@@ -19,6 +19,7 @@
     "@alexander-llm/processing": "workspace:*",
     "@alexander-llm/providers": "workspace:*",
     "@alexander-llm/retrieval": "workspace:*",
+    "@alexander-llm/store": "workspace:*",
     "@alexander-llm/vault": "workspace:*",
     "clsx": "^2.1.1",
     "commit-graph": "^2.4.0",

@@ -1,7 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState, useId } from "react"
+import { useCallback, useEffect, useMemo, useId } from "react"
 import Link from "next/link"
+import { useVaultStore } from "@alexander-llm/store"
 import { VaultMarkdown } from "@/components/vault-markdown"
 import { SiteNav } from "@/components/site-nav"
 import { cn } from "@/lib/utils"
@@ -11,63 +12,73 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 type TreeJson = { ok: boolean; data?: { paths: string[] }; error?: string }
 type FileJson = { ok: boolean; data?: { path: string; content: string }; error?: string }
 
+const CAP = 500
+
 export default function VaultPage() {
-  const [paths, setPaths] = useState<string[]>([])
-  const [selected, setSelected] = useState<string | null>(null)
-  const [content, setContent] = useState<string | null>(null)
-  const [loadingTree, setLoadingTree] = useState(true)
-  const [loadingFile, setLoadingFile] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-  const [sidebarFilter, setSidebarFilter] = useState("")
+  const paths = useVaultStore((s) => s.paths)
+  const selected = useVaultStore((s) => s.selected)
+  const content = useVaultStore((s) => s.content)
+  const filter = useVaultStore((s) => s.filter)
+  const loadingTree = useVaultStore((s) => s.loadingTree)
+  const loadingFile = useVaultStore((s) => s.loadingFile)
+  const err = useVaultStore((s) => s.error)
+  const setPaths = useVaultStore((s) => s.setPaths)
+  const setSelected = useVaultStore((s) => s.setSelected)
+  const setContent = useVaultStore((s) => s.setContent)
+  const setFilter = useVaultStore((s) => s.setFilter)
+  const setLoadingTree = useVaultStore((s) => s.setLoadingTree)
+  const setLoadingFile = useVaultStore((s) => s.setLoadingFile)
+  const setError = useVaultStore((s) => s.setError)
+
   const sidebarFilterId = useId()
-  const CAP = 500
 
   useEffect(() => {
     void (async () => {
       setLoadingTree(true)
-      setErr(null)
+      setError(null)
       try {
         const res = await fetch("/api/vault-tree")
         const json = (await res.json()) as TreeJson
         if (!json.ok) {
-          setErr(json.error ?? "Failed to list vault files")
+          setError(json.error ?? "Failed to list vault files")
           return
         }
         const list = json.data?.paths ?? []
         setPaths(list)
-        setSelected((prev) => {
-          if (prev && list.includes(prev)) return prev
-          return list[0] ?? null
-        })
+        const prev = useVaultStore.getState().selected
+        setSelected(prev && list.includes(prev) ? prev : (list[0] ?? null))
       } catch (e) {
-        setErr(String(e))
+        setError(String(e))
       } finally {
         setLoadingTree(false)
       }
     })()
-  }, [])
+  }, [setPaths, setSelected, setLoadingTree, setError])
 
-  const loadFile = useCallback(async (path: string) => {
-    setLoadingFile(true)
-    setContent(null)
-    setErr(null)
-    try {
-      const res = await fetch(`/api/vault-file?path=${encodeURIComponent(path)}`)
-      const json = (await res.json()) as FileJson
-      if (!json.ok) {
-        setErr(json.error ?? "Failed to load file")
-        setContent(null)
-        return
-      }
-      setContent(json.data?.content ?? "")
-      setSelected(json.data?.path ?? path)
-    } catch (e) {
-      setErr(String(e))
+  const loadFile = useCallback(
+    async (path: string) => {
+      setLoadingFile(true)
       setContent(null)
-    } finally {
-      setLoadingFile(false)
-    }
-  }, [])
+      setError(null)
+      try {
+        const res = await fetch(`/api/vault-file?path=${encodeURIComponent(path)}`)
+        const json = (await res.json()) as FileJson
+        if (!json.ok) {
+          setError(json.error ?? "Failed to load file")
+          setContent(null)
+          return
+        }
+        setContent(json.data?.content ?? "")
+        setSelected(json.data?.path ?? path)
+      } catch (e) {
+        setError(String(e))
+        setContent(null)
+      } finally {
+        setLoadingFile(false)
+      }
+    },
+    [setContent, setSelected, setLoadingFile, setError],
+  )
 
   useEffect(() => {
     if (!selected) return
@@ -75,10 +86,10 @@ export default function VaultPage() {
   }, [selected, loadFile])
 
   const filteredPaths = useMemo(() => {
-    const q = sidebarFilter.trim().toLowerCase()
+    const q = filter.trim().toLowerCase()
     const matched = q ? paths.filter((p) => p.toLowerCase().includes(q)) : paths
     return matched.slice(0, CAP)
-  }, [paths, sidebarFilter])
+  }, [paths, filter])
 
   const grouped = useMemo(() => {
     const m: Record<string, string[]> = {}
@@ -119,8 +130,8 @@ export default function VaultPage() {
               <input
                 id={sidebarFilterId}
                 type="search"
-                value={sidebarFilter}
-                onChange={(e) => setSidebarFilter(e.target.value)}
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
                 placeholder="Filter files…"
                 className="w-full rounded-md bg-zinc-950 border border-zinc-700 px-2 py-1 text-xs font-mono"
                 aria-label="Filter vault files"
@@ -128,7 +139,7 @@ export default function VaultPage() {
             </div>
             {paths.length > 0 && (
               <p className="mb-2 text-xs text-zinc-600">
-                {sidebarFilter.trim()
+                {filter.trim()
                   ? `${filteredPaths.length} of ${paths.length} files`
                   : filteredPaths.length < paths.length
                     ? `showing ${filteredPaths.length} of ${paths.length}`
@@ -136,39 +147,39 @@ export default function VaultPage() {
               </p>
             )}
             <div className="max-h-[min(70vh,600px)] overflow-y-auto">
-            {Object.keys(grouped)
-              .sort()
-              .map((top) => (
-                <div key={top} className="mb-4 last:mb-0">
-                  <div className="sticky top-0 bg-zinc-900/95 py-1 text-xs font-medium uppercase tracking-wide text-zinc-500">
-                    {top}/
+              {Object.keys(grouped)
+                .sort()
+                .map((top) => (
+                  <div key={top} className="mb-4 last:mb-0">
+                    <div className="sticky top-0 bg-zinc-900/95 py-1 text-xs font-medium uppercase tracking-wide text-zinc-500">
+                      {top}/
+                    </div>
+                    <ul className="mt-1 space-y-0.5">
+                      {(grouped[top] ?? []).map((p) => (
+                        <li key={p}>
+                          <Button
+                            type="button"
+                            variant={selected === p ? "default" : "ghost"}
+                            className="h-auto w-full justify-start whitespace-normal px-2 py-1.5 text-left font-mono text-xs"
+                            onClick={() => setSelected(p)}
+                          >
+                            {p}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  <ul className="mt-1 space-y-0.5">
-                    {(grouped[top] ?? []).map((p) => (
-                      <li key={p}>
-                        <Button
-                          type="button"
-                          variant={selected === p ? "default" : "ghost"}
-                          className="h-auto w-full justify-start whitespace-normal px-2 py-1.5 text-left font-mono text-xs"
-                          onClick={() => setSelected(p)}
-                        >
-                          {p}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            {!loadingTree && paths.length === 0 && (
-              <p className="text-sm text-zinc-500">
-                No markdown found under the vault. Add files under <code className="text-amber-200/80">raw/</code>,{" "}
-                <code className="text-amber-200/80">wiki/</code>, or <code className="text-amber-200/80">system/</code>, or
-                run ingest/compile from the CLI.
-              </p>
-            )}
-            {!loadingTree && sidebarFilter.trim() && filteredPaths.length === 0 && paths.length > 0 && (
-              <p className="text-xs text-zinc-500">No files match &ldquo;{sidebarFilter}&rdquo;</p>
-            )}
+                ))}
+              {!loadingTree && paths.length === 0 && (
+                <p className="text-sm text-zinc-500">
+                  No markdown found under the vault. Add files under <code className="text-amber-200/80">raw/</code>,{" "}
+                  <code className="text-amber-200/80">wiki/</code>, or <code className="text-amber-200/80">system/</code>, or
+                  run ingest/compile from the CLI.
+                </p>
+              )}
+              {!loadingTree && filter.trim() && filteredPaths.length === 0 && paths.length > 0 && (
+                <p className="text-xs text-zinc-500">No files match &ldquo;{filter}&rdquo;</p>
+              )}
             </div>
           </CardContent>
         </Card>

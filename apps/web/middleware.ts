@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 
 /**
- * Public-mode auth gate. COMP_PUBLIC_MODE is read at module load (restart required to toggle).
- * HMAC verification uses Web Crypto so this Edge middleware never trusts unsigned cookies.
+ * Auth (public mode) + per-request CSP nonce.
+ * COMP_PUBLIC_MODE is read at module load (restart required to toggle).
  */
 const PUBLIC_MODE = process.env.COMP_PUBLIC_MODE === "1"
 const COOKIE_NAME = "comp_session"
@@ -58,30 +58,62 @@ async function verifySessionValueEdge(value: string, secret: string): Promise<bo
   return status === "ok"
 }
 
+function buildCsp(nonce: string): string {
+  const isDev = process.env.NODE_ENV !== "production"
+  // Scripts: nonce + strict-dynamic. Styles keep unsafe-inline (Tailwind).
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' blob: data:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ")
+}
+
+function nextWithCsp(request: NextRequest): NextResponse {
+  const nonce = btoa(crypto.randomUUID())
+  const csp = buildCsp(nonce)
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set("x-nonce", nonce)
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  })
+  response.headers.set("Content-Security-Policy", csp)
+  response.headers.set("X-Content-Type-Options", "nosniff")
+  response.headers.set("X-Frame-Options", "DENY")
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
+  return response
+}
+
 export async function middleware(request: NextRequest) {
-  if (!PUBLIC_MODE) return NextResponse.next()
   const { pathname } = request.nextUrl
 
-  if (isStaticAsset(pathname) || isPublicPath(pathname)) {
+  if (isStaticAsset(pathname)) {
     return NextResponse.next()
   }
 
-  if (!AUTH_PASSWORD) {
-    return NextResponse.json(
-      { ok: false, error: "COMP_WEB_AUTH_PASSWORD is required in public mode" },
-      { status: 503 },
-    )
-  }
-
-  const cookie = request.cookies.get(COOKIE_NAME)
-  if (!cookie?.value || !(await verifySessionValueEdge(cookie.value, AUTH_PASSWORD))) {
-    if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 })
+  if (PUBLIC_MODE && !isPublicPath(pathname)) {
+    if (!AUTH_PASSWORD) {
+      return NextResponse.json(
+        { ok: false, error: "COMP_WEB_AUTH_PASSWORD is required in public mode" },
+        { status: 503 },
+      )
     }
-    return NextResponse.redirect(new URL("/login", request.url))
+    const cookie = request.cookies.get(COOKIE_NAME)
+    if (!cookie?.value || !(await verifySessionValueEdge(cookie.value, AUTH_PASSWORD))) {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 })
+      }
+      return NextResponse.redirect(new URL("/login", request.url))
+    }
   }
 
-  return NextResponse.next()
+  return nextWithCsp(request)
 }
 
 export const config = {
