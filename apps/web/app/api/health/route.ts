@@ -3,6 +3,7 @@ import { existsSync } from "fs"
 import { resolve } from "path"
 import { resolveVaultPath } from "@alexander-llm/config"
 import { createLogger } from "@alexander-llm/logging"
+import { isPublicMode } from "@/lib/server/auth"
 
 export const runtime = "nodejs"
 
@@ -14,22 +15,18 @@ export async function GET() {
     const vaultExists = existsSync(vaultPath)
     const gitReady = vaultExists && existsSync(resolve(vaultPath, ".git"))
     const ok = vaultExists && gitReady
-    return NextResponse.json(
-      {
-        ok,
-        data: {
-          vaultPath,
-          vaultExists,
-          gitReady,
-        },
-      },
-      { status: ok ? 200 : 503 },
-    )
+    const data: Record<string, unknown> = {
+      vaultExists,
+      gitReady,
+      publicMode: isPublicMode(),
+    }
+    // Never leak filesystem paths in public mode
+    if (!isPublicMode()) {
+      data.vaultPath = vaultPath
+    }
+    return NextResponse.json({ ok, data }, { status: ok ? 200 : 503 })
   } catch (e) {
     logger.error({ err: e }, "health check failed")
-    return NextResponse.json(
-      { ok: false, error: "health check failed" },
-      { status: 503 },
-    )
+    return NextResponse.json({ ok: false, error: "health check failed" }, { status: 503 })
   }
 }

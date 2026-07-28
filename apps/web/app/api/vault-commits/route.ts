@@ -1,12 +1,18 @@
+import { NextRequest } from "next/server"
 import { getPorts } from "@/lib/server/ports"
 import type { Branch, Commit } from "commit-graph"
+import { applyRateLimit } from "@/lib/server/api-rate-limit"
+import { apiServerError } from "@/lib/server/api-error"
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req)
+  if (limited) return limited
+
   try {
     const p = await getPorts()
     const vault = p.vault
     if (!vault.log || !vault.branchList) {
-      return Response.json({ ok: false, error: "Vault does not support log/branchList" }, { status: 501 })
+      return Response.json({ ok: false, error: "Not implemented" }, { status: 501 })
     }
     const vaultCommits = await vault.log(80)
     const commits: Commit[] = vaultCommits.map((c) => ({
@@ -29,6 +35,6 @@ export async function GET() {
       data: { commits, branchHeads, currentBranch: bl.current },
     })
   } catch (e) {
-    return Response.json({ ok: false, error: String(e) }, { status: 500 })
+    return apiServerError(e)
   }
 }

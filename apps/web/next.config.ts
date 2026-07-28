@@ -9,8 +9,12 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      // Next.js still needs inline scripts for bootstrap; drop unsafe-eval.
+      "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
       "img-src 'self' data:",
       "font-src 'self' data:",
       "connect-src 'self'",

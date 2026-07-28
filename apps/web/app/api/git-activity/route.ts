@@ -1,11 +1,17 @@
+import { NextRequest } from "next/server"
 import { getPorts } from "@/lib/server/ports"
+import { applyRateLimit } from "@/lib/server/api-rate-limit"
+import { apiServerError } from "@/lib/server/api-error"
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req)
+  if (limited) return limited
+
   try {
     const p = await getPorts()
     const vault = p.vault
     if (!vault.log) {
-      return Response.json({ ok: false, error: "Vault does not support log" }, { status: 501 })
+      return Response.json({ ok: false, error: "Not implemented" }, { status: 501 })
     }
     const commits = await vault.log(200)
     const byDay: Record<string, number> = {}
@@ -18,6 +24,6 @@ export async function GET() {
       .map(([date, count]) => ({ date, count }))
     return Response.json({ ok: true, data: { series } })
   } catch (e) {
-    return Response.json({ ok: false, error: String(e) }, { status: 500 })
+    return apiServerError(e)
   }
 }

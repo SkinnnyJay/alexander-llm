@@ -4,21 +4,23 @@ import { searchKnowledge } from "@alexander-llm/application"
 import { SearchHttpQuerySchema } from "@alexander-llm/contracts"
 import { getPorts } from "@/lib/server/ports"
 import { applyRateLimit } from "@/lib/server/api-rate-limit"
+import { apiServerError } from "@/lib/server/api-error"
 
 export async function GET(req: NextRequest) {
   const limited = applyRateLimit(req)
   if (limited) return limited
 
+  const requestId = randomUUID()
   const q = req.nextUrl.searchParams.get("q") ?? ""
   const parsed = SearchHttpQuerySchema.safeParse({ q })
   if (!parsed.success) {
-    return Response.json({ ok: false, issues: parsed.error.flatten() }, { status: 400 })
+    return Response.json({ ok: false, issues: parsed.error.flatten(), requestId }, { status: 400 })
   }
   try {
     const p = await getPorts()
     const r = await searchKnowledge(
       {
-        requestId: randomUUID(),
+        requestId,
         requestedAt: new Date().toISOString(),
         actor: "web",
         payload: { query: parsed.data.q },
@@ -26,10 +28,10 @@ export async function GET(req: NextRequest) {
       { vaultPath: p.vaultPath },
     )
     if (!r.ok) {
-      return Response.json({ ok: false, error: r.error.message }, { status: 500 })
+      return apiServerError(r.error, { requestId })
     }
-    return Response.json({ ok: true, data: r.data })
+    return Response.json({ ok: true, data: r.data, requestId })
   } catch (e) {
-    return Response.json({ ok: false, error: String(e) }, { status: 500 })
+    return apiServerError(e, { requestId })
   }
 }

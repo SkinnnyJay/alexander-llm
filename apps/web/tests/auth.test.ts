@@ -51,6 +51,18 @@ describe("auth", () => {
       expect(cookie).toContain(`${COOKIE_NAME}=`)
       expect(cookie).toContain("HttpOnly")
       expect(cookie).toContain("Path=/")
+      expect(cookie).toContain("SameSite=Lax")
+    })
+
+    it("adds Secure flag in public mode", () => {
+      vi.stubEnv("COMP_PUBLIC_MODE", "1")
+      const cookie = createSessionCookie()
+      expect(cookie).toContain("Secure")
+    })
+
+    it("rejects forged cookie missing valid HMAC", () => {
+      const forged = `${COOKIE_NAME}=ok|${Date.now() + 60_000}|deadbeef`
+      expect(verifySessionCookie(forged)).toBe(false)
     })
 
     it("verifies a valid cookie", () => {

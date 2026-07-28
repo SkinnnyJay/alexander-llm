@@ -20,7 +20,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "pnpm exec next dev -p 3000",
+    command: "pnpm exec next dev -H 127.0.0.1 -p 3000",
     cwd: path.join(root, "apps", "web"),
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env["CI"],

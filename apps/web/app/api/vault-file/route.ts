@@ -2,8 +2,13 @@ import { NextRequest } from "next/server"
 import { VaultFileHttpQuerySchema } from "@alexander-llm/contracts"
 import { assertSafeVaultMarkdownRel, readVaultMarkdownFile } from "@/lib/server/vault-fs"
 import { getPorts } from "@/lib/server/ports"
+import { applyRateLimit } from "@/lib/server/api-rate-limit"
+import { apiServerError } from "@/lib/server/api-error"
 
 export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req)
+  if (limited) return limited
+
   const pathParam = req.nextUrl.searchParams.get("path") ?? ""
   const parsed = VaultFileHttpQuerySchema.safeParse({ path: pathParam })
   if (!parsed.success) {
@@ -12,8 +17,8 @@ export async function GET(req: NextRequest) {
   let safeRel: string
   try {
     safeRel = assertSafeVaultMarkdownRel(parsed.data.path)
-  } catch (e) {
-    return Response.json({ ok: false, error: String(e) }, { status: 400 })
+  } catch {
+    return Response.json({ ok: false, error: "Invalid path" }, { status: 400 })
   }
   try {
     const p = await getPorts()
@@ -22,8 +27,8 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     const msg = String(e)
     if (msg.includes("File not found")) {
-      return Response.json({ ok: false, error: msg }, { status: 404 })
+      return Response.json({ ok: false, error: "File not found" }, { status: 404 })
     }
-    return Response.json({ ok: false, error: msg }, { status: 500 })
+    return apiServerError(e)
   }
 }
