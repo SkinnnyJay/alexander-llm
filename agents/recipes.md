@@ -12,7 +12,11 @@ From the **repo root**, run CLI commands as `pnpm compendium …` (see root `pac
 | Crawl-style URL | `compendium ingest crawl <url>` | `ingest_crawl` |
 | Directory batch | `compendium ingest batch <dir>` | `ingest_batch` |
 | Default inbox folder | `compendium ingest inbox` (optional `-d <dir>`) | `ingest_batch` with `directory` |
-| Compile | `compendium compile <sourceId>` | `compile` |
+| Compile one source | `compendium compile <sourceId>` | `compile` |
+| Compile inbox/batch manifest | `compendium compile-batch` | — |
 | Search | `compendium search <query>` | `search` |
 | Answer | `compendium answer -q "..."` | `answer` |
 | LabWiki run | `compendium research -c research.yaml -w <workspace>` | `run_research` |
+| Env / vault doctor | `compendium doctor` / `compendium doctor --fix` | — |
+| Interactive setup | `compendium onboard` | — |
+| Article vs crawl | Same HTML cleanup today — prefer `ingest url` unless you need the alias | `ingest_article` / `ingest_crawl` (aliases) |

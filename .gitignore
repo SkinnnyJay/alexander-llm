@@ -25,6 +25,9 @@ build
 .forked
 tmp/
 
+# Local working notes (do not commit)
+scratchpad/
+
 # TypeScript build
 *.tsbuildinfo
 

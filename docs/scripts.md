@@ -9,8 +9,8 @@ Sources live in `scripts/`. Root **`package.json`** exposes the ones you run day
 | `dev` / `dev:web` | _(workspace)_ | Next.js app (`apps/web`), Turbopack — http://localhost:3000 |
 | `setup:vault` | `scripts/setup-vault.ts` | Create `VAULT_PATH` dirs, `git init` if needed, skeleton `system/*`, initial commit |
 | `test:reset` | `scripts/reset-test-fixtures.sh` | Clear repo `.tmp/*`, ensure `.tmp/PDFS`, remove stray `retrieval.sqlite` (does **not** wipe the vault git tree) |
-| `test:e2e:cli` | `scripts/e2e-spine.sh` | Temp vault → `ingest file` → `compile` → `answer` (forces empty LLM keys for deterministic path) |
-| `smoke:labwiki` | `scripts/labwiki-smoke.sh` | Full LabWiki loop against `fixtures/labwiki-mini-repo` (needs Docker + vault) |
+| `test:e2e:cli` | `scripts/e2e-spine.sh` | Temp vault → `ingest file --json` → parse sourceId with `node` → `compile` → `answer` (forces empty LLM keys for deterministic path). Uses `--json` flag for machine-readable sourceId extraction. |
+| `smoke:labwiki` | `scripts/labwiki-smoke.sh` | Full LabWiki loop against `fixtures/labwiki-mini-repo`. **Requires Docker** (runs a container via `docker run`). Needs vault. |
 
 **Related (no bash file):** `pnpm test` (Vitest workspace), `pnpm test:e2e` (Playwright; uses `e2e/global-setup.js` to ensure vault), `pnpm docker:labwiki-fixture` (compose one-shot metric).
 
