@@ -3,8 +3,12 @@ import { randomUUID } from "crypto"
 import { searchKnowledge } from "@alexander-llm/application"
 import { SearchHttpQuerySchema } from "@alexander-llm/contracts"
 import { getPorts } from "@/lib/server/ports"
+import { applyRateLimit } from "@/lib/server/api-rate-limit"
 
 export async function GET(req: NextRequest) {
+  const limited = applyRateLimit(req)
+  if (limited) return limited
+
   const q = req.nextUrl.searchParams.get("q") ?? ""
   const parsed = SearchHttpQuerySchema.safeParse({ q })
   if (!parsed.success) {

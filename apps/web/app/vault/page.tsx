@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState, useId } from "react"
 import Link from "next/link"
 import { VaultMarkdown } from "@/components/vault-markdown"
 import { SiteNav } from "@/components/site-nav"
@@ -18,6 +18,9 @@ export default function VaultPage() {
   const [loadingTree, setLoadingTree] = useState(true)
   const [loadingFile, setLoadingFile] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [sidebarFilter, setSidebarFilter] = useState("")
+  const sidebarFilterId = useId()
+  const CAP = 500
 
   useEffect(() => {
     void (async () => {
@@ -71,15 +74,21 @@ export default function VaultPage() {
     void loadFile(selected)
   }, [selected, loadFile])
 
+  const filteredPaths = useMemo(() => {
+    const q = sidebarFilter.trim().toLowerCase()
+    const matched = q ? paths.filter((p) => p.toLowerCase().includes(q)) : paths
+    return matched.slice(0, CAP)
+  }, [paths, sidebarFilter])
+
   const grouped = useMemo(() => {
     const m: Record<string, string[]> = {}
-    for (const p of paths) {
+    for (const p of filteredPaths) {
       const top = p.split("/")[0] ?? "other"
       m[top] ??= []
       m[top].push(p)
     }
     return m
-  }, [paths])
+  }, [filteredPaths])
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
@@ -100,11 +109,33 @@ export default function VaultPage() {
         <Card className="h-fit border-zinc-800 bg-zinc-900/50">
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Files</CardTitle>
-            <CardDescription>
-              {loadingTree ? "Loading…" : `${paths.length} markdown file${paths.length === 1 ? "" : "s"}`}
-            </CardDescription>
+            {loadingTree && <CardDescription>Loading…</CardDescription>}
           </CardHeader>
-          <CardContent className="max-h-[min(70vh,640px)] overflow-y-auto pt-0">
+          <CardContent className="pt-0">
+            <div className="mb-2">
+              <label htmlFor={sidebarFilterId} className="sr-only">
+                Filter files
+              </label>
+              <input
+                id={sidebarFilterId}
+                type="search"
+                value={sidebarFilter}
+                onChange={(e) => setSidebarFilter(e.target.value)}
+                placeholder="Filter files…"
+                className="w-full rounded-md bg-zinc-950 border border-zinc-700 px-2 py-1 text-xs font-mono"
+                aria-label="Filter vault files"
+              />
+            </div>
+            {paths.length > 0 && (
+              <p className="mb-2 text-xs text-zinc-600">
+                {sidebarFilter.trim()
+                  ? `${filteredPaths.length} of ${paths.length} files`
+                  : filteredPaths.length < paths.length
+                    ? `showing ${filteredPaths.length} of ${paths.length}`
+                    : `${paths.length} file${paths.length === 1 ? "" : "s"}`}
+              </p>
+            )}
+            <div className="max-h-[min(70vh,600px)] overflow-y-auto">
             {Object.keys(grouped)
               .sort()
               .map((top) => (
@@ -135,6 +166,10 @@ export default function VaultPage() {
                 run ingest/compile from the CLI.
               </p>
             )}
+            {!loadingTree && sidebarFilter.trim() && filteredPaths.length === 0 && paths.length > 0 && (
+              <p className="text-xs text-zinc-500">No files match &ldquo;{sidebarFilter}&rdquo;</p>
+            )}
+            </div>
           </CardContent>
         </Card>
 
@@ -156,7 +191,7 @@ export default function VaultPage() {
                   "hover:bg-zinc-800/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950",
                 )}
               >
-                Raw JSON
+                Raw markdown
               </Link>
             )}
           </CardHeader>

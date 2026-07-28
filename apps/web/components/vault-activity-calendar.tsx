@@ -18,7 +18,7 @@ export function VaultActivityCalendar({ series }: { series: Day[] }) {
   const data = useMemo(() => toLevels(series), [series])
   if (data.length === 0) return null
   return (
-    <div className="vault-calendar overflow-x-auto py-2">
+    <div className="vault-calendar overflow-x-auto py-2" role="img" aria-label="Vault git activity calendar">
       <ActivityCalendar
         data={data}
         theme={{

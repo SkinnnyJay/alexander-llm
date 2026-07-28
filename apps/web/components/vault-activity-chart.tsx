@@ -22,7 +22,7 @@ export function VaultActivityChart({ series }: { series: Day[] }) {
     return <p className="text-sm text-zinc-500">No git activity in range.</p>
   }
   return (
-    <div className="h-48 w-full">
+    <div className="h-48 w-full" role="img" aria-label="Vault commit activity area chart">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>

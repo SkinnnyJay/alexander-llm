@@ -1,14 +1,16 @@
-import simpleGit from "simple-git"
 import { getPorts } from "@/lib/server/ports"
 
 export async function GET() {
   try {
     const p = await getPorts()
-    const git = simpleGit(p.vaultPath)
-    const log = await git.log({ maxCount: 200 })
+    const vault = p.vault
+    if (!vault.log) {
+      return Response.json({ ok: false, error: "Vault does not support log" }, { status: 501 })
+    }
+    const commits = await vault.log(200)
     const byDay: Record<string, number> = {}
-    for (const c of log.all) {
-      const d = c.date.slice(0, 10)
+    for (const c of commits) {
+      const d = c.authorDate.slice(0, 10)
       byDay[d] = (byDay[d] ?? 0) + 1
     }
     const series = Object.entries(byDay)

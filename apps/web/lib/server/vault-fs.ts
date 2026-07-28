@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "fs"
-import { join, normalize } from "path"
+import { existsSync, readFileSync, readdirSync, statSync, realpathSync } from "fs"
+import { join, normalize, relative } from "path"
 
 const TOP = ["raw", "wiki", "system"] as const
 
@@ -55,5 +55,11 @@ export function readVaultMarkdownFile(vaultRoot: string, rel: string): string {
   if (!existsSync(full)) {
     throw new Error("File not found")
   }
-  return readFileSync(full, "utf-8")
+  const realVault = realpathSync(vaultRoot)
+  const realFull = realpathSync(full)
+  const resolved = relative(realVault, realFull)
+  if (resolved.startsWith("..") || resolved.startsWith("/")) {
+    throw new Error("Path escapes vault root")
+  }
+  return readFileSync(realFull, "utf-8")
 }

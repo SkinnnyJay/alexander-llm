@@ -19,17 +19,22 @@ export default function Dashboard() {
   const [hits, setHits] = useState<Hit[]>([])
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [searched, setSearched] = useState(false)
   const [series, setSeries] = useState<Day[]>([])
 
   const runSearch = useCallback(async () => {
     if (!query.trim()) return
     setLoading(true)
     setErr(null)
+    setSearched(false)
     try {
       const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`)
       const json = (await res.json()) as { ok: boolean; data?: { hits: Hit[] }; error?: string }
       if (!json.ok) setErr(json.error ?? "Search failed")
-      else setHits(json.data?.hits ?? [])
+      else {
+        setHits(json.data?.hits ?? [])
+        setSearched(true)
+      }
     } catch (e) {
       setErr(String(e))
     } finally {
@@ -63,6 +68,20 @@ export default function Dashboard() {
       </header>
 
       <main className="max-w-5xl mx-auto flex flex-col gap-10">
+        {series.length === 0 && (
+          <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-8 text-center">
+            <h2 className="text-base font-semibold text-zinc-200 mb-2">Your vault is empty</h2>
+            <p className="text-sm text-zinc-400 mb-5">
+              No git activity found. Run the CLI to start ingesting content.
+            </p>
+            <div className="flex flex-col gap-2 items-center text-sm font-mono">
+              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">pnpm compendium onboard</code>
+              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">pnpm compendium doctor</code>
+              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">pnpm compendium ingest &lt;url&gt;</code>
+            </div>
+          </section>
+        )}
+
         <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
           <h2 className="text-sm font-medium text-zinc-300 mb-3">Commits per day (chart)</h2>
           <VaultActivityChart series={series} />
@@ -83,25 +102,30 @@ export default function Dashboard() {
 
         <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
           <h2 className="text-sm font-medium text-zinc-300 mb-3">Search wiki</h2>
-          <div className="flex gap-2">
+          <div className="flex gap-2" role="search">
             <input
               className="flex-1 rounded-lg bg-zinc-950 border border-zinc-700 px-3 py-2 text-sm"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Substring query…"
               onKeyDown={(e) => e.key === "Enter" && void runSearch()}
+              aria-label="Search wiki pages"
             />
             <button
               type="button"
               onClick={() => void runSearch()}
               disabled={loading}
               className="rounded-lg bg-amber-600 hover:bg-amber-500 px-4 py-2 text-sm font-medium disabled:opacity-50"
+              aria-label="Run search"
             >
               {loading ? "…" : "Search"}
             </button>
           </div>
           {err && <p className="text-red-400 text-sm mt-2">{err}</p>}
-          <ul className="mt-4 space-y-3">
+          {searched && hits.length === 0 && !err && (
+            <p className="text-sm text-zinc-500 mt-3">No results for &ldquo;{query}&rdquo;</p>
+          )}
+          <ul className="mt-4 space-y-3" aria-label="Search results">
             {hits.map((h) => (
               <li key={h.vaultPath} className="text-sm border-b border-zinc-800 pb-3">
                 <div className="font-medium text-zinc-200">{h.title}</div>
