@@ -42,6 +42,8 @@ Use these instead of long `pnpm --filter …` invocations.
 | `pnpm test:e2e` | Playwright smoke (install browsers once: `pnpm exec playwright install chromium`) |
 | `pnpm test:e2e:cli` | CLI spine: temp vault → ingest file → compile → answer (offline / no LLM keys) |
 | `pnpm smoke:labwiki` | LabWiki end-to-end against `fixtures/labwiki-mini-repo` (Docker + vault) |
+| `pnpm worker` | Start BullMQ worker (requires `REDIS_URL`) |
+| `pnpm backup:vault` | Git bundle backup of the vault |
 | `pnpm docker:labwiki-fixture` | Print metric from compose fixture (sanity check Docker) |
 
 **CLI examples:**
@@ -52,6 +54,11 @@ pnpm compendium compile <sourceId>
 pnpm compendium search "query"
 pnpm compendium ingest inbox
 pnpm compendium answer -q "What did we ingest?"
+pnpm compendium debate -q "Is X better than Y?"
+pnpm compendium watchlist add --name "ML" --queries "machine learning,neural nets"
+pnpm compendium watchlist list
+pnpm compendium watchlist run wl_abc123
+pnpm compendium heal
 ```
 
 (With **npm**, use `npm run compendium -- ingest url "…"` so arguments reach the script.)
@@ -126,8 +133,63 @@ Use named tools instead of improvising shell pipelines — see **`agents/recipes
 - **LLM errors** — Check keys and `COMP_LLM_PROVIDER` when both OpenAI and Anthropic keys are set; without keys, compile/answer use deterministic fallbacks.
 - **Docker research fails** — Ensure Docker daemon is running and the host path passed to `--workspace` is the directory mounted at `/work` (absolute path recommended).
 
+## Worker mode (Phase B)
+
+Compile jobs can run asynchronously via BullMQ when Redis is available. The sync path remains the default.
+
+```bash
+# 1. Start Redis (via docker compose)
+docker compose --profile worker up redis -d
+
+# 2. Set REDIS_URL in .env or .env.local
+echo 'REDIS_URL=redis://localhost:6379' >> .env.local
+
+# 3. Start the worker process
+pnpm worker
+
+# 4. Enqueue compile jobs from CLI
+pnpm compendium queue-compile src_abc123def456
+
+# Or start everything together via docker compose
+docker compose --profile worker up -d
+```
+
+Without `REDIS_URL`, all commands run synchronously as before. The worker processes `compendium:compile` jobs by calling the `compilePage` use case.
+
+**Vault backup:**
+
+```bash
+pnpm backup:vault              # creates vault-backup-<date>.bundle in cwd
+scripts/vault-backup.sh /backups  # output to custom directory
+# Restore: git clone vault-backup-<date>.bundle restored-vault
+```
+
+## Public deploy (Phase E)
+
+Expose the web dashboard with password auth and rate limiting.
+
+```bash
+# 1. Set env vars
+export COMP_PUBLIC_MODE=1
+export COMP_WEB_AUTH_PASSWORD="your-strong-password"
+
+# 2a. Run locally (binds 0.0.0.0)
+COMP_PUBLIC_MODE=1 COMP_WEB_AUTH_PASSWORD=secret pnpm start:web:public
+
+# 2b. Or via Docker Compose
+docker compose --profile public up -d
+# → http://host:3000 (login required)
+```
+
+When `COMP_PUBLIC_MODE` is unset or `0`, the app stays bound to `127.0.0.1` (default, no auth needed).
+
+See `docs/ops-slo.md` for SLOs, backup, and secret rotation.
+
 ## Layout
 
 - `packages/application` — use cases (`ingestSource`, `compilePage`, `answerQuestion`, `runResearch`, …)
 - `packages/vault`, `intake`, `processing`, `retrieval`, `providers`, `config`, `logging`
+- `packages/store` — Zustand client-side state slices (Phase B)
+- `packages/workers` — BullMQ queue definitions and typed job builders (Phase B)
 - `apps/cli`, `apps/web`, `apps/mcp`
+- `apps/worker` — BullMQ consumer for async compile jobs (Phase B)

@@ -1,15 +1,84 @@
 # LabWiki uses host `docker run` from the CLI/MCP (`runResearch`). This compose file
 # pins the default runner image and offers a one-shot check that the fixture prints a metric.
+# Phase B adds redis + worker services under the "worker" profile.
 services:
   runner-image:
-    image: node:22-bookworm
+    image: node:24-bookworm
     profiles: ["pinned"]
     command: ["node", "-e", "console.log('runner-image ok')"]
 
   labwiki-fixture:
-    image: node:22-bookworm
+    image: node:24-bookworm
     working_dir: /work
     volumes:
       - ./fixtures/labwiki-mini-repo:/work:ro
     profiles: ["labwiki"]
     command: ["node", "run.mjs"]
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["worker"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  worker:
+    build: .
+    profiles: ["worker"]
+    command: ["pnpm", "worker"]
+    env_file: .env
+    environment:
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ${VAULT_PATH:-./labwiki/vault}:/vault
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["fts"]
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: compendium
+      POSTGRES_PASSWORD: compendium
+      POSTGRES_DB: compendium
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U compendium"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    profiles: ["public"]
+    ports:
+      - "${COMP_WEB_PORT:-3000}:3000"
+    environment:
+      - COMP_PUBLIC_MODE=1
+      - COMP_WEB_AUTH_PASSWORD=${COMP_WEB_AUTH_PASSWORD:?Set COMP_WEB_AUTH_PASSWORD}
+      - VAULT_PATH=/vault
+      - NODE_ENV=production
+    volumes:
+      - ${VAULT_PATH:-./labwiki/vault}:/vault:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  redis-data:
+  pg-data:
