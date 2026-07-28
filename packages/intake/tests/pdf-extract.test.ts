@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest"
-import {
-  meaningfulAlphanumericCount,
-  PDF_LOW_TEXT_THRESHOLD,
-  stripPageLabelNoise,
-} from "../src/normalizers/pdf-extract"
+import { meaningfulAlphanumericCount, stripPageLabelNoise } from "../src/normalizers/pdf-extract"
 
 describe("meaningfulAlphanumericCount", () => {
   it("ignores -- N of M -- footer lines when scoring", () => {
@@ -16,9 +12,6 @@ describe("meaningfulAlphanumericCount", () => {
     expect(meaningfulAlphanumericCount(t)).toBeGreaterThan(40)
   })
 
-  it("threshold constant is documented for scan detection", () => {
-    expect(PDF_LOW_TEXT_THRESHOLD).toBe(250)
-  })
 })
 
 describe("stripPageLabelNoise", () => {

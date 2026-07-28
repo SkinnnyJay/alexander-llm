@@ -11,16 +11,16 @@ describe("buildMarkitdownArgs", () => {
 
   it("passes only the file path when doc intel endpoint is unset", () => {
     delete process.env["COMPENDIUM_MARKITDOWN_DOC_INTEL_ENDPOINT"]
-    expect(buildMarkitdownArgs("/tmp/a.pdf")).toEqual(["/tmp/a.pdf"])
+    expect(buildMarkitdownArgs("test.pdf")).toEqual(["test.pdf"])
   })
 
   it("adds -d -e when COMPENDIUM_MARKITDOWN_DOC_INTEL_ENDPOINT is set", () => {
     process.env["COMPENDIUM_MARKITDOWN_DOC_INTEL_ENDPOINT"] = "https://example.cognitiveservices.azure.com/"
-    expect(buildMarkitdownArgs("/tmp/a.pdf")).toEqual([
+    expect(buildMarkitdownArgs("test.pdf")).toEqual([
       "-d",
       "-e",
       "https://example.cognitiveservices.azure.com/",
-      "/tmp/a.pdf",
+      "test.pdf",
     ])
   })
 })

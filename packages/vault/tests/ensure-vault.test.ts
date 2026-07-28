@@ -1,20 +1,20 @@
 import { describe, it, expect, afterEach } from "vitest"
-import { mkdtempSync, rmSync, existsSync } from "fs"
-import { join } from "path"
-import { tmpdir } from "os"
+import { existsSync } from "node:fs"
+import { join } from "node:path"
 import { ensureVaultReady } from "../src/ensure-vault"
+import { makeTempGitRepo, type TempGitRepo } from "../src/test-utils/make-temp-git-repo"
 import { simpleGit } from "simple-git"
 
-let tmpBase: string
+let repo: TempGitRepo | undefined
 
 afterEach(() => {
-  if (tmpBase) rmSync(tmpBase, { recursive: true, force: true })
+  repo?.cleanup()
 })
 
 describe("ensureVaultReady", () => {
   it("creates directory, inits git, and returns resolved path", async () => {
-    tmpBase = mkdtempSync(join(tmpdir(), "ensure-vault-"))
-    const nested = join(tmpBase, "labwiki", "vault")
+    repo = await makeTempGitRepo("ensure-vault-")
+    const nested = join(repo.dir, "labwiki", "vault")
 
     const resolved = await ensureVaultReady(nested)
 

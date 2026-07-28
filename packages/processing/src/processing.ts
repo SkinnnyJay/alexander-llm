@@ -2,9 +2,7 @@ import { randomUUID } from "crypto"
 import { createError } from "@alexander-llm/errors"
 import type { VaultPort } from "@alexander-llm/application"
 import { compile, type CompileContext } from "./compilers/index"
-import { generatePageId } from "./helpers/page-id"
-import { buildPageVaultPath } from "./helpers/vault-path"
-import { buildFrontmatter } from "./helpers/frontmatter"
+import { generatePageId, buildPageVaultPath, buildFrontmatter } from "@alexander-llm/domain"
 import type { ServiceOutput } from "@alexander-llm/contracts"
 
 export interface CompileInput {
@@ -124,7 +122,7 @@ export class Processing {
       indexUpdated = true
     }
 
-    await this.vault.appendJournal({
+    const journalResult = await this.vault.appendJournal({
       requestId: randomUUID(),
       requestedAt: new Date().toISOString(),
       actor: input.actor,
@@ -153,7 +151,7 @@ export class Processing {
         claimIds: compiled.claimIds,
         backlinks: [],
         indexUpdated,
-        logUpdated: true,
+        logUpdated: journalResult.ok,
       },
       requestId: input.requestId,
       respondedAt: new Date().toISOString(),
@@ -223,10 +221,11 @@ export class Processing {
     }
   }
 
+  // FUTURE(D2): stub — not implemented; do not call in production paths
   async verifyPage(_input: unknown): Promise<ServiceOutput<{ passed: boolean; failures: unknown[] }>> {
     return {
-      ok: true,
-      data: { passed: true, failures: [] },
+      ok: false,
+      error: createError("NOT_IMPLEMENTED", "infra", "verifyPage is not implemented (Future D2)"),
       requestId: randomUUID(),
       respondedAt: new Date().toISOString(),
       durationMs: 0,

@@ -26,7 +26,7 @@ export async function compileConceptPage(
       if (resolveLlmProvider(env)) {
         const path = getPromptPath("compiler", ctx.config, ctx.repoRoot)
         const system = loadPromptFile(path, DEFAULT_COMPILER_PROMPT)
-        const user = `Source id: ${sourceId}\n\nRaw markdown:\n\n${rawContent.slice(0, 120_000)}`
+        const user = `Source id: ${sourceId}\n\n<vault-content>\n${rawContent.slice(0, 120_000)}\n</vault-content>`
         const out = await completeText({
           role: "compiler",
           system,

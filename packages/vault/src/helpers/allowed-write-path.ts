@@ -1,3 +1,5 @@
+import { realpathSync } from "fs"
+import { join, relative } from "path"
 import { createError } from "@alexander-llm/errors"
 
 const PREFIXES = ["raw/", "wiki/", "system/"] as const
@@ -15,5 +17,33 @@ export function assertAllowedVaultWritePath(relPath: string): void {
   const allowed = PREFIXES.some((p) => n.startsWith(p))
   if (!allowed) {
     throw createError("POLICY_DENIED", "domain", `Writes must be under raw/, wiki/, or system/: ${relPath}`)
+  }
+}
+
+/**
+ * Resolves symlinks and verifies the resulting path stays inside vaultRoot.
+ * Call this with the full absolute path (join(vaultRoot, relPath)) *after*
+ * the file/directory has been created so realpath can resolve.
+ */
+export function assertInsideVault(vaultRoot: string, fullPath: string): void {
+  let realVault: string
+  let realTarget: string
+  try {
+    realVault = realpathSync(vaultRoot)
+  } catch {
+    realVault = vaultRoot
+  }
+  try {
+    realTarget = realpathSync(fullPath)
+  } catch {
+    realTarget = fullPath
+  }
+  const rel = relative(realVault, realTarget)
+  if (rel.startsWith("..") || rel.startsWith("/")) {
+    throw createError(
+      "PATH_ESCAPE",
+      "domain",
+      `Path escapes vault root after symlink resolution: ${fullPath}`,
+    )
   }
 }

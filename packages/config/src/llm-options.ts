@@ -3,13 +3,14 @@ import { resolve } from "path"
 import type { CompendiumConfig } from "./schema"
 import { parseEnv, type ParsedEnv } from "./schema"
 
-export type LlmRole = "compiler" | "answer" | "judge" | "archivist"
+export type LlmRole = "compiler" | "answer" | "judge" | "archivist" | "verify"
 
 const FALLBACK: Record<LlmRole, { model: string; temperature: number; maxTokens: number }> = {
   compiler: { model: "gpt-4o-mini", temperature: 0.2, maxTokens: 8192 },
   answer: { model: "gpt-4o-mini", temperature: 0.3, maxTokens: 4096 },
   judge: { model: "gpt-4o-mini", temperature: 0, maxTokens: 2048 },
   archivist: { model: "gpt-4o-mini", temperature: 0.4, maxTokens: 4096 },
+  verify: { model: "gpt-4o-mini", temperature: 0, maxTokens: 2048 },
 }
 
 export function resolveLlmProvider(env: ParsedEnv = parseEnv()): "openai" | "anthropic" | null {

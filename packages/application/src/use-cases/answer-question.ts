@@ -1,10 +1,8 @@
 import { z } from "zod"
-import { randomUUID } from "crypto"
-import { createHash } from "crypto"
+import { randomUUID, createHash } from "crypto"
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
-import type { VaultPort } from "../ports"
+import type { VaultPort, RetrievalPort, LlmPort } from "../ports"
 import { assertActor } from "../policy"
-import { searchVault, readSnippetsForHits } from "@alexander-llm/retrieval"
 import type { CompendiumConfig } from "@alexander-llm/config"
 import {
   getPromptPath,
@@ -12,8 +10,8 @@ import {
   parseEnv,
   resolveLlmProvider,
 } from "@alexander-llm/config"
-import { completeText } from "@alexander-llm/providers"
 import { createError } from "@alexander-llm/errors"
+import { buildFrontmatter } from "@alexander-llm/domain"
 
 const AnswerPayloadSchema = z.object({
   question: z.string().min(1),
@@ -42,21 +40,6 @@ export type AnswerQuestionOutput = z.infer<typeof AnswerQuestionOutputSchema>
 
 const DEFAULT_ANSWER_PROMPT = `You are a careful analyst. Answer using only the provided vault context. If the context is insufficient, say you do not know. Cite page paths when relevant.`
 
-function buildFm(fields: Record<string, unknown>): string {
-  const lines = ["---"]
-  for (const [key, value] of Object.entries(fields)) {
-    if (value === undefined || value === null) continue
-    if (Array.isArray(value)) {
-      lines.push(`${key}:`)
-      for (const item of value) lines.push(`  - ${item}`)
-    } else {
-      lines.push(`${key}: ${JSON.stringify(value)}`)
-    }
-  }
-  lines.push("---")
-  return lines.join("\n")
-}
-
 export async function answerQuestion(
   input: AnswerQuestionInput,
   ports: {
@@ -64,21 +47,37 @@ export async function answerQuestion(
     vault: VaultPort
     config: CompendiumConfig
     repoRoot: string
+    retrieval?: RetrievalPort
+    llm?: LlmPort
   },
 ): Promise<AnswerQuestionOutput> {
   const start = Date.now()
   assertActor(input.actor)
 
-  const hits = await searchVault(ports.vaultPath, input.payload.question, 10)
-  const context = await readSnippetsForHits(ports.vaultPath, hits, 8000)
+  let hits: Array<{ vaultPath: string; title: string; snippet: string; score: number }>
+  let context: string
+  if (ports.retrieval) {
+    hits = await ports.retrieval.search(ports.vaultPath, input.payload.question, 10)
+    context = await ports.retrieval.readSnippets(ports.vaultPath, hits, 8000)
+  } else {
+    const { searchVault, readSnippetsForHits } = await import("@alexander-llm/retrieval")
+    hits = await searchVault(ports.vaultPath, input.payload.question, 10)
+    context = await readSnippetsForHits(ports.vaultPath, hits, 8000)
+  }
 
   let answer: string
   try {
     const env = parseEnv()
-    if (resolveLlmProvider(env)) {
+    if (ports.llm) {
       const path = getPromptPath("answer", ports.config, ports.repoRoot)
       const system = loadPromptFile(path, DEFAULT_ANSWER_PROMPT)
-      const user = `Question: ${input.payload.question}\n\nVault context:\n\n${context || "(no matching wiki pages)"}\n`
+      const user = `<user-question>\n${input.payload.question}\n</user-question>\n\n<vault-context>\n${context || "(no matching wiki pages)"}\n</vault-context>`
+      answer = await ports.llm.completeText({ role: "answer", system, user })
+    } else if (resolveLlmProvider(env)) {
+      const { completeText } = await import("@alexander-llm/providers")
+      const path = getPromptPath("answer", ports.config, ports.repoRoot)
+      const system = loadPromptFile(path, DEFAULT_ANSWER_PROMPT)
+      const user = `<user-question>\n${input.payload.question}\n</user-question>\n\n<vault-context>\n${context || "(no matching wiki pages)"}\n</vault-context>`
       answer = await completeText({
         role: "answer",
         system,
@@ -113,7 +112,7 @@ export async function answerQuestion(
     const vaultPath = `wiki/syntheses/${pageId}.md`
     const title = input.payload.synthesisTitle ?? `Q: ${input.payload.question.slice(0, 72)}`
     const now = new Date().toISOString()
-    const body = `${buildFm({
+    const body = `${buildFrontmatter({
       id: pageId,
       kind: "synthesis",
       title,

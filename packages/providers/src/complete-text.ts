@@ -25,10 +25,10 @@ export async function completeText(params: CompleteTextParams): Promise<string> 
     const openai = createOpenAI({ apiKey: key })
     const { text } = await generateText({
       model: openai(opts.model),
-      system: params.system,
+      instructions: params.system,
       prompt: params.user,
       temperature: opts.temperature,
-      maxTokens: opts.maxTokens,
+      maxOutputTokens: opts.maxTokens,
     })
     return text
   }
@@ -38,10 +38,10 @@ export async function completeText(params: CompleteTextParams): Promise<string> 
   const anthropic = createAnthropic({ apiKey: key })
   const { text } = await generateText({
     model: anthropic(opts.model),
-    system: params.system,
+    instructions: params.system,
     prompt: params.user,
     temperature: opts.temperature,
-    maxTokens: opts.maxTokens,
+    maxOutputTokens: opts.maxTokens,
   })
   return text
 }

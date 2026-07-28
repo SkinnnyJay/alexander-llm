@@ -4,6 +4,7 @@ import { toRawGistUrl } from "./gist"
 import { extractYouTubeId, normalizeYouTube } from "./youtube"
 import { normalizeLocalPath } from "./file-local"
 import { extractPdfToMarkdownBody } from "./pdf-extract"
+import { assertSafeRemoteUrl } from "./ssrf-guard"
 
 export type IngestProfile =
   | "auto"
@@ -44,11 +45,15 @@ export async function normalize(uri: string, options: NormalizeOptions = {}): Pr
   const cwd = options.cwd ?? process.cwd()
 
   if (profile === "youtube" || (profile === "auto" && isHttp(uri) && extractYouTubeId(uri))) {
+    if (isHttp(uri)) assertSafeRemoteUrl(uri)
     return normalizeYouTube(uri)
   }
 
   if (profile === "pdf") {
-    if (isHttp(uri)) return normalizeRemotePdf(uri)
+    if (isHttp(uri)) {
+      assertSafeRemoteUrl(uri)
+      return normalizeRemotePdf(uri)
+    }
     const p = uri.startsWith("file://") ? fileURLToPath(uri) : uri
     return normalizeLocalPath(p, cwd)
   }
@@ -66,10 +71,12 @@ export async function normalize(uri: string, options: NormalizeOptions = {}): Pr
   }
 
   if (isHttp(uri)) {
+    assertSafeRemoteUrl(uri)
     let u = uri
     if (profile !== "article" && profile !== "crawl") {
       u = toRawGistUrl(uri)
     }
+    if (u !== uri) assertSafeRemoteUrl(u)
     const pathPart = u.split("?")[0]!.toLowerCase()
     if ((profile === "auto" || profile === "url") && pathPart.endsWith(".pdf")) {
       return normalizeRemotePdf(u)

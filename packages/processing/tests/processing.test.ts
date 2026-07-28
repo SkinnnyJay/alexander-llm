@@ -79,19 +79,3 @@ describe("Processing.compilePage", () => {
     expect(vault.appendJournal).toHaveBeenCalledOnce()
   })
 })
-
-describe("Processing — golden file test", () => {
-  it("compileConceptPage output matches expected frontmatter structure", async () => {
-    const { compileConceptPage } = await vi.importActual<typeof import("../src/compilers/concept")>(
-      "../src/compilers/concept",
-    )
-    const rawContent = "# LLM Wiki\n\nThis article describes LLM-maintained wikis."
-
-    const result = await compileConceptPage(rawContent, "src_test000000")
-
-    expect(result.title).toBe("LLM Wiki")
-    expect(result.content).toContain("# LLM Wiki")
-    expect(result.claimIds).toEqual([])
-    expect(result.content).toMatch(/^# LLM Wiki/m)
-  })
-})

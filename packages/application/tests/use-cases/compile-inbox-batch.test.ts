@@ -1,18 +1,8 @@
 import { describe, it, expect, vi } from "vitest"
 import { compileInboxBatch } from "../../src/use-cases/compile-inbox-batch"
 import { INBOX_MANIFEST_PAGE_ID, INBOX_MANIFEST_PATH } from "../../src/use-cases/ingest-batch"
-import type { ProcessingPort, VaultPort } from "../../src/ports"
-
-const mockVaultPort = (): VaultPort => ({
-  readRaw: vi.fn(),
-  readPage: vi.fn(),
-  writeRaw: vi.fn(),
-  writePage: vi.fn(),
-  appendJournal: vi.fn(),
-  branch: vi.fn(),
-  merge: vi.fn(),
-  diff: vi.fn(),
-})
+import { makeVaultMock } from "../../src/test-utils"
+import type { ProcessingPort } from "../../src/ports"
 
 const mockProcessingPort = (): ProcessingPort => ({
   compilePage: vi.fn().mockResolvedValue({
@@ -35,7 +25,7 @@ const mockProcessingPort = (): ProcessingPort => ({
 
 describe("compileInboxBatch", () => {
   it("compiles unique sourceIds from manifest (done + skipped)", async () => {
-    const vault = mockVaultPort()
+    const vault = makeVaultMock()
     const processing = mockProcessingPort()
     const manifest = {
       version: 1 as const,
@@ -92,7 +82,7 @@ describe("compileInboxBatch", () => {
   })
 
   it("excludes skipped when includeSkipped is false", async () => {
-    const vault = mockVaultPort()
+    const vault = makeVaultMock()
     const processing = mockProcessingPort()
     const manifest = {
       version: 1 as const,

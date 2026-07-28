@@ -11,10 +11,23 @@ import type {
   FileDiff,
 } from "@alexander-llm/contracts"
 
+export interface VaultCommit {
+  sha: string
+  message: string
+  authorName: string
+  authorDate: string
+  parentShas: string[]
+}
+
+export interface VaultBranchHead {
+  name: string
+  commitSha: string
+}
+
 export interface VaultPort {
   readRaw(input: ReadRawInput): Promise<ServiceOutput<{ content: string; rawPath: string }>>
   readPage(input: ReadPageInput): Promise<ServiceOutput<{ content: string; vaultPath: string }>>
-  writeRaw(input: WriteRawInput): Promise<ServiceOutput<{ commitHash: string; vaultPath: string }>>
+  writeRaw(input: WriteRawInput): Promise<ServiceOutput<{ commitHash: string; vaultPath: string; isDuplicate?: boolean }>>
   writePage(input: WritePageInput): Promise<ServiceOutput<{ commitHash: string; vaultPath: string }>>
   appendJournal(input: AppendJournalInput): Promise<
     ServiceOutput<{ commitHash: string; entriesWritten: number }>
@@ -31,6 +44,8 @@ export interface VaultPort {
       summary: { filesChanged: number; additions: number; deletions: number }
     }>
   >
+  log?(maxCount?: number): Promise<VaultCommit[]>
+  branchList?(): Promise<{ branches: VaultBranchHead[]; current: string }>
 }
 
 export interface IntakePort {
@@ -83,5 +98,32 @@ export interface ProcessingPort {
       logUpdated: boolean
     }>
   >
+  // FUTURE(D2): stub — not implemented; always returns an error
   verifyPage(input: unknown): Promise<ServiceOutput<{ passed: boolean; failures: unknown[] }>>
+}
+
+export interface RetrievalPort {
+  search(
+    vaultPath: string,
+    query: string,
+    limit?: number,
+  ): Promise<Array<{ vaultPath: string; title: string; snippet: string; score: number }>>
+
+  readSnippets(
+    vaultPath: string,
+    hits: Array<{ vaultPath: string; title: string; snippet: string; score: number }>,
+    maxCharsPerHit?: number,
+  ): Promise<string>
+}
+
+export interface LlmPort {
+  completeText(params: {
+    role: string
+    system: string
+    user: string
+  }): Promise<string>
+}
+
+export interface RunnerPort {
+  exec(cmd: string[], timeoutMs?: number): Promise<{ stdout: string; stderr: string }>
 }

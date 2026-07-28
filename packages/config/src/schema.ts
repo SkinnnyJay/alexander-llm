@@ -16,6 +16,7 @@ export const CompendiumConfigSchema = z.object({
           answer: LlmRoleOptionsSchema.optional(),
           judge: LlmRoleOptionsSchema.optional(),
           archivist: LlmRoleOptionsSchema.optional(),
+          verify: LlmRoleOptionsSchema.optional(),
         })
         .optional(),
     })
@@ -27,6 +28,7 @@ export const CompendiumConfigSchema = z.object({
       judge: z.string().optional(),
       archivist: z.string().optional(),
       curate: z.string().optional(),
+      verify: z.string().optional(),
     })
     .optional(),
   intake: z
@@ -62,5 +64,9 @@ export function getEnvValue<K extends keyof ParsedEnv>(key: K, required: boolean
 
 export function parseEnv(env: NodeJS.ProcessEnv = process.env): ParsedEnv {
   const parsed = EnvSchema.safeParse(env)
-  return parsed.success ? parsed.data : {}
+  if (!parsed.success) {
+    const details = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")
+    throw new Error(`Invalid environment: ${details}`)
+  }
+  return parsed.data
 }

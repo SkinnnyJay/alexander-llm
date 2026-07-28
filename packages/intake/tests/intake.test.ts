@@ -1,22 +1,20 @@
-import { describe, it, expect, vi } from "vitest"
+import { describe, it, expect, vi, beforeEach } from "vitest"
 import { Intake } from "../src/intake"
 import type { VaultPort } from "@alexander-llm/application"
-
-const successfulWriteRaw = vi.fn().mockResolvedValue({
-  ok: true,
-  data: {
-    commitHash: "abc123deadbeef0000000000000000000000000000",
-    vaultPath: "raw/src_test0000000.md",
-  },
-  requestId: "00000000-0000-0000-0000-000000000001",
-  respondedAt: "2026-04-05T00:00:01Z",
-  durationMs: 10,
-})
 
 const mockVault = (): VaultPort => ({
   readRaw: vi.fn(),
   readPage: vi.fn(),
-  writeRaw: successfulWriteRaw,
+  writeRaw: vi.fn().mockResolvedValue({
+    ok: true,
+    data: {
+      commitHash: "abc123deadbeef0000000000000000000000000000",
+      vaultPath: "raw/src_test0000000.md",
+    },
+    requestId: "00000000-0000-0000-0000-000000000001",
+    respondedAt: "2026-04-05T00:00:01Z",
+    durationMs: 10,
+  }),
   writePage: vi.fn(),
   appendJournal: vi.fn().mockResolvedValue({
     ok: true,
@@ -30,13 +28,15 @@ const mockVault = (): VaultPort => ({
   diff: vi.fn(),
 })
 
-vi.stubGlobal(
-  "fetch",
-  vi.fn().mockResolvedValue({
-    ok: true,
-    text: async () => "<html><body><h1>Hello World</h1><p>Test content.</p></body></html>",
-  }),
-)
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => "<html><body><h1>Hello World</h1><p>Test content.</p></body></html>",
+    }),
+  )
+})
 
 describe("Intake.normalizeSource", () => {
   it("fetches a URL, normalizes to markdown, and calls vault.writeRaw", async () => {

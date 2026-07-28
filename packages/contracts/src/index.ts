@@ -1,5 +1,13 @@
 export { ServiceInputSchema, ServiceOutputSchema, type Actor } from "./envelope"
-export { JobMessageSchema } from "./queue"
+export {
+  JobMessageSchema,
+  IngestJobPayloadSchema,
+  CompileJobPayloadSchema,
+  IngestJobMessageSchema,
+  CompileJobMessageSchema,
+  type IngestJobMessage,
+  type CompileJobMessage,
+} from "./queue"
 export { JournalEntrySchema, type JournalEntry } from "./journal"
 export {
   ReadRawInputSchema,
@@ -31,3 +39,10 @@ export {
   type SearchKnowledgePayload,
 } from "./search"
 export { VaultFileHttpQuerySchema, type VaultFileHttpQuery } from "./vault-browser"
+export {
+  DebatePayloadSchema,
+  DebatePositionSchema,
+  type DebatePayload,
+  type DebatePosition,
+} from "./debate"
+export { WatchlistSchema, type Watchlist } from "./watchlist"

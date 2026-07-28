@@ -7,6 +7,9 @@ export const ErrorCodes = {
   COMPILE_FAILED: "COMPILE_FAILED",
   INVALID_INPUT: "INVALID_INPUT",
   POLICY_DENIED: "POLICY_DENIED",
+  SSRF_BLOCKED: "SSRF_BLOCKED",
+  PATH_ESCAPE: "PATH_ESCAPE",
+  NOT_IMPLEMENTED: "NOT_IMPLEMENTED",
 } as const
 
 export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes]

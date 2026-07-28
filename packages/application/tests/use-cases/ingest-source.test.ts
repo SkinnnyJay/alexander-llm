@@ -1,17 +1,7 @@
 import { describe, it, expect, vi } from "vitest"
 import { ingestSource } from "../../src/use-cases/ingest-source"
-import type { IntakePort, VaultPort } from "../../src/ports"
-
-const mockVaultPort = (): VaultPort => ({
-  readRaw: vi.fn(),
-  readPage: vi.fn(),
-  writeRaw: vi.fn(),
-  writePage: vi.fn(),
-  appendJournal: vi.fn(),
-  branch: vi.fn(),
-  merge: vi.fn(),
-  diff: vi.fn(),
-})
+import { makeVaultMock } from "../../src/test-utils"
+import type { IntakePort } from "../../src/ports"
 
 const mockIntakePort = (overrides?: Partial<IntakePort>): IntakePort => ({
   normalizeSource: vi.fn().mockResolvedValue({
@@ -33,7 +23,7 @@ const mockIntakePort = (overrides?: Partial<IntakePort>): IntakePort => ({
 
 describe("ingestSource", () => {
   it("calls intake and returns sourceId on success", async () => {
-    const vault = mockVaultPort()
+    const vault = makeVaultMock()
     const intake = mockIntakePort()
 
     const result = await ingestSource(
@@ -55,7 +45,7 @@ describe("ingestSource", () => {
   })
 
   it("returns error when intake fails", async () => {
-    const vault = mockVaultPort()
+    const vault = makeVaultMock()
     const intake = mockIntakePort({
       normalizeSource: vi.fn().mockResolvedValue({
         ok: false,

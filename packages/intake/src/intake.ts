@@ -61,59 +61,15 @@ export class Intake {
 
       const rawPath = `raw/${sourceId}.md`
 
-      if (!isDuplicate) {
-        const writeResult = await this.vault.writeRaw({
-          requestId: randomUUID(),
-          requestedAt: new Date().toISOString(),
-          actor: input.actor,
-          payload: {
-            content,
-            contentHash,
-            sourceId,
-            uri: input.payload.uri,
-            message: `intake.normalize(${sourceId}): ${describeUri(input.payload.uri)} → markdown`,
-            branch: "main",
-          },
-        })
-
-        if (!writeResult.ok) {
-          return {
-            ok: false,
-            error: writeResult.error,
-            requestId: input.requestId,
-            respondedAt: new Date().toISOString(),
-            durationMs: Date.now() - start,
-          }
-        }
-
-        await this.vault.appendJournal({
-          requestId: randomUUID(),
-          requestedAt: new Date().toISOString(),
-          actor: input.actor,
-          payload: {
-            entries: [
-              {
-                eventId: randomUUID(),
-                eventKind: "intake.normalize",
-                entityId: sourceId,
-                occurredAt: input.requestedAt,
-                committedAt: new Date().toISOString(),
-                commitHash: writeResult.data.commitHash,
-                summary: `Normalized ${input.payload.uri}`,
-                meta: { uri: input.payload.uri, bytes: content.length },
-              },
-            ],
-          },
-        })
-
+      if (isDuplicate) {
         return {
           ok: true,
           data: {
             sourceId,
             contentHash,
             rawPath,
-            commitHash: writeResult.data.commitHash,
-            isDuplicate: false,
+            commitHash: "",
+            isDuplicate: true,
             suggestedPageKind: "concept",
           },
           requestId: input.requestId,
@@ -122,14 +78,79 @@ export class Intake {
         }
       }
 
+      const writeResult = await this.vault.writeRaw({
+        requestId: randomUUID(),
+        requestedAt: new Date().toISOString(),
+        actor: input.actor,
+        payload: {
+          content,
+          contentHash,
+          sourceId,
+          uri: input.payload.uri,
+          message: `intake.normalize(${sourceId}): ${describeUri(input.payload.uri)} → markdown`,
+          branch: "main",
+        },
+      })
+
+      if (!writeResult.ok) {
+        return {
+          ok: false,
+          error: writeResult.error,
+          requestId: input.requestId,
+          respondedAt: new Date().toISOString(),
+          durationMs: Date.now() - start,
+        }
+      }
+
+      // Cross-run dedup: vault found the same contentHash in sources.json
+      if (writeResult.data.isDuplicate) {
+        this.seenHashes.add(contentHash)
+        return {
+          ok: true,
+          data: {
+            sourceId,
+            contentHash,
+            rawPath,
+            commitHash: "",
+            isDuplicate: true,
+            suggestedPageKind: "concept",
+          },
+          requestId: input.requestId,
+          respondedAt: new Date().toISOString(),
+          durationMs: Date.now() - start,
+        }
+      }
+
+      this.seenHashes.add(contentHash)
+
+      await this.vault.appendJournal({
+        requestId: randomUUID(),
+        requestedAt: new Date().toISOString(),
+        actor: input.actor,
+        payload: {
+          entries: [
+            {
+              eventId: randomUUID(),
+              eventKind: "intake.normalize",
+              entityId: sourceId,
+              occurredAt: input.requestedAt,
+              committedAt: new Date().toISOString(),
+              commitHash: writeResult.data.commitHash,
+              summary: `Normalized ${input.payload.uri}`,
+              meta: { uri: input.payload.uri, bytes: content.length },
+            },
+          ],
+        },
+      })
+
       return {
         ok: true,
         data: {
           sourceId,
           contentHash,
           rawPath,
-          commitHash: "",
-          isDuplicate: true,
+          commitHash: writeResult.data.commitHash,
+          isDuplicate: false,
           suggestedPageKind: "concept",
         },
         requestId: input.requestId,

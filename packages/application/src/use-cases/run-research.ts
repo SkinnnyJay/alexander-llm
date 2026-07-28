@@ -1,12 +1,12 @@
 import { readFileSync } from "fs"
 import { resolve } from "path"
-import { randomUUID, createHash } from "crypto"
+import { randomUUID } from "crypto"
 import { execFile } from "child_process"
 import { promisify } from "util"
 import { z } from "zod"
 import { parse as parseYaml } from "yaml"
 import { ServiceInputSchema, ServiceOutputSchema, ResearchConfigSchema } from "@alexander-llm/contracts"
-import type { VaultPort } from "../ports"
+import type { VaultPort, RunnerPort, LlmPort } from "../ports"
 import { assertActor } from "../policy"
 import { createError } from "@alexander-llm/errors"
 import type { CompendiumConfig } from "@alexander-llm/config"
@@ -16,46 +16,15 @@ import {
   parseEnv,
   resolveLlmProvider,
 } from "@alexander-llm/config"
-import { completeText } from "@alexander-llm/providers"
-
-function generatePageId(pageKind: string, title: string, sourceIds: string[]): string {
-  const input = pageKind + title + sourceIds.join(",")
-  return "pg_" + createHash("sha256").update(input).digest("hex").slice(0, 12)
-}
-
-function buildPageVaultPath(pageKind: string, pageId: string): string {
-  const KIND_TO_FOLDER: Record<string, string> = {
-    entity: "entities",
-    concept: "concepts",
-    synthesis: "syntheses",
-    notebook: "notebooks",
-    run: "runs",
-  }
-  const folder = KIND_TO_FOLDER[pageKind] ?? "pages"
-  return `wiki/${folder}/${pageId}.md`
-}
-
-function buildFrontmatter(fields: Record<string, unknown>): string {
-  const lines = ["---"]
-  for (const [key, value] of Object.entries(fields)) {
-    if (value === undefined || value === null) continue
-    if (Array.isArray(value)) {
-      lines.push(`${key}:`)
-      for (const item of value) lines.push(`  - ${item}`)
-    } else {
-      lines.push(`${key}: ${JSON.stringify(value)}`)
-    }
-  }
-  lines.push("---")
-  return lines.join("\n")
-}
+import { generatePageId, buildPageVaultPath, buildFrontmatter } from "@alexander-llm/domain"
+import { RUNNER_DEFAULT_TIMEOUT_MS } from "../constants"
 
 const execFileAsync = promisify(execFile)
 
 const RunResearchPayloadSchema = z.object({
   researchYamlPath: z.string().min(1),
   hostWorkspace: z.string().min(1),
-  dockerImage: z.string().default("node:22-bookworm"),
+  dockerImage: z.string().default("node:24-bookworm"),
 })
 
 export const RunResearchInputSchema = ServiceInputSchema(RunResearchPayloadSchema)
@@ -92,6 +61,8 @@ export async function runResearch(
     vault: VaultPort
     config: CompendiumConfig
     repoRoot: string
+    runner?: RunnerPort
+    llm?: LlmPort
   },
 ): Promise<RunResearchOutput> {
   const start = Date.now()
@@ -143,30 +114,37 @@ export async function runResearch(
 
   const hostWs = resolve(input.payload.hostWorkspace)
   const image = input.payload.dockerImage
-  const cmd = ["docker", "run", "--rm", "-v", `${hostWs}:/work`, "-w", "/work", image, ...cfg.runCommand]
+  const mountFlag = cfg.patchCommand ? `${hostWs}:/work` : `${hostWs}:/work:ro`
+  const cmd = ["docker", "run", "--rm", "-v", mountFlag, "-w", "/work", image, ...cfg.runCommand]
+
+  const dockerTimeoutMs = RUNNER_DEFAULT_TIMEOUT_MS
 
   let stdout = ""
   let stderr = ""
   try {
-    const res = await execFileAsync(cmd[0]!, cmd.slice(1), {
-      maxBuffer: 32 * 1024 * 1024,
-      env: { ...process.env, CI: process.env["CI"] ?? "" },
-    })
-    stdout = res.stdout?.toString() ?? ""
-    stderr = res.stderr?.toString() ?? ""
+    if (ports.runner) {
+      const res = await ports.runner.exec(cmd, dockerTimeoutMs)
+      stdout = res.stdout
+      stderr = res.stderr
+    } else {
+      const res = await execFileAsync(cmd[0]!, cmd.slice(1), {
+        maxBuffer: 32 * 1024 * 1024,
+        timeout: dockerTimeoutMs,
+        env: { ...process.env, CI: process.env["CI"] ?? "" },
+      })
+      stdout = res.stdout?.toString() ?? ""
+      stderr = res.stderr?.toString() ?? ""
+    }
   } catch (e: unknown) {
-    const err = e as { stdout?: Buffer; stderr?: Buffer; message?: string }
+    const err = e as { stdout?: Buffer; stderr?: Buffer; message?: string; killed?: boolean }
     stdout = err.stdout?.toString() ?? ""
     stderr = err.stderr?.toString() ?? ""
+    const msg = err.killed
+      ? `Docker run timed out after ${dockerTimeoutMs / 1000}s`
+      : `Docker run failed: ${err.message ?? String(e)}\n${stderr.slice(0, 2000)}`
     return {
       ok: false,
-      error: createError(
-        "COMPILE_FAILED",
-        "infra",
-        `Docker run failed: ${err.message ?? String(e)}\n${stderr.slice(0, 2000)}`,
-        { stdout: stdout.slice(0, 4000) },
-        e,
-      ),
+      error: createError("COMPILE_FAILED", "infra", msg, { stdout: stdout.slice(0, 4000) }, e),
       requestId: input.requestId,
       respondedAt: new Date().toISOString(),
       durationMs: Date.now() - start,
@@ -191,19 +169,33 @@ export async function runResearch(
 
   try {
     const env = parseEnv()
-    if (metric !== null && resolveLlmProvider(env)) {
+    const userContent = `<run-output>\n${JSON.stringify({
+      metric,
+      baseline: baseline ?? null,
+      better: cfg.better,
+      stdoutTail: combined.slice(-6000),
+    })}\n</run-output>`
+
+    if (metric !== null && ports.llm) {
       const path = getPromptPath("judge", ports.config, ports.repoRoot)
       const system = loadPromptFile(path, DEFAULT_JUDGE)
-      const user = JSON.stringify({
-        metric,
-        baseline: baseline ?? null,
-        better: cfg.better,
-        stdoutTail: combined.slice(-6000),
-      })
+      const raw = await ports.llm.completeText({ role: "judge", system, user: userContent })
+      const jsonMatch = raw.match(/\{[\s\S]*\}/)
+      if (jsonMatch) {
+        const j = JSON.parse(jsonMatch[0]!) as { decision?: string; rationale?: string }
+        if (j.decision === "keep" || j.decision === "discard") {
+          judgeDecision = j.decision
+          judgeRationale = j.rationale ?? judgeRationale
+        }
+      }
+    } else if (metric !== null && resolveLlmProvider(env)) {
+      const { completeText } = await import("@alexander-llm/providers")
+      const path = getPromptPath("judge", ports.config, ports.repoRoot)
+      const system = loadPromptFile(path, DEFAULT_JUDGE)
       const raw = await completeText({
         role: "judge",
         system,
-        user,
+        user: userContent,
         config: ports.config,
       })
       const jsonMatch = raw.match(/\{[\s\S]*\}/)
@@ -217,6 +209,25 @@ export async function runResearch(
     }
   } catch {
     /* keep deterministic */
+  }
+
+  let patchApplied = false
+  if (judgeDecision === "keep" && cfg.patchCommand) {
+    const patchCmd = ["docker", "run", "--rm", "-v", `${hostWs}:/work`, "-w", "/work", image, ...cfg.patchCommand]
+    try {
+      if (ports.runner) {
+        await ports.runner.exec(patchCmd, dockerTimeoutMs)
+      } else {
+        await execFileAsync(patchCmd[0]!, patchCmd.slice(1), {
+          maxBuffer: 32 * 1024 * 1024,
+          timeout: dockerTimeoutMs,
+          env: { ...process.env, CI: process.env["CI"] ?? "" },
+        })
+      }
+      patchApplied = true
+    } catch {
+      /* patch failed — continue without it, journal records the attempt */
+    }
   }
 
   const title = `Research run ${runId}`
@@ -277,24 +288,44 @@ ${combined.slice(-8000)}
     }
   }
 
+  const journalEntries: Array<{
+    eventId: string
+    eventKind: string
+    entityId: string
+    occurredAt: string
+    committedAt: string
+    commitHash: string
+    summary: string
+    meta: Record<string, unknown>
+  }> = [
+    {
+      eventId: randomUUID(),
+      eventKind: "labwiki.run",
+      entityId: pageId,
+      occurredAt: input.requestedAt,
+      committedAt: now,
+      commitHash: wr.data.commitHash,
+      summary: `Research run ${runId}: ${judgeDecision}`,
+      meta: { metric, branch },
+    },
+  ]
+  if (patchApplied) {
+    journalEntries.push({
+      eventId: randomUUID(),
+      eventKind: "labwiki.patch",
+      entityId: pageId,
+      occurredAt: now,
+      committedAt: now,
+      commitHash: wr.data.commitHash,
+      summary: `Patch applied for run ${runId}`,
+      meta: { patchCommand: cfg.patchCommand!.join(" ") },
+    })
+  }
   await ports.vault.appendJournal({
     requestId: randomUUID(),
     requestedAt: now,
     actor: input.actor,
-    payload: {
-      entries: [
-        {
-          eventId: randomUUID(),
-          eventKind: "labwiki.run",
-          entityId: pageId,
-          occurredAt: input.requestedAt,
-          committedAt: now,
-          commitHash: wr.data.commitHash,
-          summary: `Research run ${runId}: ${judgeDecision}`,
-          meta: { metric, branch },
-        },
-      ],
-    },
+    payload: { entries: journalEntries },
   })
 
   return {

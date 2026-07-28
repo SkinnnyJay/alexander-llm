@@ -1,8 +1,8 @@
-import { writeFileSync, mkdirSync } from "fs"
+import { writeFileSync, mkdirSync, renameSync } from "fs"
 import { join, dirname } from "path"
 import type { SimpleGit } from "simple-git"
 import { createError, isAppError } from "@alexander-llm/errors"
-import { assertAllowedVaultWritePath } from "../helpers/allowed-write-path"
+import { assertAllowedVaultWritePath, assertInsideVault } from "../helpers/allowed-write-path"
 import { appendPolicyAuditLine } from "../helpers/policy-audit"
 import { sourceIdToRawPath } from "../helpers/paths"
 import { readSourcesJson, writeSourcesJson } from "../helpers/sources-json"
@@ -13,22 +13,42 @@ export async function writeRaw(
   vaultPath: string,
   git: SimpleGit,
   input: WriteRawInput,
-): Promise<ServiceOutput<{ commitHash: string; vaultPath: string }>> {
+): Promise<ServiceOutput<{ commitHash: string; vaultPath: string; isDuplicate?: boolean }>> {
   const rawPath = sourceIdToRawPath(input.payload.sourceId)
   try {
     assertAllowedVaultWritePath(rawPath)
     const { content, contentHash, sourceId, uri, message, branch } = input.payload
     const fullPath = join(vaultPath, rawPath)
 
-    mkdirSync(dirname(fullPath), { recursive: true })
-    writeFileSync(fullPath, content, "utf-8")
-
+    // Cross-run dedup: check sources.json before writing
     const sources = readSourcesJson(vaultPath)
+    if (sources[sourceId]?.contentHash === contentHash) {
+      return {
+        ok: true,
+        data: { commitHash: "", vaultPath: rawPath, isDuplicate: true },
+        requestId: input.requestId,
+        respondedAt: new Date().toISOString(),
+        durationMs: 0,
+      }
+    }
+
+    mkdirSync(dirname(fullPath), { recursive: true })
+    assertInsideVault(vaultPath, dirname(fullPath))
+    // Atomic write: write to temp file then rename
+    const tmpPath = `${fullPath}.tmp`
+    writeFileSync(tmpPath, content, "utf-8")
+    renameSync(tmpPath, fullPath)
+
     sources[sourceId] = { contentHash, rawPath, uri, createdAt: new Date().toISOString() }
     mkdirSync(join(vaultPath, "system"), { recursive: true })
     writeSourcesJson(vaultPath, sources)
 
-    await git.checkout(branch).catch(() => {})
+    // Skip checkout if already on the target branch, or on an unborn repo (no commits yet).
+    // Fail loud if the checkout to a different branch actually fails.
+    const currentBranch = await git.revparse(["--abbrev-ref", "HEAD"]).catch(() => "HEAD")
+    if (currentBranch !== "HEAD" && currentBranch !== branch) {
+      await git.checkout(branch)
+    }
     await git.add([rawPath, "system/sources.json"])
     const commitResult = await git.commit(
       formatCommitMessage(message, {
@@ -40,7 +60,7 @@ export async function writeRaw(
 
     return {
       ok: true,
-      data: { commitHash: commitResult.commit, vaultPath: rawPath },
+      data: { commitHash: commitResult.commit, vaultPath: rawPath, isDuplicate: false },
       requestId: input.requestId,
       respondedAt: new Date().toISOString(),
       durationMs: 0,
@@ -88,9 +108,18 @@ export async function writePage(
     const fullPath = join(vaultPath, relPath)
 
     mkdirSync(dirname(fullPath), { recursive: true })
-    writeFileSync(fullPath, content, "utf-8")
+    assertInsideVault(vaultPath, dirname(fullPath))
+    // Atomic write: write to temp file then rename
+    const tmpPath = `${fullPath}.tmp`
+    writeFileSync(tmpPath, content, "utf-8")
+    renameSync(tmpPath, fullPath)
 
-    await git.checkout(branch).catch(() => {})
+    // Skip checkout if already on the target branch, or on an unborn repo (no commits yet).
+    // Fail loud if the checkout to a different branch actually fails.
+    const currentBranch = await git.revparse(["--abbrev-ref", "HEAD"]).catch(() => "HEAD")
+    if (currentBranch !== "HEAD" && currentBranch !== branch) {
+      await git.checkout(branch)
+    }
     await git.add([relPath])
     const commitResult = await git.commit(
       formatCommitMessage(message, {

@@ -3,6 +3,9 @@ import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contract
 import type { VaultPort, IntakePort } from "../ports"
 import { assertActor } from "../policy"
 import { IngestProfileSchema } from "@alexander-llm/contracts"
+import { createLogger } from "@alexander-llm/logging"
+
+const logger = createLogger("application:ingest-source")
 
 const IngestSourcePayloadSchema = z.object({
   uri: z.string().min(1),
@@ -32,6 +35,8 @@ export async function ingestSource(
 ): Promise<IngestSourceOutput> {
   const start = Date.now()
   assertActor(input.actor)
+
+  logger.info({ requestId: input.requestId, uri: input.payload.uri }, "ingest-source start")
 
   const result = await ports.intake.normalizeSource(input)
 
