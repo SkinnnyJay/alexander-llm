@@ -5,7 +5,7 @@ import { simpleGit } from "simple-git"
 import { config } from "dotenv"
 import { ensureVaultReady } from "../packages/vault/src/ensure-vault.ts"
 
-config()
+config({ quiet: true })
 
 const VAULT_PATH = resolve(process.env["VAULT_PATH"] ?? "./labwiki/vault")
 const VAULT_AUTHOR_NAME = process.env["VAULT_AUTHOR_NAME"] ?? "Compendium Agent"

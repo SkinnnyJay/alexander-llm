@@ -1,15 +1,25 @@
 import { dirname } from "path"
+import { execFile } from "child_process"
+import { promisify } from "util"
 import { GitVault, ensureVaultReady } from "@alexander-llm/vault"
 import { Intake } from "@alexander-llm/intake"
 import { Processing, type CompileContext } from "@alexander-llm/processing"
-import { createError } from "@alexander-llm/errors"
+import { searchVault, readSnippetsForHits } from "@alexander-llm/retrieval"
+import { completeText } from "@alexander-llm/providers"
 import { loadCompendiumConfig, findConfigPath, resolveVaultPath } from "@alexander-llm/config"
 import type { CompendiumConfig } from "@alexander-llm/config"
+import type { RetrievalPort, LlmPort, RunnerPort } from "@alexander-llm/application"
+import { RUNNER_DEFAULT_TIMEOUT_MS } from "@alexander-llm/application"
+
+const execFileAsync = promisify(execFile)
 
 export interface Ports {
   vault: GitVault
   intake: Intake
   processing: Processing
+  retrieval: RetrievalPort
+  llm: LlmPort
+  runner: RunnerPort
   config: CompendiumConfig
   repoRoot: string
   vaultPath: string
@@ -24,9 +34,27 @@ export async function buildPorts(): Promise<Ports> {
   const intake = new Intake(vault)
   const compileCtx: CompileContext = { config, repoRoot }
   const processing = new Processing(vault, compileCtx)
-  return { vault, intake, processing, config, repoRoot, vaultPath: resolvedPath }
-}
 
-export function diError(message: string): Error {
-  return new Error(createError("INVALID_INPUT", "domain", message).message)
+  const retrieval: RetrievalPort = {
+    search: (vaultPath, query, limit) => searchVault(vaultPath, query, limit),
+    readSnippets: (vaultPath, hits, maxChars) => readSnippetsForHits(vaultPath, hits, maxChars),
+  }
+
+  const llm: LlmPort = {
+    completeText: (params) =>
+      completeText({ role: params.role as never, system: params.system, user: params.user, config }),
+  }
+
+  const runner: RunnerPort = {
+    exec: async (cmd, timeoutMs = RUNNER_DEFAULT_TIMEOUT_MS) => {
+      const res = await execFileAsync(cmd[0]!, cmd.slice(1), {
+        maxBuffer: 32 * 1024 * 1024,
+        timeout: timeoutMs,
+        env: { ...process.env, CI: process.env["CI"] ?? "" },
+      })
+      return { stdout: res.stdout?.toString() ?? "", stderr: res.stderr?.toString() ?? "" }
+    },
+  }
+
+  return { vault, intake, processing, retrieval, llm, runner, config, repoRoot, vaultPath: resolvedPath }
 }

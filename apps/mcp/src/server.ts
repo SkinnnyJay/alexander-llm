@@ -11,16 +11,23 @@ import {
   answerQuestion,
   searchKnowledge,
   runResearch,
+  verifyAnswer,
+  debateQuestion,
+  healVault,
 } from "@alexander-llm/application"
+import { createLogger } from "@alexander-llm/logging"
 import { buildPorts } from "./di"
 import { SearchKnowledgePayloadSchema } from "@alexander-llm/contracts"
+import { assertPathInSandbox } from "./path-sandbox"
 
 const _vaultFromShell = process.env["VAULT_PATH"]
 const _llmProviderFromShell = process.env["COMP_LLM_PROVIDER"]
-loadDotenv()
-loadDotenv({ path: ".env.local", override: true })
+loadDotenv({ quiet: true })
+loadDotenv({ path: ".env.local", override: true, quiet: true })
 if (_vaultFromShell) process.env["VAULT_PATH"] = _vaultFromShell
 if (_llmProviderFromShell) process.env["COMP_LLM_PROVIDER"] = _llmProviderFromShell
+
+const logger = createLogger("mcp")
 
 function textResult(obj: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(obj, null, 2) }] }
@@ -173,6 +180,11 @@ async function main() {
     async (args) => {
       const parsed = uriSchema.safeParse(args)
       if (!parsed.success) return errResult(parsed.error.message)
+      try {
+        assertPathInSandbox(parsed.data.uri)
+      } catch (e) {
+        return errResult(String(e))
+      }
       const r = await ingestSource(
         {
           requestId: randomUUID(),
@@ -242,6 +254,11 @@ async function main() {
     async (args) => {
       const parsed = z.object({ directory: z.string().min(1) }).safeParse(args)
       if (!parsed.success) return errResult(parsed.error.message)
+      try {
+        assertPathInSandbox(parsed.data.directory)
+      } catch (e) {
+        return errResult(String(e))
+      }
       const r = await ingestBatch(
         {
           requestId: randomUUID(),
@@ -351,6 +368,34 @@ async function main() {
   )
 
   server.registerTool(
+    "verify_answer",
+    {
+      description: "Verify an answer against vault context. Returns verdict (keep/revise/reject) with rationale.",
+      inputSchema: {
+        question: z.string().min(1),
+        answer: z.string().min(1),
+      },
+    },
+    async (args) => {
+      const parsed = z
+        .object({ question: z.string().min(1), answer: z.string().min(1) })
+        .safeParse(args)
+      if (!parsed.success) return errResult(parsed.error.message)
+      const r = await verifyAnswer(
+        {
+          requestId: randomUUID(),
+          requestedAt: new Date().toISOString(),
+          actor: "mcp",
+          payload: parsed.data,
+        },
+        { vaultPath: p.vaultPath, config: p.config, repoRoot: p.repoRoot, retrieval: p.retrieval },
+      )
+      if (!r.ok) return errResult(r.error.message)
+      return textResult(r.data)
+    },
+  )
+
+  server.registerTool(
     "run_research",
     {
       description: "LabWiki: run research.yaml in Docker; writes run page on a branch.",
@@ -369,6 +414,12 @@ async function main() {
         })
         .safeParse(args)
       if (!parsed.success) return errResult(parsed.error.message)
+      try {
+        assertPathInSandbox(parsed.data.researchYamlPath)
+        assertPathInSandbox(parsed.data.hostWorkspace)
+      } catch (e) {
+        return errResult(String(e))
+      }
       const r = await runResearch(
         {
           requestId: randomUUID(),
@@ -377,10 +428,54 @@ async function main() {
           payload: {
             researchYamlPath: parsed.data.researchYamlPath,
             hostWorkspace: parsed.data.hostWorkspace,
-            dockerImage: parsed.data.dockerImage ?? "node:22-bookworm",
+            dockerImage: parsed.data.dockerImage ?? "node:24-bookworm",
           },
         },
         { vault: p.vault, config: p.config, repoRoot: p.repoRoot },
+      )
+      if (!r.ok) return errResult(r.error.message)
+      return textResult(r.data)
+    },
+  )
+
+  server.registerTool(
+    "debate",
+    {
+      description: "Debate a question: produce pro/con positions + synthesis from vault context.",
+      inputSchema: { question: z.string().min(1) },
+    },
+    async (args) => {
+      const parsed = z.object({ question: z.string().min(1) }).safeParse(args)
+      if (!parsed.success) return errResult(parsed.error.message)
+      const r = await debateQuestion(
+        {
+          requestId: randomUUID(),
+          requestedAt: new Date().toISOString(),
+          actor: "mcp",
+          payload: { question: parsed.data.question },
+        },
+        { vaultPath: p.vaultPath, retrieval: p.retrieval, llm: p.llm },
+      )
+      if (!r.ok) return errResult(r.error.message)
+      return textResult(r.data)
+    },
+  )
+
+  server.registerTool(
+    "heal_vault",
+    {
+      description: "Repair vault skeleton: restore missing system files (index.md, journal.jsonl, etc.).",
+      inputSchema: {},
+    },
+    async () => {
+      const r = await healVault(
+        {
+          requestId: randomUUID(),
+          requestedAt: new Date().toISOString(),
+          actor: "mcp",
+          payload: {},
+        },
+        { vault: p.vault },
       )
       if (!r.ok) return errResult(r.error.message)
       return textResult(r.data)
@@ -392,6 +487,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(e)
+  logger.fatal({ err: e }, "mcp startup fatal")
   process.exit(1)
 })

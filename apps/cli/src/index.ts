@@ -1,6 +1,7 @@
 import { config as loadDotenv } from "dotenv"
 import { randomUUID } from "crypto"
-import { basename, join, resolve } from "path"
+import { basename, dirname, join, resolve } from "path"
+import { fileURLToPath } from "url"
 import { Command } from "commander"
 import chalk from "chalk"
 import { z } from "zod"
@@ -14,24 +15,54 @@ import {
   answerQuestion,
   searchKnowledge,
   runResearch,
+  verifyAnswer,
+  debateQuestion,
+  listWatchlists,
+  upsertWatchlist,
+  runWatchlist,
+  healVault,
   type IngestBatchHooks,
 } from "@alexander-llm/application"
 import { IngestProfileSchema, SearchKnowledgePayloadSchema } from "@alexander-llm/contracts"
 import { parseEnv, resolveLlmProvider } from "@alexander-llm/config"
 import { buildPorts } from "./di"
+import { runDoctorChecks, runDoctorFix, printDoctorReport } from "./commands/doctor.js"
+import { runOnboard } from "./commands/onboard.js"
 
-const _vaultFromShell = process.env["VAULT_PATH"]
-const _llmProviderFromShell = process.env["COMP_LLM_PROVIDER"]
-loadDotenv()
-loadDotenv({ path: ".env.local", override: true })
-if (_vaultFromShell) process.env["VAULT_PATH"] = _vaultFromShell
-if (_llmProviderFromShell) process.env["COMP_LLM_PROVIDER"] = _llmProviderFromShell
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+// Repo root: apps/cli/src → ../../.. from here
+const REPO_ROOT = resolve(__dirname, "../../..")
+
+const SHELL_ENV_KEYS = ["VAULT_PATH", "COMP_LLM_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"] as const
+const shellEnv = new Map<string, string | undefined>()
+for (const key of SHELL_ENV_KEYS) {
+  if (Object.prototype.hasOwnProperty.call(process.env, key)) {
+    shellEnv.set(key, process.env[key])
+  }
+}
+loadDotenv({ quiet: true })
+loadDotenv({ path: ".env.local", override: true, quiet: true })
+for (const [key, v] of shellEnv) {
+  if (v === undefined || v === "") delete process.env[key]
+  else process.env[key] = v
+}
 
 const logger = createLogger("cli")
 
 function printZodError(cmd: string, err: z.ZodError): void {
   console.error(chalk.red(`${cmd}: validation failed`))
   console.error(chalk.dim(JSON.stringify(err.flatten(), null, 2)))
+}
+
+function emitIngestJson(r: Awaited<ReturnType<typeof ingestSource>>): void {
+  if (!r.ok) {
+    process.stdout.write(JSON.stringify({ ok: false, error: r.error.message }) + "\n")
+    process.exit(1)
+  }
+  process.stdout.write(
+    JSON.stringify({ ok: true, sourceId: r.data.sourceId, isDuplicate: r.data.isDuplicate }) + "\n",
+  )
 }
 
 const program = new Command().name("compendium").description("Compendium / LabWiki CLI").version("0.0.1")
@@ -94,7 +125,8 @@ const uriSchema = z.object({
 ingest
   .command("url <uri>")
   .description("Ingest any URL (auto-detect YouTube, PDF, gist raw)")
-  .action(async (uri: string) => {
+  .option("--json", "Machine-readable JSON output")
+  .action(async (uri: string, opts: { json?: boolean }) => {
     const parsed = uriSchema.safeParse({ uri, profile: "auto" as const })
     if (!parsed.success) return printZodError("ingest url", parsed.error)
     const r = await withPorts(async (p) =>
@@ -108,6 +140,7 @@ ingest
         { vault: p.vault, intake: p.intake },
       ),
     )
+    if (opts.json) return emitIngestJson(r)
     if (!r.ok) {
       console.error(chalk.red(r.error.message))
       process.exit(1)
@@ -120,7 +153,8 @@ ingest
 ingest
   .command("youtube <url>")
   .description("Force YouTube transcript ingest")
-  .action(async (url: string) => {
+  .option("--json", "Machine-readable JSON output")
+  .action(async (url: string, opts: { json?: boolean }) => {
     const parsed = uriSchema.safeParse({ uri: url, profile: "youtube" })
     if (!parsed.success) return printZodError("ingest youtube", parsed.error)
     const r = await withPorts(async (p) =>
@@ -139,6 +173,7 @@ ingest
         { vault: p.vault, intake: p.intake },
       ),
     )
+    if (opts.json) return emitIngestJson(r)
     if (!r.ok) {
       console.error(chalk.red(r.error.message))
       process.exit(1)
@@ -149,7 +184,8 @@ ingest
 ingest
   .command("pdf <pathOrUrl>")
   .description("Ingest PDF from file path or https URL")
-  .action(async (pathOrUrl: string) => {
+  .option("--json", "Machine-readable JSON output")
+  .action(async (pathOrUrl: string, opts: { json?: boolean }) => {
     const parsed = uriSchema.safeParse({ uri: pathOrUrl, profile: "pdf" })
     if (!parsed.success) return printZodError("ingest pdf", parsed.error)
     const r = await withPorts(async (p) =>
@@ -168,6 +204,7 @@ ingest
         { vault: p.vault, intake: p.intake },
       ),
     )
+    if (opts.json) return emitIngestJson(r)
     if (!r.ok) {
       console.error(chalk.red(r.error.message))
       process.exit(1)
@@ -178,7 +215,8 @@ ingest
 ingest
   .command("file <path>")
   .description("Ingest local file (md, html, pdf, epub via pandoc, …)")
-  .action(async (path: string) => {
+  .option("--json", "Machine-readable JSON output")
+  .action(async (path: string, opts: { json?: boolean }) => {
     const parsed = uriSchema.safeParse({ uri: path, profile: "file" })
     if (!parsed.success) return printZodError("ingest file", parsed.error)
     const r = await withPorts(async (p) =>
@@ -197,6 +235,7 @@ ingest
         { vault: p.vault, intake: p.intake },
       ),
     )
+    if (opts.json) return emitIngestJson(r)
     if (!r.ok) {
       console.error(chalk.red(r.error.message))
       process.exit(1)
@@ -207,7 +246,8 @@ ingest
 ingest
   .command("crawl <url>")
   .description("Ingest URL with crawl-style HTML cleanup (alias of article path)")
-  .action(async (url: string) => {
+  .option("--json", "Machine-readable JSON output")
+  .action(async (url: string, opts: { json?: boolean }) => {
     const parsed = uriSchema.safeParse({ uri: url, profile: "crawl" })
     if (!parsed.success) return printZodError("ingest crawl", parsed.error)
     const r = await withPorts(async (p) =>
@@ -226,6 +266,7 @@ ingest
         { vault: p.vault, intake: p.intake },
       ),
     )
+    if (opts.json) return emitIngestJson(r)
     if (!r.ok) {
       console.error(chalk.red(r.error.message))
       process.exit(1)
@@ -236,7 +277,8 @@ ingest
 ingest
   .command("article <url>")
   .description("Ingest article URL with heavier HTML cleanup (same as crawl)")
-  .action(async (url: string) => {
+  .option("--json", "Machine-readable JSON output")
+  .action(async (url: string, opts: { json?: boolean }) => {
     const parsed = uriSchema.safeParse({ uri: url, profile: "article" })
     if (!parsed.success) return printZodError("ingest article", parsed.error)
     const r = await withPorts(async (p) =>
@@ -255,6 +297,7 @@ ingest
         { vault: p.vault, intake: p.intake },
       ),
     )
+    if (opts.json) return emitIngestJson(r)
     if (!r.ok) {
       console.error(chalk.red(r.error.message))
       process.exit(1)
@@ -467,11 +510,38 @@ program
   })
 
 program
+  .command("verify")
+  .description("Verify an answer against vault context (deterministic or LLM judge)")
+  .requiredOption("-q, --question <text>", "Original question")
+  .requiredOption("-a, --answer <text>", "Answer to verify")
+  .action(async (opts: { question: string; answer: string }) => {
+    const r = await withPorts(async (p) =>
+      verifyAnswer(
+        {
+          requestId: randomUUID(),
+          requestedAt: new Date().toISOString(),
+          actor: "cli",
+          payload: { question: opts.question, answer: opts.answer },
+        },
+        { vaultPath: p.vaultPath, config: p.config, repoRoot: p.repoRoot, retrieval: p.retrieval },
+      ),
+    )
+    if (!r.ok) {
+      console.error(chalk.red(r.error.message))
+      process.exit(1)
+    }
+    const color = r.data.verdict === "keep" ? chalk.green : r.data.verdict === "revise" ? chalk.yellow : chalk.red
+    console.log(color(`Verdict: ${r.data.verdict}`))
+    console.log(chalk.dim(`Overlap: ${Math.round(r.data.overlapScore * 100)}% | Hits: ${r.data.hitCount}`))
+    console.log(r.data.rationale)
+  })
+
+program
   .command("research")
   .description("LabWiki: run research.yaml via Docker and write wiki run page on a branch")
   .requiredOption("-c, --config <path>", "Path to research.yaml")
   .requiredOption("-w, --workspace <path>", "Host directory mounted at /work in container")
-  .option("-i, --image <name>", "Docker image", "node:22-bookworm")
+  .option("-i, --image <name>", "Docker image", "node:24-bookworm")
   .action(async (opts: { config: string; workspace: string; image?: string }) => {
     const r = await withPorts(async (p) =>
       runResearch(
@@ -482,7 +552,7 @@ program
           payload: {
             researchYamlPath: opts.config,
             hostWorkspace: opts.workspace,
-            dockerImage: opts.image ?? "node:22-bookworm",
+            dockerImage: opts.image ?? "node:24-bookworm",
           },
         },
         { vault: p.vault, config: p.config, repoRoot: p.repoRoot },
@@ -494,6 +564,27 @@ program
     }
     console.log(chalk.green(`✓ Run ${r.data.runId} on ${r.data.branch}`))
     console.log(chalk.dim(JSON.stringify(r.data, null, 2)))
+  })
+
+program
+  .command("queue-compile <sourceId> [pageKind]")
+  .description("Enqueue a compile job via BullMQ (requires REDIS_URL)")
+  .action(async (sourceId: string, pageKindArg = "concept") => {
+    const redisUrl = process.env["REDIS_URL"]
+    if (!redisUrl) {
+      console.error(chalk.red("REDIS_URL not set. Use `compendium compile` for sync compile, or set REDIS_URL to enqueue."))
+      process.exit(1)
+    }
+    const pk = PageKindSchema.safeParse(pageKindArg)
+    const pageKind = pk.success ? pk.data : ("concept" as const)
+    const { createCompileQueue, buildCompileJobData } = await import("@alexander-llm/workers")
+    const queue = createCompileQueue(redisUrl)
+    const jobData = buildCompileJobData({ sourceId, pageKind, branch: "main", force: false }, "cli")
+    await queue.add(jobData.jobId, jobData)
+    await queue.close()
+    console.log(chalk.green(`✓ Enqueued compile job ${jobData.jobId}`))
+    console.log(chalk.dim(`  sourceId=${sourceId}  pageKind=${pageKind}`))
+    console.log(chalk.dim("  Worker will process when running (pnpm worker)"))
   })
 
 const vaultCmd = program.command("vault").description("Git-backed vault helpers")
@@ -517,6 +608,185 @@ vaultCmd
     console.log(chalk.dim(JSON.stringify(r.data.summary, null, 2)))
     for (const f of r.data.files) {
       console.log(chalk.cyan(`${f.status} ${f.vaultPath} +${f.additions}/-${f.deletions}`))
+    }
+  })
+
+program
+  .command("doctor")
+  .description("Check environment health (Node, pnpm, git, vault, .env, LLM keys, MarkItDown, Docker)")
+  .option("--fix", "Apply non-destructive auto-fixes (create .env, init vault)")
+  .option("--json", "Output machine-readable JSON report")
+  .action(async (opts: { fix?: boolean; json?: boolean }) => {
+    if (opts.fix) {
+      await runDoctorFix(REPO_ROOT)
+    }
+    const report = await runDoctorChecks(REPO_ROOT)
+    if (opts.json) {
+      console.log(JSON.stringify(report, null, 2))
+    } else {
+      printDoctorReport(report)
+    }
+    if (report.critical) process.exit(1)
+  })
+
+program
+  .command("onboard")
+  .description("Interactive first-run setup: vault path, LLM provider, key write to .env.local")
+  .option("--defaults", "Non-interactive mode — use defaults or existing .env.local values")
+  .action(async (opts: { defaults?: boolean }) => {
+    await runOnboard({ root: REPO_ROOT, defaults: Boolean(opts.defaults) })
+  })
+
+program
+  .command("debate")
+  .description("Debate a question: pro/con positions + synthesis from vault context")
+  .requiredOption("-q, --question <text>", "Question to debate")
+  .action(async (opts: { question: string }) => {
+    const r = await withPorts(async (p) =>
+      debateQuestion(
+        {
+          requestId: randomUUID(),
+          requestedAt: new Date().toISOString(),
+          actor: "cli",
+          payload: { question: opts.question },
+        },
+        { vaultPath: p.vaultPath, retrieval: p.retrieval, llm: p.llm },
+      ),
+    )
+    if (!r.ok) {
+      console.error(chalk.red(r.error.message))
+      process.exit(1)
+    }
+    console.log(chalk.bold(`\nDebate: ${r.data.question}\n`))
+    for (const pos of r.data.positions) {
+      const icon = pos.stance === "pro" ? chalk.green("PRO") : chalk.red("CON")
+      console.log(`${icon}  ${pos.summary}`)
+      for (const ev of pos.evidence) console.log(chalk.dim(`     • ${ev}`))
+    }
+    console.log(chalk.cyan(`\nSynthesis: ${r.data.synthesis}`))
+    if (r.data.hits.length > 0) {
+      console.log(chalk.dim(`\n${r.data.hits.length} vault page(s) consulted.`))
+    }
+  })
+
+const watchlistCmd = program.command("watchlist").description("Manage vault watchlists")
+
+watchlistCmd
+  .command("list")
+  .description("List all watchlists")
+  .action(async () => {
+    const r = await withPorts(async (p) =>
+      listWatchlists(
+        {
+          requestId: randomUUID(),
+          requestedAt: new Date().toISOString(),
+          actor: "cli",
+          payload: {},
+        },
+        { vault: p.vault },
+      ),
+    )
+    if (!r.ok) {
+      console.error(chalk.red(r.error.message))
+      process.exit(1)
+    }
+    if (r.data.watchlists.length === 0) {
+      console.log(chalk.dim("No watchlists. Create one with: compendium watchlist add --name <name> --queries <q1,q2>"))
+      return
+    }
+    for (const wl of r.data.watchlists) {
+      console.log(chalk.cyan(wl.name) + chalk.dim(` (${wl.id})`))
+      for (const q of wl.queries) console.log(chalk.dim(`  • ${q}`))
+    }
+  })
+
+watchlistCmd
+  .command("add")
+  .description("Create or update a watchlist")
+  .requiredOption("-n, --name <name>", "Watchlist name")
+  .requiredOption("--queries <queries>", "Comma-separated search queries")
+  .option("--id <id>", "Watchlist id (for updates)")
+  .action(async (opts: { name: string; queries: string; id?: string }) => {
+    const queries = opts.queries.split(",").map((q) => q.trim()).filter(Boolean)
+    if (queries.length === 0) {
+      console.error(chalk.red("At least one query is required."))
+      process.exit(1)
+    }
+    const r = await withPorts(async (p) =>
+      upsertWatchlist(
+        {
+          requestId: randomUUID(),
+          requestedAt: new Date().toISOString(),
+          actor: "cli",
+          payload: { name: opts.name, queries, id: opts.id },
+        },
+        { vault: p.vault },
+      ),
+    )
+    if (!r.ok) {
+      console.error(chalk.red(r.error.message))
+      process.exit(1)
+    }
+    console.log(chalk.green(`✓ Watchlist "${r.data.watchlist.name}" (${r.data.watchlist.id})`))
+    console.log(chalk.dim(`  queries: ${r.data.watchlist.queries.join(", ")}`))
+  })
+
+watchlistCmd
+  .command("run <id>")
+  .description("Run a watchlist: search each query and summarize hits")
+  .action(async (id: string) => {
+    const r = await withPorts(async (p) =>
+      runWatchlist(
+        {
+          requestId: randomUUID(),
+          requestedAt: new Date().toISOString(),
+          actor: "cli",
+          payload: { id },
+        },
+        { vault: p.vault, vaultPath: p.vaultPath, retrieval: p.retrieval },
+      ),
+    )
+    if (!r.ok) {
+      console.error(chalk.red(r.error.message))
+      process.exit(1)
+    }
+    console.log(chalk.bold(r.data.summary))
+    for (const qr of r.data.results) {
+      console.log(chalk.cyan(`\n  "${qr.query}"`) + chalk.dim(` — ${qr.hitCount} hit(s)`))
+      for (const h of qr.topHits) {
+        console.log(chalk.dim(`    • ${h.title} (${h.vaultPath})`))
+      }
+    }
+  })
+
+program
+  .command("heal")
+  .description("Repair vault skeleton: restore missing system files (index.md, journal.jsonl, etc.)")
+  .action(async () => {
+    const r = await withPorts(async (p) =>
+      healVault(
+        {
+          requestId: randomUUID(),
+          requestedAt: new Date().toISOString(),
+          actor: "cli",
+          payload: {},
+        },
+        { vault: p.vault },
+      ),
+    )
+    if (!r.ok) {
+      console.error(chalk.red(r.error.message))
+      process.exit(1)
+    }
+    if (r.data.repairs.length === 0) {
+      console.log(chalk.green("✓ Vault skeleton intact — nothing to repair."))
+    } else {
+      for (const rep of r.data.repairs) {
+        console.log(chalk.green(`✓ ${rep.file}: ${rep.action}`))
+      }
+    }
+    if (r.data.alreadyOk.length > 0) {
+      console.log(chalk.dim(`  Already OK: ${r.data.alreadyOk.join(", ")}`))
     }
   })
 

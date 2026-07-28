@@ -37,6 +37,9 @@ beforeEach(async () => {
 
 afterEach(() => {
   rmSync(tmpDir, { recursive: true, force: true })
+  delete process.env["VAULT_PATH"]
+  delete process.env["VAULT_AUTHOR_NAME"]
+  delete process.env["VAULT_AUTHOR_EMAIL"]
 })
 
 it("compile command writes a wiki page to the vault", async () => {

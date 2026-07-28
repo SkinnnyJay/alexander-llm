@@ -13,15 +13,21 @@ mkdir -p "$STAGE_INBOX"
 NOTE="${STAGE_INBOX}/e2e-note.md"
 printf '# E2E spine\n\nunique-xyzzy-phrase-for-retrieval.\n' >"$NOTE"
 CLI=(node "$ROOT/apps/cli/bin/compendium.cjs")
-OUT="$("${E2E_CLEAN[@]}" "${CLI[@]}" ingest file "$NOTE" 2>&1)" || true
+OUT="$("${E2E_CLEAN[@]}" "${CLI[@]}" ingest file --json "$NOTE")"
 echo "$OUT"
-SID="$(echo "$OUT" | sed -n 's/.*✓ \(src_[a-f0-9]*\).*/\1/p')"
+# Prefer the last JSON object line (ignore any stray logger noise).
+SID="$(echo "$OUT" | node -e "
+const lines = require('fs').readFileSync(0,'utf8').split(/\\r?\\n/).map(l => l.trim()).filter(Boolean);
+const jsonLine = [...lines].reverse().find(l => l.startsWith('{') && l.endsWith('}'));
+if (!jsonLine) throw new Error('no JSON line in ingest output');
+process.stdout.write(JSON.parse(jsonLine).sourceId);
+")"
 if [[ -z "$SID" ]]; then
   echo "e2e-spine: could not parse sourceId from ingest output" >&2
   exit 1
 fi
 "${E2E_CLEAN[@]}" "${CLI[@]}" compile "$SID"
-ANS="$("${E2E_CLEAN[@]}" "${CLI[@]}" answer -q "unique-xyzzy-phrase-for-retrieval" 2>&1)" || true
+ANS="$("${E2E_CLEAN[@]}" "${CLI[@]}" answer -q "unique-xyzzy-phrase-for-retrieval" 2>&1)"
 echo "$ANS"
 if ! echo "$ANS" | grep -q "unique-xyzzy-phrase-for-retrieval"; then
   echo "e2e-spine: answer output did not contain expected phrase" >&2
