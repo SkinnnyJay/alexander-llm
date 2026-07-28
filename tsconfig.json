@@ -12,6 +12,10 @@
     { "path": "packages/vault" },
     { "path": "packages/intake" },
     { "path": "packages/processing" },
-    { "path": "apps/cli" }
+    { "path": "packages/store" },
+    { "path": "packages/workers" },
+    { "path": "apps/cli" },
+    { "path": "apps/mcp" },
+    { "path": "apps/worker" }
   ]
 }

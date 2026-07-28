@@ -3,8 +3,7 @@
   "compilerOptions": {
     "outDir": "./dist",
     "rootDir": "src",
-    "composite": true,
-    "noEmit": true
+    "composite": true
   },
   "include": ["src/**/*"],
   "references": [

@@ -1,0 +1,23 @@
+{
+  "name": "@alexander-llm/worker",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@alexander-llm/application": "workspace:*",
+    "@alexander-llm/config": "workspace:*",
+    "@alexander-llm/contracts": "workspace:*",
+    "@alexander-llm/intake": "workspace:*",
+    "@alexander-llm/logging": "workspace:*",
+    "@alexander-llm/processing": "workspace:*",
+    "@alexander-llm/vault": "workspace:*",
+    "@alexander-llm/workers": "workspace:*",
+    "bullmq": "^5.0.0",
+    "dotenv": "^17.4.1",
+    "tsx": "^4.21.0"
+  }
+}

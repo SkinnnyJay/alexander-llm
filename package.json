@@ -1,6 +1,6 @@
 {
   "name": "alexander-llm",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -16,30 +16,35 @@
     "dev:web": "pnpm --filter web dev",
     "build:web": "pnpm --filter web build",
     "start:web": "pnpm --filter web start",
+    "start:web:public": "pnpm --filter web start:public",
     "lint": "pnpm --filter web lint",
     "lint:web": "pnpm --filter web lint",
     "mcp": "pnpm --filter @alexander-llm/mcp start",
     "docker:labwiki-fixture": "docker compose --profile labwiki run --rm labwiki-fixture",
     "build:all": "pnpm run build && pnpm run build:web",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "test:watch": "vitest",
     "test:reset": "bash scripts/reset-test-fixtures.sh",
     "test:e2e": "playwright test",
     "test:e2e:cli": "bash scripts/e2e-spine.sh",
     "smoke:labwiki": "bash scripts/labwiki-smoke.sh",
     "build": "tsc --build",
-    "typecheck": "tsc --build"
+    "typecheck": "tsc --build",
+    "worker": "tsx apps/worker/src/index.ts",
+    "backup:vault": "bash scripts/vault-backup.sh",
+    "bench:retrieval": "bash scripts/bench-fts-vs-rg.sh"
   },
   "devDependencies": {
-    "@playwright/test": "^1.51.0",
+    "@playwright/test": "^1.62.0",
     "@types/node": "^22.10.0",
-    "tsx": "^4.19.0",
-    "typescript": "^5.7.0",
-    "vitest": "^2.1.0"
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.1.0",
+    "vitest": "^4.1.0"
   },
   "dependencies": {
     "dotenv": "^17.4.1",
-    "simple-git": "^3.33.0",
-    "zod": "^4.3.6"
+    "simple-git": "^3.34.0",
+    "zod": "^4.4.3"
   }
 }

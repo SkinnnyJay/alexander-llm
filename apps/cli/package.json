@@ -22,14 +22,18 @@
     "@alexander-llm/intake": "workspace:*",
     "@alexander-llm/logging": "workspace:*",
     "@alexander-llm/processing": "workspace:*",
+    "@alexander-llm/providers": "workspace:*",
+    "@alexander-llm/retrieval": "workspace:*",
     "@alexander-llm/vault": "workspace:*",
-    "chalk": "^5.6.2",
-    "commander": "^12.1.0",
+    "@alexander-llm/workers": "workspace:*",
+    "@inquirer/prompts": "^8.5.2",
+    "chalk": "^6.0.0",
+    "commander": "^15.0.0",
     "dotenv": "^17.4.1",
     "tsx": "^4.21.0",
-    "zod": "^4.3.6"
+    "zod": "^4.4.3"
   },
   "devDependencies": {
-    "simple-git": "^3.33.0"
+    "simple-git": "^3.34.0"
   }
 }

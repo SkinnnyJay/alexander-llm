@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node bin/mcp.cjs",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -16,12 +17,15 @@
     "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/domain": "workspace:*",
     "@alexander-llm/errors": "workspace:*",
+    "@alexander-llm/logging": "workspace:*",
     "@alexander-llm/intake": "workspace:*",
     "@alexander-llm/processing": "workspace:*",
+    "@alexander-llm/providers": "workspace:*",
+    "@alexander-llm/retrieval": "workspace:*",
     "@alexander-llm/vault": "workspace:*",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.30.0",
     "dotenv": "^17.4.1",
     "tsx": "^4.21.0",
-    "zod": "^4.3.6"
+    "zod": "^4.4.3"
   }
 }

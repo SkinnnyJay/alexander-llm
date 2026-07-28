@@ -1,0 +1,16 @@
+{
+  "name": "@alexander-llm/workers",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@alexander-llm/contracts": "workspace:*",
+    "bullmq": "^5.0.0",
+    "zod": "^4.4.3"
+  }
+}
