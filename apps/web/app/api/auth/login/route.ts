@@ -1,0 +1,25 @@
+import { NextRequest, NextResponse } from "next/server"
+import { verifyPassword, createSessionCookie } from "@/lib/server/auth"
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json()
+    const password = typeof body?.password === "string" ? body.password : ""
+
+    if (!password || !verifyPassword(password)) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid password" },
+        { status: 401 },
+      )
+    }
+
+    const res = NextResponse.json({ ok: true })
+    res.headers.set("Set-Cookie", createSessionCookie())
+    return res
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: "Invalid request" },
+      { status: 400 },
+    )
+  }
+}
