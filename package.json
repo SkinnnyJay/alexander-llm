@@ -32,7 +32,8 @@
     "typecheck": "tsc --build",
     "worker": "tsx apps/worker/src/index.ts",
     "backup:vault": "bash scripts/vault-backup.sh",
-    "bench:retrieval": "bash scripts/bench-fts-vs-rg.sh"
+    "bench:retrieval": "bash scripts/bench-fts-vs-rg.sh",
+    "licenses:check": "node scripts/check-licenses.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.0",
@@ -46,5 +47,16 @@
     "dotenv": "^17.4.1",
     "simple-git": "^3.34.0",
     "zod": "^4.4.3"
+  },
+  "license": "MIT",
+  "pnpm": {
+    "overrides": {
+      "brace-expansion": "^2.0.2",
+      "minimatch": "^9.0.5",
+      "postcss": "^8.5.18",
+      "fast-uri": "^3.1.4",
+      "hono": "^4.12.25",
+      "sharp": "^0.35.3"
+    }
   }
 }

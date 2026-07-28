@@ -17,5 +17,6 @@
     "@alexander-llm/domain": "workspace:*",
     "@alexander-llm/errors": "workspace:*",
     "@alexander-llm/providers": "workspace:*"
-  }
+  },
+  "license": "MIT"
 }

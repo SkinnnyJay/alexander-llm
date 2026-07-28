@@ -11,13 +11,31 @@ Monorepo for a **git-backed vault** (markdown truth), **LLM-assisted compile and
 ## Quick start
 
 ```bash
+# 1. Install (Node 24 recommended; see .nvmrc)
 pnpm install
-cp .env.example .env.local   # edit VAULT_PATH if needed
-pnpm setup:vault             # or `pnpm setup` for full bootstrap + MarkItDown `.venv` + optional brew tools
-pnpm dev
-# → http://localhost:3000  (same as `pnpm dev:web`; `npm run dev` also works from repo root)
+cp .env.example .env.local
+
+# 2. Doctor + vault
+pnpm compendium doctor
+pnpm setup:vault             # or `pnpm setup` for MarkItDown/.venv + vault
+# Interactive: pnpm compendium onboard
+
+# 3. Run
+pnpm dev                     # http://127.0.0.1:3000 (loopback by default)
 pnpm test
+pnpm test:e2e:cli            # offline spine (no LLM keys)
 ```
+
+**First useful commands:**
+
+```bash
+pnpm compendium ingest file ./README.md
+pnpm compendium compile <sourceId>   # printed by ingest
+pnpm compendium search "query"
+pnpm compendium answer -q "what is this repo?"
+```
+
+Legal: MIT (`LICENSE`). Security model: [`SECURITY.md`](SECURITY.md). Architecture: [`docs/architecture.md`](docs/architecture.md).
 
 ## Scripts (run from repo root)
 

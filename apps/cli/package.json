@@ -35,5 +35,6 @@
   },
   "devDependencies": {
     "simple-git": "^3.34.0"
-  }
+  },
+  "license": "MIT"
 }

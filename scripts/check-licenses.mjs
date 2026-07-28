@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+import { readFileSync, readdirSync, statSync } from "fs"
+import { join } from "path"
+
+const roots = ["package.json", "apps", "packages"]
+const missing = []
+
+function checkPkg(file) {
+  const j = JSON.parse(readFileSync(file, "utf8"))
+  if (!j.license) missing.push(file)
+  else if (String(j.license).toUpperCase() !== "MIT") {
+    missing.push(`${file} (license=${j.license}, expected MIT)`)
+  }
+}
+
+checkPkg("package.json")
+for (const root of ["apps", "packages"]) {
+  for (const name of readdirSync(root)) {
+    const dir = join(root, name)
+    if (!statSync(dir).isDirectory()) continue
+    const pkg = join(dir, "package.json")
+    try {
+      checkPkg(pkg)
+    } catch {
+      /* no package.json */
+    }
+  }
+}
+
+if (missing.length) {
+  console.error("License check failed:\n" + missing.map((m) => `  - ${m}`).join("\n"))
+  process.exit(1)
+}
+console.log("licenses:check OK (MIT on root + workspace packages)")

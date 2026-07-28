@@ -20,5 +20,6 @@
     "@alexander-llm/retrieval": "workspace:*",
     "yaml": "^2.8.3",
     "zod": "^4.4.3"
-  }
+  },
+  "license": "MIT"
 }

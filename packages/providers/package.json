@@ -3,7 +3,9 @@
   "version": "0.0.1",
   "type": "module",
   "main": "./src/index.ts",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
@@ -17,5 +19,6 @@
     "@alexander-llm/config": "workspace:*",
     "ai": "^7.0.0",
     "zod": "^4.4.3"
-  }
+  },
+  "license": "MIT"
 }

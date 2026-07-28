@@ -16,6 +16,10 @@ From the **repo root**, run CLI commands as `pnpm compendium …` (see root `pac
 | Compile inbox/batch manifest | `compendium compile-batch` | — |
 | Search | `compendium search <query>` | `search` |
 | Answer | `compendium answer -q "..."` | `answer` |
+| Verify answer | `compendium verify -q "..." -a "..."` | `verify_answer` |
+| Debate | `compendium debate -q "..."` | `debate` |
+| Watchlists | `compendium watchlist list\|add\|run` | — |
+| Heal vault skeleton | `compendium heal` | `heal_vault` |
 | LabWiki run | `compendium research -c research.yaml -w <workspace>` | `run_research` |
 | Env / vault doctor | `compendium doctor` / `compendium doctor --fix` | — |
 | Interactive setup | `compendium onboard` | — |

@@ -13,5 +13,6 @@
   "dependencies": {
     "@alexander-llm/errors": "workspace:*",
     "zod": "^4.4.3"
-  }
+  },
+  "license": "MIT"
 }

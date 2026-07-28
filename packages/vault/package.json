@@ -15,5 +15,6 @@
     "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/errors": "workspace:*",
     "simple-git": "^3.34.0"
-  }
+  },
+  "license": "MIT"
 }

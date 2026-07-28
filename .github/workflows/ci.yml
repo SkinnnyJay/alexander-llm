@@ -12,7 +12,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -27,11 +27,29 @@ jobs:
       - run: pnpm test
       - run: pnpm lint:web
       - run: pnpm test:e2e:cli
-      - name: Audit (high+)
-        run: pnpm audit --audit-level=high
-        continue-on-error: true
+      - run: pnpm licenses:check
+      - name: Audit (prod high+)
+        run: pnpm audit --audit-level=high --prod
       - name: Gitleaks
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        continue-on-error: true
+
+  e2e-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm setup:vault
+      - run: pnpm test:e2e
+        env:
+          CI: true
