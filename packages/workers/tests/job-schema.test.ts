@@ -1,0 +1,119 @@
+import { describe, it, expect } from "vitest"
+import {
+  IngestJobMessageSchema,
+  CompileJobMessageSchema,
+  JobMessageSchema,
+} from "@alexander-llm/contracts"
+import { buildIngestJobData, buildCompileJobData } from "../src/job-builder"
+import { z } from "zod"
+
+describe("JobMessageSchema", () => {
+  it("requires schemaVersion field", () => {
+    const TestSchema = JobMessageSchema(z.object({ foo: z.string() }))
+    const result = TestSchema.safeParse({
+      jobId: "550e8400-e29b-41d4-a716-446655440000",
+      queue: "test",
+      schemaVersion: 1,
+      enqueuedAt: "2026-07-28T00:00:00.000Z",
+      actor: "cli",
+      payload: { foo: "bar" },
+    })
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.schemaVersion).toBe(1)
+    }
+  })
+
+  it("defaults schemaVersion to 1", () => {
+    const TestSchema = JobMessageSchema(z.object({ foo: z.string() }))
+    const result = TestSchema.safeParse({
+      jobId: "550e8400-e29b-41d4-a716-446655440000",
+      queue: "test",
+      enqueuedAt: "2026-07-28T00:00:00.000Z",
+      actor: "cli",
+      payload: { foo: "bar" },
+    })
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.schemaVersion).toBe(1)
+    }
+  })
+
+  it("rejects non-integer schemaVersion", () => {
+    const TestSchema = JobMessageSchema(z.object({ foo: z.string() }))
+    const result = TestSchema.safeParse({
+      jobId: "550e8400-e29b-41d4-a716-446655440000",
+      queue: "test",
+      schemaVersion: 1.5,
+      enqueuedAt: "2026-07-28T00:00:00.000Z",
+      actor: "cli",
+      payload: { foo: "bar" },
+    })
+    expect(result.success).toBe(false)
+  })
+})
+
+describe("IngestJobMessageSchema", () => {
+  it("validates a well-formed ingest job", () => {
+    const result = IngestJobMessageSchema.safeParse({
+      jobId: "550e8400-e29b-41d4-a716-446655440000",
+      queue: "compendium:ingest",
+      schemaVersion: 1,
+      enqueuedAt: "2026-07-28T00:00:00.000Z",
+      actor: "mcp",
+      payload: { uri: "https://example.com/doc.pdf", priority: "normal" },
+    })
+    expect(result.success).toBe(true)
+  })
+})
+
+describe("CompileJobMessageSchema", () => {
+  it("validates a well-formed compile job", () => {
+    const result = CompileJobMessageSchema.safeParse({
+      jobId: "550e8400-e29b-41d4-a716-446655440000",
+      queue: "compendium:compile",
+      schemaVersion: 1,
+      enqueuedAt: "2026-07-28T00:00:00.000Z",
+      actor: "cli",
+      payload: { sourceId: "src_abc123def456", pageKind: "concept", branch: "main", force: false },
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it("rejects invalid pageKind", () => {
+    const result = CompileJobMessageSchema.safeParse({
+      jobId: "550e8400-e29b-41d4-a716-446655440000",
+      queue: "compendium:compile",
+      schemaVersion: 1,
+      enqueuedAt: "2026-07-28T00:00:00.000Z",
+      actor: "cli",
+      payload: { sourceId: "src_abc123", pageKind: "invalid", branch: "main", force: false },
+    })
+    expect(result.success).toBe(false)
+  })
+})
+
+describe("buildCompileJobData", () => {
+  it("produces a valid CompileJobMessage", () => {
+    const data = buildCompileJobData({ sourceId: "src_test123", pageKind: "concept", branch: "main", force: false })
+    const result = CompileJobMessageSchema.safeParse(data)
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.schemaVersion).toBe(1)
+      expect(result.data.queue).toBe("compendium:compile")
+      expect(result.data.actor).toBe("cli")
+    }
+  })
+})
+
+describe("buildIngestJobData", () => {
+  it("produces a valid IngestJobMessage", () => {
+    const data = buildIngestJobData({ uri: "https://example.com", priority: "high" }, "mcp")
+    const result = IngestJobMessageSchema.safeParse(data)
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.actor).toBe("mcp")
+      expect(result.data.payload.priority).toBe("high")
+    }
+  })
+})
