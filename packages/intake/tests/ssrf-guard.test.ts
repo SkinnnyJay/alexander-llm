@@ -1,5 +1,30 @@
-import { describe, it, expect } from "vitest"
-import { assertSafeRemoteUrl } from "../src/normalizers/ssrf-guard"
+import { describe, it, expect, vi } from "vitest"
+import { assertSafeRemoteUrl, assertSafeRemoteUrlAsync, isPrivateIp } from "../src/normalizers/ssrf-guard"
+
+describe("isPrivateIp", () => {
+  it("detects loopback", () => {
+    expect(isPrivateIp("127.0.0.1")).toBe(true)
+    expect(isPrivateIp("127.0.0.2")).toBe(true)
+    expect(isPrivateIp("::1")).toBe(true)
+  })
+
+  it("detects RFC-1918 ranges", () => {
+    expect(isPrivateIp("10.0.0.1")).toBe(true)
+    expect(isPrivateIp("172.16.0.1")).toBe(true)
+    expect(isPrivateIp("172.31.255.255")).toBe(true)
+    expect(isPrivateIp("192.168.1.1")).toBe(true)
+  })
+
+  it("detects link-local", () => {
+    expect(isPrivateIp("169.254.169.254")).toBe(true)
+  })
+
+  it("allows public IPs", () => {
+    expect(isPrivateIp("8.8.8.8")).toBe(false)
+    expect(isPrivateIp("172.32.0.1")).toBe(false)
+    expect(isPrivateIp("93.184.216.34")).toBe(false)
+  })
+})
 
 describe("assertSafeRemoteUrl", () => {
   it("allows normal https URLs", () => {
@@ -76,5 +101,57 @@ describe("assertSafeRemoteUrl", () => {
 
   it("rejects malformed URLs", () => {
     expect(() => assertSafeRemoteUrl("not-a-url")).toThrow("Invalid URL")
+  })
+})
+
+describe("assertSafeRemoteUrlAsync", () => {
+  it("passes for safe public URLs", async () => {
+    await expect(assertSafeRemoteUrlAsync("https://example.com")).resolves.toBeUndefined()
+  })
+
+  it("rejects sync checks (scheme/host) before DNS", async () => {
+    await expect(assertSafeRemoteUrlAsync("ftp://evil.com")).rejects.toThrow("Blocked scheme")
+    await expect(assertSafeRemoteUrlAsync("http://localhost/x")).rejects.toThrow("Blocked localhost")
+  })
+
+  it("rejects when DNS resolves to private IP", async () => {
+    const dns = await import("dns")
+    const lookupSpy = vi.spyOn(dns.promises, "lookup")
+    lookupSpy.mockResolvedValueOnce([{ address: "127.0.0.1", family: 4 }] as any)
+
+    await expect(
+      assertSafeRemoteUrlAsync("https://evil-redirect.example.com/payload"),
+    ).rejects.toThrow("private address")
+
+    lookupSpy.mockRestore()
+  })
+
+  it("rejects when any resolved address is private", async () => {
+    const dns = await import("dns")
+    const lookupSpy = vi.spyOn(dns.promises, "lookup")
+    lookupSpy.mockResolvedValueOnce([
+      { address: "93.184.216.34", family: 4 },
+      { address: "10.0.0.1", family: 4 },
+    ] as any)
+
+    await expect(
+      assertSafeRemoteUrlAsync("https://dual-homed.example.com"),
+    ).rejects.toThrow("private address")
+
+    lookupSpy.mockRestore()
+  })
+
+  it("passes when DNS resolves to public IPs only", async () => {
+    const dns = await import("dns")
+    const lookupSpy = vi.spyOn(dns.promises, "lookup")
+    lookupSpy.mockResolvedValueOnce([
+      { address: "93.184.216.34", family: 4 },
+    ] as any)
+
+    await expect(
+      assertSafeRemoteUrlAsync("https://safe.example.com"),
+    ).resolves.toBeUndefined()
+
+    lookupSpy.mockRestore()
   })
 })

@@ -19,7 +19,10 @@ const EXPECTED_TOOLS = [
   "compile",
   "search",
   "answer",
+  "verify_answer",
   "run_research",
+  "debate",
+  "heal_vault",
 ] as const
 
 describe("MCP server tool contract", () => {
@@ -48,7 +51,10 @@ describe("MCP server tool contract", () => {
       "compile",
       "search",
       "answer",
+      "verify_answer",
       "run_research",
+      "debate",
+      "heal_vault",
     ])
   })
 })
@@ -63,5 +69,10 @@ describe("path-sandbox (assertPathInSandbox)", () => {
   it("rejects paths that escape cwd", async () => {
     const { assertPathInSandbox } = await import("../src/path-sandbox")
     expect(() => assertPathInSandbox("/tmp/definitely-outside-cwd-7f3a2b")).toThrow("escapes")
+  })
+
+  it("rejects paths containing null bytes", async () => {
+    const { assertPathInSandbox } = await import("../src/path-sandbox")
+    expect(() => assertPathInSandbox("foo\0bar")).toThrow("null byte")
   })
 })

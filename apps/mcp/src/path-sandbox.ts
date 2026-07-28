@@ -26,6 +26,9 @@ export function addAllowedRoot(root: string): void {
  * (or an explicitly added allowlist root). Throws on escape.
  */
 export function assertPathInSandbox(targetPath: string): string {
+  if (targetPath.includes("\0")) {
+    throw new Error(`Path contains null byte: "${targetPath}"`)
+  }
   const resolved = resolve(targetPath)
   let real: string
   try {

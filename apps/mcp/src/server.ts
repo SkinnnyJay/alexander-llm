@@ -1,5 +1,6 @@
 import { config as loadDotenv } from "dotenv"
 import { randomUUID } from "crypto"
+import { fileURLToPath } from "url"
 import { z } from "zod"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
@@ -20,12 +21,32 @@ import { buildPorts } from "./di"
 import { SearchKnowledgePayloadSchema } from "@alexander-llm/contracts"
 import { assertPathInSandbox } from "./path-sandbox"
 
-const _vaultFromShell = process.env["VAULT_PATH"]
-const _llmProviderFromShell = process.env["COMP_LLM_PROVIDER"]
+function looksLikeFsUri(uri: string): boolean {
+  if (uri.startsWith("file://")) return true
+  if (uri.startsWith("/") || uri.startsWith("./") || uri.startsWith("../")) return true
+  if (/^[a-zA-Z]:[\\/]/.test(uri)) return true
+  return false
+}
+
+function assertUriSandbox(uri: string): void {
+  if (!looksLikeFsUri(uri)) return
+  const path = uri.startsWith("file://") ? fileURLToPath(uri) : uri
+  assertPathInSandbox(path)
+}
+
+const SHELL_ENV_KEYS = ["VAULT_PATH", "COMP_LLM_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"] as const
+const shellEnv = new Map<string, string | undefined>()
+for (const key of SHELL_ENV_KEYS) {
+  if (Object.prototype.hasOwnProperty.call(process.env, key)) {
+    shellEnv.set(key, process.env[key])
+  }
+}
 loadDotenv({ quiet: true })
 loadDotenv({ path: ".env.local", override: true, quiet: true })
-if (_vaultFromShell) process.env["VAULT_PATH"] = _vaultFromShell
-if (_llmProviderFromShell) process.env["COMP_LLM_PROVIDER"] = _llmProviderFromShell
+for (const [key, v] of shellEnv) {
+  if (v === undefined || v === "") delete process.env[key]
+  else process.env[key] = v
+}
 
 const logger = createLogger("mcp")
 
@@ -96,6 +117,11 @@ async function main() {
     async (args) => {
       const parsed = uriSchema.safeParse(args)
       if (!parsed.success) return errResult(parsed.error.message)
+      try {
+        assertUriSandbox(parsed.data.uri)
+      } catch (e) {
+        return errResult(String(e))
+      }
       const r = await ingestSource(
         {
           requestId: randomUUID(),
@@ -152,6 +178,11 @@ async function main() {
     async (args) => {
       const parsed = uriSchema.safeParse(args)
       if (!parsed.success) return errResult(parsed.error.message)
+      try {
+        assertUriSandbox(parsed.data.uri)
+      } catch (e) {
+        return errResult(String(e))
+      }
       const r = await ingestSource(
         {
           requestId: randomUUID(),
@@ -208,6 +239,11 @@ async function main() {
     return async (args: unknown) => {
       const parsed = uriSchema.safeParse(args)
       if (!parsed.success) return errResult(parsed.error.message)
+      try {
+        assertUriSandbox(parsed.data.uri)
+      } catch (e) {
+        return errResult(String(e))
+      }
       const r = await ingestSource(
         {
           requestId: randomUUID(),

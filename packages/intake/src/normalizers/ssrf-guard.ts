@@ -1,4 +1,5 @@
 import { createError } from "@alexander-llm/errors"
+import dns from "dns"
 
 const BLOCKED_HOSTS = new Set([
   "metadata.google.internal",
@@ -9,7 +10,7 @@ const BLOCKED_HOSTS = new Set([
  * Returns true when the IP is in a private/reserved range that should never be fetched:
  * RFC-1918, loopback, link-local, APIPA / cloud metadata, IPv6 equivalents.
  */
-function isPrivateIp(raw: string): boolean {
+export function isPrivateIp(raw: string): boolean {
   const ip = raw.replace(/^\[|\]$/g, "")
   if (ip.startsWith("127.") || ip === "::1" || ip === "0.0.0.0") return true
   if (ip.startsWith("10.")) return true
@@ -63,5 +64,35 @@ export function assertSafeRemoteUrl(uri: string): void {
 
   if (parsed.username || parsed.password) {
     throw createError("SSRF_BLOCKED", "domain", `Credentials in URL not allowed: ${uri}`)
+  }
+}
+
+/**
+ * Async SSRF check: runs sync scheme/host checks, then resolves the hostname via DNS
+ * and rejects if any resolved address is in a private/reserved range.
+ */
+export async function assertSafeRemoteUrlAsync(uri: string): Promise<void> {
+  assertSafeRemoteUrl(uri)
+
+  const parsed = new URL(uri)
+  const hostname = parsed.hostname.toLowerCase()
+
+  if (isPrivateIp(hostname)) return
+
+  let addresses: { address: string; family: number }[]
+  try {
+    addresses = await dns.promises.lookup(hostname, { all: true })
+  } catch {
+    return
+  }
+
+  for (const entry of addresses) {
+    if (isPrivateIp(entry.address)) {
+      throw createError(
+        "SSRF_BLOCKED",
+        "domain",
+        `DNS resolved "${hostname}" to private address ${entry.address}: ${uri}`,
+      )
+    }
   }
 }

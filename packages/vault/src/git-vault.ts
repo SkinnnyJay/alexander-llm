@@ -61,12 +61,22 @@ export class GitVault implements VaultPort {
     }
   }
 
-  branch(input: BranchInput) {
-    return branch(this.git, input)
+  async branch(input: BranchInput) {
+    await this.writeMutex.acquire()
+    try {
+      return await branch(this.git, input)
+    } finally {
+      this.writeMutex.release()
+    }
   }
 
-  merge(input: MergeInput) {
-    return merge(this.git, input)
+  async merge(input: MergeInput) {
+    await this.writeMutex.acquire()
+    try {
+      return await merge(this.git, input)
+    } finally {
+      this.writeMutex.release()
+    }
   }
 
   diff(

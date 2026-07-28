@@ -117,3 +117,33 @@ describe("buildIngestJobData", () => {
     }
   })
 })
+
+describe("redactRedisUrl", () => {
+  it("redacts password from redis URL", async () => {
+    const { redactRedisUrl } = await import("../src/queues")
+    const redacted = redactRedisUrl("redis://:s3cr3t@myhost:6379/0")
+    expect(redacted).not.toContain("s3cr3t")
+    expect(redacted).toContain("***")
+    expect(redacted).toContain("myhost")
+  })
+
+  it("leaves password-free URLs unchanged", async () => {
+    const { redactRedisUrl } = await import("../src/queues")
+    const redacted = redactRedisUrl("redis://myhost:6379/0")
+    expect(redacted).toBe("redis://myhost:6379/0")
+  })
+})
+
+describe("DEFAULT_JOB_OPTIONS", () => {
+  it("has attempts=3 with exponential backoff", async () => {
+    const { DEFAULT_JOB_OPTIONS } = await import("../src/queues")
+    expect(DEFAULT_JOB_OPTIONS.attempts).toBe(3)
+    expect(DEFAULT_JOB_OPTIONS.backoff.type).toBe("exponential")
+    expect(DEFAULT_JOB_OPTIONS.backoff.delay).toBeGreaterThan(0)
+  })
+
+  it("has removeOnFail with count 100", async () => {
+    const { DEFAULT_JOB_OPTIONS } = await import("../src/queues")
+    expect(DEFAULT_JOB_OPTIONS.removeOnFail).toEqual({ count: 100 })
+  })
+})

@@ -1,5 +1,5 @@
 import { realpathSync } from "fs"
-import { join, relative } from "path"
+import { join, relative, resolve } from "path"
 import { createError } from "@alexander-llm/errors"
 
 const PREFIXES = ["raw/", "wiki/", "system/"] as const
@@ -31,12 +31,13 @@ export function assertInsideVault(vaultRoot: string, fullPath: string): void {
   try {
     realVault = realpathSync(vaultRoot)
   } catch {
-    realVault = vaultRoot
+    realVault = resolve(vaultRoot)
   }
   try {
     realTarget = realpathSync(fullPath)
   } catch {
-    realTarget = fullPath
+    const rel = relative(resolve(vaultRoot), resolve(fullPath))
+    realTarget = join(realVault, rel)
   }
   const rel = relative(realVault, realTarget)
   if (rel.startsWith("..") || rel.startsWith("/")) {

@@ -4,7 +4,7 @@ import { Worker } from "bullmq"
 import { createLogger } from "@alexander-llm/logging"
 import { compilePage } from "@alexander-llm/application"
 import { CompileJobMessageSchema } from "@alexander-llm/contracts"
-import { QUEUE_NAMES } from "@alexander-llm/workers"
+import { QUEUE_NAMES, redactRedisUrl } from "@alexander-llm/workers"
 import { buildPorts } from "./di"
 
 loadDotenv({ quiet: true })
@@ -20,7 +20,11 @@ async function main() {
   }
 
   const url = new URL(redisUrl)
-  const connection = { host: url.hostname, port: Number(url.port) || 6379 }
+  const connection = {
+    host: url.hostname,
+    port: Number(url.port) || 6379,
+    ...(url.password ? { password: url.password } : {}),
+  }
 
   const ports = await buildPorts()
 
@@ -52,7 +56,7 @@ async function main() {
       )
 
       if (!result.ok) {
-        logger.error({ jobId: msg.jobId, error: result.error }, "Compile job failed")
+        logger.error({ jobId: msg.jobId, error: result.error.message }, "Compile job failed")
         throw new Error(result.error.message)
       }
 
@@ -66,14 +70,17 @@ async function main() {
   )
 
   compileWorker.on("failed", (job, err) => {
-    logger.error({ jobId: job?.id, err: err.message }, "Job failed")
+    logger.error({ jobId: job?.id, err: err.message, attempts: job?.attemptsMade }, "Job failed")
   })
 
   compileWorker.on("error", (err) => {
     logger.error({ err: err.message }, "Worker error")
   })
 
-  logger.info({ queue: QUEUE_NAMES.compile, redis: redisUrl }, "Worker started")
+  logger.info(
+    { queue: QUEUE_NAMES.compile, redis: redactRedisUrl(redisUrl) },
+    "Worker started",
+  )
 
   const shutdown = async () => {
     logger.info("Shutting down worker…")
@@ -86,6 +93,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(e)
+  logger.fatal({ err: e }, "worker startup fatal")
   process.exit(1)
 })
