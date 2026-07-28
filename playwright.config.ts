@@ -14,11 +14,14 @@ export default defineConfig({
   workers: process.env["CI"] ? 1 : undefined,
   reporter: "list",
   use: {
-    ...devices["Desktop Chrome"],
     baseURL: "http://127.0.0.1:3000",
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  ],
   webServer: {
     command: "pnpm exec next dev -H 127.0.0.1 -p 3000",
     cwd: path.join(root, "apps", "web"),

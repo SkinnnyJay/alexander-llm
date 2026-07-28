@@ -57,8 +57,9 @@ Use these instead of long `pnpm --filter …` invocations.
 | `pnpm setup:vault` | Init vault git repo + skeleton under `VAULT_PATH` |
 | `pnpm test` / `pnpm test:watch` | Vitest |
 | `pnpm test:reset` | Clear `.tmp` / retrieval sqlite scratch |
-| `pnpm test:e2e` | Playwright smoke (install browsers once: `pnpm exec playwright install chromium`) |
+| `pnpm test:e2e` | Playwright smoke (install browsers once: `pnpm exec playwright install`) — chromium, firefox, webkit |
 | `pnpm test:e2e:cli` | CLI spine: temp vault → ingest file → compile → answer (offline / no LLM keys) |
+| `pnpm lighthouse:baseline` | Lighthouse desktop baseline → `docs/perf-baseline.md` (server must be up) |
 | `pnpm smoke:labwiki` | LabWiki end-to-end against `fixtures/labwiki-mini-repo` (Docker + vault) |
 | `pnpm worker` | Start BullMQ worker (requires `REDIS_URL`) |
 | `pnpm backup:vault` | Git bundle backup of the vault |

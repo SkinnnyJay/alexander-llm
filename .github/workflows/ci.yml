@@ -37,6 +37,25 @@ jobs:
 
   e2e-web:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm setup:vault
+      - run: pnpm test:e2e
+        env:
+          CI: true
+
+  lighthouse:
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -48,8 +67,20 @@ jobs:
           node-version-file: ".nvmrc"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm setup:vault
-      - run: pnpm test:e2e
-        env:
-          CI: true
+      - run: pnpm build:web
+      - name: Start web + measure baseline
+        run: |
+          pnpm start:web &
+          for i in $(seq 1 60); do
+            if node -e "require('http').get('http://127.0.0.1:3000/api/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"; then
+              break
+            fi
+            sleep 2
+          done
+          pnpm lighthouse:baseline
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-baseline
+          path: docs/perf-baseline.md
