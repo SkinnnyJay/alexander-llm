@@ -72,7 +72,13 @@ program.hook("preAction", async () => {
     const env = parseEnv()
     const p = resolveLlmProvider(env)
     if (p) logger.info({ llmProvider: p }, "LLM provider active")
-    else logger.info("No LLM API keys — deterministic / offline mode for compile/answer")
+    else {
+      console.warn(
+        chalk.yellow(
+          "No LLM API keys — offline mode: compile is a raw passthrough; answer returns vault excerpts.",
+        ),
+      )
+    }
   } catch (e) {
     logger.warn({ err: String(e) }, "LLM provider resolution warning")
   }
@@ -401,10 +407,17 @@ program
       console.error(chalk.red(r.error.message))
       process.exit(1)
     }
-    console.log(chalk.green(`✓ ${r.data.pageId}`))
+    console.log(chalk.green(`✓ ${r.data.pageId} — ${r.data.title}`))
     console.log(
-      chalk.dim(`  ${r.data.vaultPath} indexUpdated=${r.data.indexUpdated} (${r.durationMs}ms)`),
+      chalk.dim(`  ${r.data.vaultPath} mode=${r.data.mode} indexUpdated=${r.data.indexUpdated} (${r.durationMs}ms)`),
     )
+    if (r.data.mode === "passthrough") {
+      console.warn(
+        chalk.yellow(
+          "  Compile used passthrough (no LLM): wiki page content matches raw source. Set OPENAI_API_KEY or ANTHROPIC_API_KEY for LLM compile.",
+        ),
+      )
+    }
   })
 
 program
