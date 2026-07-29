@@ -24,3 +24,5 @@ From the **repo root**, run CLI commands as `pnpm compendium …` (see root `pac
 | Env / vault doctor | `compendium doctor` / `compendium doctor --fix` | — |
 | Interactive setup | `compendium onboard` | — |
 | Article vs crawl | Same HTML cleanup today — prefer `ingest url` unless you need the alias | `ingest_article` / `ingest_crawl` (aliases) |
+
+**Offline honesty:** without `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`, `compile` is a raw→wiki passthrough (`mode=passthrough`) and `answer` returns vault excerpts. LabWiki `research` still needs Docker.
