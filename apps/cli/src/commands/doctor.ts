@@ -295,7 +295,11 @@ function checkDocker(): Check {
     }
   }
   try {
-    execFileSync("docker", ["info"], { encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] })
+    execFileSync("docker", ["info"], {
+      encoding: "utf-8",
+      stdio: ["pipe", "pipe", "pipe"],
+      timeout: 3_000,
+    })
     return { name: "docker", status: "ok", message: "docker daemon reachable" }
   } catch {
     return {
