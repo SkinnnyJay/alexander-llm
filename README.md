@@ -4,7 +4,7 @@
 
 Source code has compilers. Your knowledge deserves one too. Compendium takes raw inputs — PDFs, URLs, experiment logs, videos, scattered files — and compiles them into a structured, portable knowledge base. Every page is auditable markdown you own. Humans read it; AI agents build on it.
 
-Unlike chat memory systems, Compendium treats knowledge as something that is compiled, reviewed, versioned, and tested before it becomes long-term context.
+Unlike chat memory systems, Compendium treats knowledge as something that is compiled, reviewed, and versioned before it becomes long-term context.
 
 ---
 
@@ -35,7 +35,7 @@ See [`docs/demo.md`](docs/demo.md) for a 5-minute guided walkthrough.
 
 ```mermaid
 flowchart LR
-    S["Sources\nPDFs · URLs · files\nvideos · experiments"] -->|ingest| C["COMPILE\nnormalize → extract\nstructure → version"]
+    S["Sources\nPDFs · URLs · files\nvideos · experiments"] -->|ingest| C["COMPILE\nnormalize → wiki page\n(LLM or passthrough)"]
     C -->|write| K["Knowledge\nwiki/ markdown pages\ngit-versioned vault"]
     K -->|read| A["Agents\nCLI · MCP · Web\nsearch · answer · debate"]
 ```
