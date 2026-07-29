@@ -14,16 +14,16 @@ type FileJson = { ok: boolean; data?: { path: string; content: string }; error?:
 
 const CAP = 500
 
-function pathKind(path: string): "raw" | "compiled" | "system" | "other" {
+function pathKind(path: string): "raw" | "wiki" | "system" | "other" {
   if (path.startsWith("raw/")) return "raw"
-  if (path.startsWith("wiki/")) return "compiled"
+  if (path.startsWith("wiki/")) return "wiki"
   if (path.startsWith("system/")) return "system"
   return "other"
 }
 
 const KIND_LABEL: Record<ReturnType<typeof pathKind>, string> = {
   raw: "raw",
-  compiled: "compiled",
+  wiki: "wiki",
   system: "system",
   other: "file",
 }
@@ -115,6 +115,8 @@ export default function VaultPage() {
     return m
   }, [filteredPaths])
 
+  const selectedKind = selected ? pathKind(selected) : null
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <header className="border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-sm">
@@ -123,7 +125,7 @@ export default function VaultPage() {
             <h1 className="text-xl font-semibold tracking-tight">Vault browser</h1>
             <p className="mt-0.5 text-sm text-zinc-400">
               <span className="text-zinc-500">raw/</span> = ingested sources ·{" "}
-              <span className="text-zinc-500">wiki/</span> = compiled pages ·{" "}
+              <span className="text-zinc-500">wiki/</span> = wiki pages (LLM or passthrough) ·{" "}
               <span className="text-zinc-500">system/</span> = index &amp; journal.
             </p>
           </div>
@@ -183,7 +185,7 @@ export default function VaultPage() {
                               <span
                                 className={cn(
                                   "shrink-0 rounded px-1 py-0.5 text-[10px] uppercase tracking-wide",
-                                  kind === "compiled" && "bg-emerald-950 text-emerald-400",
+                                  kind === "wiki" && "bg-emerald-950 text-emerald-400",
                                   kind === "raw" && "bg-amber-950 text-amber-400",
                                   kind === "system" && "bg-zinc-800 text-zinc-400",
                                   kind === "other" && "bg-zinc-800 text-zinc-500",
@@ -217,17 +219,17 @@ export default function VaultPage() {
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 border-b border-zinc-800/80 pb-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                {selected && (
+                {selectedKind && (
                   <span
                     className={cn(
                       "rounded px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wide",
-                      pathKind(selected) === "compiled" && "bg-emerald-950 text-emerald-400",
-                      pathKind(selected) === "raw" && "bg-amber-950 text-amber-400",
-                      pathKind(selected) === "system" && "bg-zinc-800 text-zinc-400",
-                      pathKind(selected) === "other" && "bg-zinc-800 text-zinc-500",
+                      selectedKind === "wiki" && "bg-emerald-950 text-emerald-400",
+                      selectedKind === "raw" && "bg-amber-950 text-amber-400",
+                      selectedKind === "system" && "bg-zinc-800 text-zinc-400",
+                      selectedKind === "other" && "bg-zinc-800 text-zinc-500",
                     )}
                   >
-                    {KIND_LABEL[pathKind(selected)]}
+                    {KIND_LABEL[selectedKind]}
                   </span>
                 )}
                 <CardTitle className="break-all font-mono text-sm text-zinc-200">{selected ?? "—"}</CardTitle>
