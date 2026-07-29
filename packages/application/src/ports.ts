@@ -90,12 +90,14 @@ export interface ProcessingPort {
   }): Promise<
     ServiceOutput<{
       pageId: string
+      title: string
       vaultPath: string
       commitHash: string
       claimIds: string[]
       backlinks: string[]
       indexUpdated: boolean
       logUpdated: boolean
+      mode: "llm" | "passthrough"
     }>
   >
   // FUTURE(D2): stub — not implemented; always returns an error

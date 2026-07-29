@@ -434,13 +434,16 @@ CompileInputSchema = ServiceInputSchema(z.object({
 
 CompileOutputSchema = ServiceOutputSchema(z.object({
   pageId:       z.string(),        // pg_<hash>
+  title:        z.string(),
   vaultPath:    z.string(),
   commitHash:   z.string(),
   claimIds:     z.array(z.string()),
-  backlinks:    z.array(z.string()),
+  backlinks:    z.array(z.string()), // FUTURE: cross-page linking
   indexUpdated: z.boolean(),
   logUpdated:   z.boolean(),
+  mode:         z.enum(["llm", "passthrough"]),
 }))
+// mode=llm when provider succeeds; otherwise passthrough (raw copied into wiki/)
 
 VerifyInputSchema = ServiceInputSchema(z.object({
   pageId: z.string(),

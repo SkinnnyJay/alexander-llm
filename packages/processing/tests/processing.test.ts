@@ -47,6 +47,7 @@ vi.mock("../src/compilers/concept", () => ({
     title: "LLM Wiki",
     content: "# LLM Wiki\n\nA compiled concept page.",
     claimIds: [],
+    mode: "passthrough",
   }),
 }))
 
@@ -71,6 +72,8 @@ describe("Processing.compilePage", () => {
     if (result.ok) {
       expect(result.data.pageId).toMatch(/^pg_/)
       expect(result.data.vaultPath).toContain("wiki/concepts/")
+      expect(result.data.title).toBe("LLM Wiki")
+      expect(result.data.mode).toBe("passthrough")
       expect(result.data.indexUpdated).toBe(true)
     }
 

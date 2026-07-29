@@ -14,12 +14,14 @@ export const CompilePageInputSchema = ServiceInputSchema(CompilePagePayloadSchem
 export const CompilePageOutputSchema = ServiceOutputSchema(
   z.object({
     pageId: z.string(),
+    title: z.string(),
     vaultPath: z.string(),
     commitHash: z.string(),
     claimIds: z.array(z.string()),
     backlinks: z.array(z.string()),
     indexUpdated: z.boolean(),
     logUpdated: z.boolean(),
+    mode: z.enum(["llm", "passthrough"]),
   }),
 )
 

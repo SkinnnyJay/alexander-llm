@@ -1,7 +1,14 @@
 import { compileConceptPage, type CompileContext } from "./concept"
 import { compileRunPage } from "./run"
 
-export type CompilerResult = { title: string; content: string; claimIds: string[] }
+export type CompileMode = "llm" | "passthrough"
+
+export type CompilerResult = {
+  title: string
+  content: string
+  claimIds: string[]
+  mode: CompileMode
+}
 
 export async function compile(
   pageKind: string,

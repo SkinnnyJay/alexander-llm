@@ -19,12 +19,15 @@ export interface CompileInput {
 
 export interface CompileData {
   pageId: string
+  title: string
   vaultPath: string
   commitHash: string
   claimIds: string[]
+  /** FUTURE: populated when cross-page linking is implemented */
   backlinks: string[]
   indexUpdated: boolean
   logUpdated: boolean
+  mode: "llm" | "passthrough"
 }
 
 const INDEX_VAULT_PATH = "system/index.md"
@@ -55,7 +58,7 @@ export class Processing {
       }
     }
 
-    let compiled: { title: string; content: string; claimIds: string[] }
+    let compiled: Awaited<ReturnType<typeof compile>>
     try {
       compiled = await compile(
         input.payload.pageKind,
@@ -146,12 +149,14 @@ export class Processing {
       ok: true,
       data: {
         pageId,
+        title: compiled.title,
         vaultPath,
         commitHash: writeResult.data.commitHash,
         claimIds: compiled.claimIds,
         backlinks: [],
         indexUpdated,
         logUpdated: journalResult.ok,
+        mode: compiled.mode,
       },
       requestId: input.requestId,
       respondedAt: new Date().toISOString(),

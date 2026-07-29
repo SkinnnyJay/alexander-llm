@@ -19,7 +19,7 @@ export async function compileConceptPage(
   rawContent: string,
   sourceId: string,
   ctx?: CompileContext,
-): Promise<{ title: string; content: string; claimIds: string[] }> {
+): Promise<{ title: string; content: string; claimIds: string[]; mode: "llm" | "passthrough" }> {
   if (ctx) {
     try {
       const env = parseEnv()
@@ -38,6 +38,7 @@ export async function compileConceptPage(
           title: titleLine?.[1]?.trim() ?? sourceId,
           content: out.trim(),
           claimIds: [],
+          mode: "llm",
         }
       }
     } catch {
@@ -47,5 +48,5 @@ export async function compileConceptPage(
 
   const titleMatch = rawContent.match(/^#\s+(.+)$/m)
   const title = titleMatch ? titleMatch[1]!.trim() : sourceId
-  return { title, content: rawContent, claimIds: [] }
+  return { title, content: rawContent, claimIds: [], mode: "passthrough" }
 }
