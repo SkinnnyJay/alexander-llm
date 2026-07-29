@@ -28,6 +28,12 @@ const KIND_LABEL: Record<ReturnType<typeof pathKind>, string> = {
   other: "file",
 }
 
+function readCompileMode(markdown: string | null): "llm" | "passthrough" | null {
+  if (!markdown) return null
+  const m = markdown.match(/^compileMode:\s*"?(llm|passthrough)"?\s*$/m)
+  return m?.[1] === "llm" || m?.[1] === "passthrough" ? m[1] : null
+}
+
 export default function VaultPage() {
   const paths = useVaultStore((s) => s.paths)
   const selected = useVaultStore((s) => s.selected)
@@ -116,6 +122,7 @@ export default function VaultPage() {
   }, [filteredPaths])
 
   const selectedKind = selected ? pathKind(selected) : null
+  const compileMode = readCompileMode(content)
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
@@ -230,6 +237,18 @@ export default function VaultPage() {
                     )}
                   >
                     {KIND_LABEL[selectedKind]}
+                  </span>
+                )}
+                {compileMode && (
+                  <span
+                    className={cn(
+                      "rounded px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wide",
+                      compileMode === "llm" && "bg-sky-950 text-sky-400",
+                      compileMode === "passthrough" && "bg-amber-950 text-amber-300",
+                    )}
+                    title="From page frontmatter compileMode"
+                  >
+                    {compileMode}
                   </span>
                 )}
                 <CardTitle className="break-all font-mono text-sm text-zinc-200">{selected ?? "—"}</CardTitle>

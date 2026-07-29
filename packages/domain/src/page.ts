@@ -10,6 +10,8 @@ export const PageSchema = EntityMetaSchema.extend({
   status: z.enum(["draft", "compiled", "verified", "stale"]),
   claimIds: z.array(z.string()),
   backlinks: z.array(z.string()),
+  /** Present on compiles after product-10; absent on older vault pages */
+  compileMode: z.enum(["llm", "passthrough"]).optional(),
 })
 
 export type Page = z.infer<typeof PageSchema>

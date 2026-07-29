@@ -154,6 +154,7 @@ const PageSchema = EntityMetaSchema.extend({
   status:      z.enum(["draft", "compiled", "verified", "stale"]),
   claimIds:    z.array(z.string()),
   backlinks:   z.array(z.string()),
+  compileMode: z.enum(["llm", "passthrough"]).optional(), // written on compile; optional for older pages
 })
 
 const ClaimSchema = EntityMetaSchema.extend({

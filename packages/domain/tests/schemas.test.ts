@@ -55,6 +55,25 @@ describe("PageSchema", () => {
     expect(result.success).toBe(true)
   })
 
+  it("accepts optional compileMode", () => {
+    const result = PageSchema.safeParse({
+      id: "pg_abc123",
+      kind: "concept",
+      version: 1,
+      createdAt: "2026-04-05T00:00:00Z",
+      updatedAt: "2026-04-05T00:00:00Z",
+      sourceIds: ["src_a1b2c3"],
+      title: "LLM Wiki",
+      vaultPath: "wiki/concepts/pg_abc123.md",
+      status: "compiled",
+      claimIds: [],
+      backlinks: [],
+      compileMode: "passthrough",
+    })
+    expect(result.success).toBe(true)
+    if (result.success) expect(result.data.compileMode).toBe("passthrough")
+  })
+
   it("rejects kind: source on Page", () => {
     const result = PageSchema.safeParse({
       id: "pg_x",
