@@ -14,6 +14,20 @@ type FileJson = { ok: boolean; data?: { path: string; content: string }; error?:
 
 const CAP = 500
 
+function pathKind(path: string): "raw" | "compiled" | "system" | "other" {
+  if (path.startsWith("raw/")) return "raw"
+  if (path.startsWith("wiki/")) return "compiled"
+  if (path.startsWith("system/")) return "system"
+  return "other"
+}
+
+const KIND_LABEL: Record<ReturnType<typeof pathKind>, string> = {
+  raw: "raw",
+  compiled: "compiled",
+  system: "system",
+  other: "file",
+}
+
 export default function VaultPage() {
   const paths = useVaultStore((s) => s.paths)
   const selected = useVaultStore((s) => s.selected)
@@ -108,8 +122,9 @@ export default function VaultPage() {
           <div>
             <h1 className="text-xl font-semibold tracking-tight">Vault browser</h1>
             <p className="mt-0.5 text-sm text-zinc-400">
-              Browse <code className="text-amber-200/90">raw/</code>, <code className="text-amber-200/90">wiki/</code>, and{" "}
-              <code className="text-amber-200/90">system/</code> markdown with GFM rendering.
+              <span className="text-zinc-500">raw/</span> = ingested sources ·{" "}
+              <span className="text-zinc-500">wiki/</span> = compiled pages ·{" "}
+              <span className="text-zinc-500">system/</span> = index &amp; journal.
             </p>
           </div>
           <SiteNav current="vault" />
@@ -155,18 +170,32 @@ export default function VaultPage() {
                       {top}/
                     </div>
                     <ul className="mt-1 space-y-0.5">
-                      {(grouped[top] ?? []).map((p) => (
-                        <li key={p}>
-                          <Button
-                            type="button"
-                            variant={selected === p ? "default" : "ghost"}
-                            className="h-auto w-full justify-start whitespace-normal px-2 py-1.5 text-left font-mono text-xs"
-                            onClick={() => setSelected(p)}
-                          >
-                            {p}
-                          </Button>
-                        </li>
-                      ))}
+                      {(grouped[top] ?? []).map((p) => {
+                        const kind = pathKind(p)
+                        return (
+                          <li key={p}>
+                            <Button
+                              type="button"
+                              variant={selected === p ? "default" : "ghost"}
+                              className="h-auto w-full justify-start whitespace-normal px-2 py-1.5 text-left font-mono text-xs gap-2"
+                              onClick={() => setSelected(p)}
+                            >
+                              <span
+                                className={cn(
+                                  "shrink-0 rounded px-1 py-0.5 text-[10px] uppercase tracking-wide",
+                                  kind === "compiled" && "bg-emerald-950 text-emerald-400",
+                                  kind === "raw" && "bg-amber-950 text-amber-400",
+                                  kind === "system" && "bg-zinc-800 text-zinc-400",
+                                  kind === "other" && "bg-zinc-800 text-zinc-500",
+                                )}
+                              >
+                                {KIND_LABEL[kind]}
+                              </span>
+                              <span className="min-w-0 break-all">{p}</span>
+                            </Button>
+                          </li>
+                        )
+                      })}
                     </ul>
                   </div>
                 ))}
@@ -187,7 +216,22 @@ export default function VaultPage() {
         <Card className="min-h-[320px] border-zinc-800 bg-zinc-900/50">
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 border-b border-zinc-800/80 pb-4">
             <div>
-              <CardTitle className="break-all font-mono text-sm text-zinc-200">{selected ?? "—"}</CardTitle>
+              <div className="flex flex-wrap items-center gap-2">
+                {selected && (
+                  <span
+                    className={cn(
+                      "rounded px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wide",
+                      pathKind(selected) === "compiled" && "bg-emerald-950 text-emerald-400",
+                      pathKind(selected) === "raw" && "bg-amber-950 text-amber-400",
+                      pathKind(selected) === "system" && "bg-zinc-800 text-zinc-400",
+                      pathKind(selected) === "other" && "bg-zinc-800 text-zinc-500",
+                    )}
+                  >
+                    {KIND_LABEL[pathKind(selected)]}
+                  </span>
+                )}
+                <CardTitle className="break-all font-mono text-sm text-zinc-200">{selected ?? "—"}</CardTitle>
+              </div>
               <CardDescription className="font-mono text-xs">
                 {loadingFile ? "Loading…" : content !== null ? `${content.length} characters` : " "}
               </CardDescription>

@@ -60,8 +60,9 @@ export default function Dashboard() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Compendium</h1>
           <p className="text-zinc-400 text-sm mt-1">
-            Local vault dashboard — search wiki pages and inspect git activity on{" "}
-            <code className="text-amber-200/90">VAULT_PATH</code> (area chart, activity calendar, commit graph).
+            Compile your knowledge — search the wiki and inspect git activity on{" "}
+            <code className="text-amber-200/90">VAULT_PATH</code>. Ingest and compile run from the CLI; this UI observes
+            the vault.
           </p>
         </div>
         <SiteNav current="dashboard" />
@@ -72,12 +73,16 @@ export default function Dashboard() {
           <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-8 text-center">
             <h2 className="text-base font-semibold text-zinc-200 mb-2">Your vault is empty</h2>
             <p className="text-sm text-zinc-400 mb-5">
-              No git activity found. Run the CLI to start ingesting content.
+              Pipeline: ingest → compile → search. Without API keys, compile is a raw passthrough into{" "}
+              <code className="text-amber-200/80">wiki/</code>.
             </p>
             <div className="flex flex-col gap-2 items-center text-sm font-mono">
               <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">pnpm compendium onboard</code>
-              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">pnpm compendium doctor</code>
-              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">pnpm compendium ingest &lt;url&gt;</code>
+              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">pnpm compendium ingest file ./README.md</code>
+              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">
+                pnpm compendium compile &lt;sourceId&gt;
+              </code>
+              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">pnpm compendium search knowledge</code>
             </div>
           </section>
         )}
