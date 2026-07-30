@@ -152,10 +152,11 @@ const PageSchema = EntityMetaSchema.extend({
   title:       z.string(),
   vaultPath:   z.string(),           // vault-relative: wiki/<kind>/<id>.md
   status:      z.enum(["draft", "compiled", "verified", "stale"]),
-  claimIds:    z.array(z.string()),
+  claimIds:    z.array(z.string()), // currently always [] — claim extraction not implemented yet
   backlinks:   z.array(z.string()),
   compileMode: z.enum(["llm", "passthrough"]).optional(), // written on compile; optional for older pages
 })
+// compileMode on pages = persisted form of compile response `mode` (CLI/MCP return `mode`)
 
 const ClaimSchema = EntityMetaSchema.extend({
   kind:        z.literal("claim"),
@@ -356,6 +357,7 @@ interface IntakePort {
 
 interface ProcessingPort {
   compilePage(input: CompileInput):       Promise<ServiceOutput<CompileData>>
+  // STUB — FUTURE(D2): always returns NOT_IMPLEMENTED; not called by CLI/MCP/web production paths
   verifyPage(input: VerifyInput):         Promise<ServiceOutput<VerifyData>>
 }
 ```
@@ -418,7 +420,7 @@ Processing owns `vault/wiki/`. It implements `ProcessingPort`. It reads raw file
 
 **Exposed interface:**
 - `compilePage(input: CompileInput)` → `CompileOutput`
-- `verifyPage(input: VerifyInput)` → `VerifyOutput`
+- `verifyPage(input: VerifyInput)` → `VerifyOutput` — **stub** (Future D2); returns `NOT_IMPLEMENTED` error; do not call from product paths
 - `compileRun(input: CompileRunInput)` → `CompileRunOutput` *(V1+)*
 
 ```typescript
@@ -438,11 +440,11 @@ CompileOutputSchema = ServiceOutputSchema(z.object({
   title:        z.string(),
   vaultPath:    z.string(),
   commitHash:   z.string(),
-  claimIds:     z.array(z.string()),
+  claimIds:     z.array(z.string()), // always [] until claim extraction ships
   backlinks:    z.array(z.string()), // FUTURE: cross-page linking
   indexUpdated: z.boolean(),
   logUpdated:   z.boolean(),
-  mode:         z.enum(["llm", "passthrough"]),
+  mode:         z.enum(["llm", "passthrough"]), // transient; persisted as page frontmatter compileMode
 }))
 // mode=llm when provider succeeds; otherwise passthrough (raw copied into wiki/)
 

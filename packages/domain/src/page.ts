@@ -14,5 +14,7 @@ export const PageSchema = EntityMetaSchema.extend({
   compileMode: z.enum(["llm", "passthrough"]).optional(),
 })
 
+// claimIds is always [] until claim extraction is implemented — intentional placeholder.
+
 export type Page = z.infer<typeof PageSchema>
 export type PageKind = z.infer<typeof PageKindSchema>
