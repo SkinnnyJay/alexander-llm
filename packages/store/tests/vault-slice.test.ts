@@ -20,6 +20,11 @@ describe("useVaultStore", () => {
     expect(useVaultStore.getState().error).toBeNull()
   })
 
+  it("setFilter updates filter", () => {
+    useVaultStore.getState().setFilter("raw/")
+    expect(useVaultStore.getState().filter).toBe("raw/")
+  })
+
   it("setLoadingTree and setLoadingFile toggle independently", () => {
     useVaultStore.getState().setLoadingTree(true)
     useVaultStore.getState().setLoadingFile(true)
