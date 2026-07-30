@@ -51,5 +51,7 @@ it("compile command writes a wiki page to the vault", async () => {
   if (result.ok) {
     expect(result.data.pageId).toMatch(/^pg_/)
     expect(result.data.vaultPath).toContain("wiki/concepts/")
+    expect(result.data.title).toBeTruthy()
+    expect(result.data.mode).toBe("passthrough")
   }
 })
