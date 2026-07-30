@@ -27,7 +27,21 @@ const SYSTEM_FILES: Record<string, string> = {
   "system/journal.jsonl": "",
   "system/sources.json": "{}",
   "system/AGENTS.md": "# Agents\n\nAgent instructions go here.\n",
-  "system/SCHEMA.md": "# Schema\n\nSchema reference goes here.\n",
+  "system/SCHEMA.md": `# Schema
+
+Dual-citizen vault conventions (markdown + git is truth).
+
+## Paths
+- \`raw/<sourceId>.md\` — ingested sources
+- \`wiki/<kind>/<pageId>.md\` — compiled pages (LLM or passthrough)
+- \`system/\` — index, journal, sources, this file
+
+## Page frontmatter (wiki)
+- \`status\`: draft | compiled | verified | stale
+- \`compileMode\`: llm | passthrough (optional on older pages; set by current compilers)
+- \`claimIds\`: always [] until claim extraction ships
+- \`sourceIds\`: provenance to raw sources
+`,
   ".gitignore": "*.lock\n.DS_Store\ntmp/\n",
 }
 
