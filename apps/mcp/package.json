@@ -17,15 +17,15 @@
     "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/domain": "workspace:*",
     "@alexander-llm/errors": "workspace:*",
-    "@alexander-llm/logging": "workspace:*",
     "@alexander-llm/intake": "workspace:*",
+    "@alexander-llm/logging": "workspace:*",
     "@alexander-llm/processing": "workspace:*",
     "@alexander-llm/providers": "workspace:*",
     "@alexander-llm/retrieval": "workspace:*",
     "@alexander-llm/vault": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "dotenv": "^17.4.1",
-    "tsx": "^4.21.0",
+    "dotenv": "^17.4.2",
+    "tsx": "^4.23.12",
     "zod": "^4.4.3"
   },
   "license": "MIT"
