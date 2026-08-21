@@ -6,8 +6,8 @@
   },
   "include": ["src", "tests"],
   "references": [
-    { "path": "../errors" },
-    { "path": "../contracts" },
-    { "path": "../application" }
+    { "path": "../errors/tsconfig.json" },
+    { "path": "../contracts/tsconfig.json" },
+    { "path": "../application/tsconfig.json" }
   ]
 }

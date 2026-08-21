@@ -5,5 +5,5 @@
     "rootDir": "."
   },
   "include": ["src", "tests"],
-  "references": [{ "path": "../errors" }]
+  "references": [{ "path": "../errors/tsconfig.json" }]
 }

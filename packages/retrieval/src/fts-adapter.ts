@@ -8,6 +8,7 @@
  * Uses the `pg` driver directly — no ORM. `pg` is an optional peer dep;
  * the adapter throws at construction time if it's not installed.
  */
+/// <reference path="./pg.d.ts" />
 import { buildSearchSql, buildUpsertSql, normaliseScores, type FtsHit } from "./fts-helpers"
 import { readFileSync, existsSync, readdirSync, statSync } from "fs"
 import { join, relative } from "path"

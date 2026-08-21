@@ -7,15 +7,15 @@
   },
   "include": ["src/**/*"],
   "references": [
-    { "path": "../../packages/errors" },
-    { "path": "../../packages/domain" },
-    { "path": "../../packages/contracts" },
-    { "path": "../../packages/application" },
-    { "path": "../../packages/vault" },
-    { "path": "../../packages/intake" },
-    { "path": "../../packages/processing" },
-    { "path": "../../packages/config" },
-    { "path": "../../packages/logging" },
-    { "path": "../../packages/workers" }
+    { "path": "../../packages/errors/tsconfig.json" },
+    { "path": "../../packages/domain/tsconfig.json" },
+    { "path": "../../packages/contracts/tsconfig.json" },
+    { "path": "../../packages/application/tsconfig.json" },
+    { "path": "../../packages/vault/tsconfig.json" },
+    { "path": "../../packages/intake/tsconfig.json" },
+    { "path": "../../packages/processing/tsconfig.json" },
+    { "path": "../../packages/config/tsconfig.json" },
+    { "path": "../../packages/logging/tsconfig.json" },
+    { "path": "../../packages/workers/tsconfig.json" }
   ]
 }

@@ -6,11 +6,11 @@
   },
   "include": ["src", "tests"],
   "references": [
-    { "path": "../errors" },
-    { "path": "../domain" },
-    { "path": "../contracts" },
-    { "path": "../application" },
-    { "path": "../config" },
-    { "path": "../providers" }
+    { "path": "../errors/tsconfig.json" },
+    { "path": "../domain/tsconfig.json" },
+    { "path": "../contracts/tsconfig.json" },
+    { "path": "../application/tsconfig.json" },
+    { "path": "../config/tsconfig.json" },
+    { "path": "../providers/tsconfig.json" }
   ]
 }

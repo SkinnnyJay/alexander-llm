@@ -7,13 +7,13 @@
   },
   "include": ["src/**/*"],
   "references": [
-    { "path": "../../packages/application" },
-    { "path": "../../packages/config" },
-    { "path": "../../packages/contracts" },
-    { "path": "../../packages/domain" },
-    { "path": "../../packages/errors" },
-    { "path": "../../packages/intake" },
-    { "path": "../../packages/processing" },
-    { "path": "../../packages/vault" }
+    { "path": "../../packages/application/tsconfig.json" },
+    { "path": "../../packages/config/tsconfig.json" },
+    { "path": "../../packages/contracts/tsconfig.json" },
+    { "path": "../../packages/domain/tsconfig.json" },
+    { "path": "../../packages/errors/tsconfig.json" },
+    { "path": "../../packages/intake/tsconfig.json" },
+    { "path": "../../packages/processing/tsconfig.json" },
+    { "path": "../../packages/vault/tsconfig.json" }
   ]
 }

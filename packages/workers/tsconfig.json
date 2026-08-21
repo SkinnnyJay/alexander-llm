@@ -6,6 +6,6 @@
   },
   "include": ["src", "tests"],
   "references": [
-    { "path": "../contracts" }
+    { "path": "../contracts/tsconfig.json" }
   ]
 }
