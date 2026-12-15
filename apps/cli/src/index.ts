@@ -510,7 +510,7 @@ program
           actor: "cli",
           payload: { question: opts.question, writeSynthesis: Boolean(opts.synthesis) },
         },
-        { vaultPath: p.vaultPath, vault: p.vault, retrieval: p.retrieval, llm: p.llm },
+        { vaultPath: p.vaultPath, vault: p.vault, retrieval: p.retrieval, ...(resolveLlmProvider() ? { llm: p.llm } : {}) },
       ),
     )
     if (!r.ok) {
@@ -662,7 +662,7 @@ program
           actor: "cli",
           payload: { question: opts.question },
         },
-        { vaultPath: p.vaultPath, retrieval: p.retrieval, llm: p.llm },
+        { vaultPath: p.vaultPath, retrieval: p.retrieval, ...(resolveLlmProvider() ? { llm: p.llm } : {}) },
       ),
     )
     if (!r.ok) {

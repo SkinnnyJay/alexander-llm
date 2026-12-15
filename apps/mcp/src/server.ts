@@ -17,6 +17,7 @@ import {
   healVault,
 } from "@alexander-llm/application"
 import { createLogger } from "@alexander-llm/logging"
+import { resolveLlmProvider } from "@alexander-llm/config"
 import { buildPorts } from "./di"
 import { SearchKnowledgePayloadSchema } from "@alexander-llm/contracts"
 import { assertPathInSandbox } from "./path-sandbox"
@@ -395,7 +396,7 @@ async function main() {
             writeSynthesis: parsed.data.writeSynthesis ?? false,
           },
         },
-        { vaultPath: p.vaultPath, vault: p.vault, retrieval: p.retrieval, llm: p.llm },
+        { vaultPath: p.vaultPath, vault: p.vault, retrieval: p.retrieval, ...(resolveLlmProvider() ? { llm: p.llm } : {}) },
       )
       if (!r.ok) return errResult(r.error.message)
       return textResult(r.data)
@@ -489,7 +490,7 @@ async function main() {
           actor: "mcp",
           payload: { question: parsed.data.question },
         },
-        { vaultPath: p.vaultPath, retrieval: p.retrieval, llm: p.llm },
+        { vaultPath: p.vaultPath, retrieval: p.retrieval, ...(resolveLlmProvider() ? { llm: p.llm } : {}) },
       )
       if (!r.ok) return errResult(r.error.message)
       return textResult(r.data)
