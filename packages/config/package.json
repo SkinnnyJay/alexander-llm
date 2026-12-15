@@ -14,7 +14,6 @@
     "vitest": "^4.1.11"
   },
   "dependencies": {
-    "@alexander-llm/errors": "workspace:*",
     "yaml": "^2.9.0",
     "zod": "^4.4.3"
   },

@@ -16,7 +16,6 @@
     "@alexander-llm/config": "workspace:*",
     "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/domain": "workspace:*",
-    "@alexander-llm/errors": "workspace:*",
     "@alexander-llm/intake": "workspace:*",
     "@alexander-llm/logging": "workspace:*",
     "@alexander-llm/processing": "workspace:*",
