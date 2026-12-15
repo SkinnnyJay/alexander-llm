@@ -267,7 +267,7 @@ async function main() {
   server.registerTool(
     "ingest_article",
     {
-      description: "Ingest article / noisy HTML URL with heavier cleanup.",
+      description: "Ingest a web page URL as Markdown, without gist or PDF detection.",
       inputSchema: uriSchema.shape,
     },
     ingestUrlWithProfile("article"),
@@ -276,7 +276,7 @@ async function main() {
   server.registerTool(
     "ingest_crawl",
     {
-      description: "Same cleanup path as ingest_article (crawl-style fetch).",
+      description: "Same as ingest_article.",
       inputSchema: uriSchema.shape,
     },
     ingestUrlWithProfile("crawl"),

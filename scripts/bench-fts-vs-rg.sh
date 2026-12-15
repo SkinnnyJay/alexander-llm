@@ -102,7 +102,7 @@ ensure_corpus
 export VAULT_PATH
 
 echo ""
-echo "=== Phase D1: Retrieval Benchmark ==="
+echo "=== Retrieval Benchmark ==="
 echo "Vault: $VAULT_PATH"
 echo ""
 
@@ -191,7 +191,7 @@ cat >> "$RESULTS_FILE" <<EOF
 
 ## Decision
 
-**Default remains: local search ladder (ripgrep-style).**
+**Default: local search ladder (ripgrep-style).**
 
 Postgres FTS is available behind \`DATABASE_URL\` + \`COMP_FTS_ENABLED=1\` for
 vaults large enough to benefit. Switch default only when FTS shows a

@@ -83,8 +83,7 @@ export async function normalize(uri: string, options: NormalizeOptions = {}): Pr
     if ((profile === "auto" || profile === "url") && pathPart.endsWith(".pdf")) {
       return normalizeRemotePdf(u)
     }
-    const crawl = profile === "article" || profile === "crawl"
-    return normalizeUrl(u, crawl)
+    return normalizeUrl(u)
   }
 
   throw new Error(`No normalizer for input: ${uri}`)

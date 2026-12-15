@@ -21,7 +21,7 @@ Local file paths passed to the tools must be inside the server's working directo
 | Tool | Purpose |
 |------|---------|
 | `ingest_url`, `ingest_youtube`, `ingest_pdf`, `ingest_file` | Ingest a source |
-| `ingest_article`, `ingest_crawl`, `ingest_batch` | Ingest with cleanup, or a directory |
+| `ingest_article`, `ingest_crawl`, `ingest_batch` | Ingest a web page without gist or PDF detection, or a directory |
 | `compile` | Compile a source into a wiki page |
 | `search`, `answer` | Query the vault |
 | `verify_answer`, `debate` | Check or debate an answer |

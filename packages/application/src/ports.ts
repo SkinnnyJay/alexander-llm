@@ -100,7 +100,7 @@ export interface ProcessingPort {
       mode: "llm" | "passthrough"
     }>
   >
-  // FUTURE(D2): stub — not implemented; always returns an error
+  // Not implemented; always returns an error
   verifyPage(input: unknown): Promise<ServiceOutput<{ passed: boolean; failures: unknown[] }>>
 }
 

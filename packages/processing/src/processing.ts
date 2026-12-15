@@ -22,7 +22,7 @@ export interface CompileData {
   vaultPath: string
   commitHash: string
   claimIds: string[]
-  /** FUTURE: populated when cross-page linking is implemented */
+  /** Always empty: cross-page linking is not implemented. */
   backlinks: string[]
   indexUpdated: boolean
   logUpdated: boolean
@@ -231,11 +231,11 @@ export class Processing {
     }
   }
 
-  // FUTURE(D2): stub — not implemented; do not call in production paths
+  // Not implemented; always returns an error
   async verifyPage(_input: unknown): Promise<ServiceOutput<{ passed: boolean; failures: unknown[] }>> {
     return {
       ok: false,
-      error: createError("NOT_IMPLEMENTED", "infra", "verifyPage is not implemented (Future D2)"),
+      error: createError("NOT_IMPLEMENTED", "infra", "verifyPage is not implemented"),
       requestId: randomUUID(),
       respondedAt: new Date().toISOString(),
       durationMs: 0,

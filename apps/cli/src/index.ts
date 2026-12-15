@@ -249,7 +249,7 @@ ingest
 
 ingest
   .command("crawl <url>")
-  .description("Ingest URL with crawl-style HTML cleanup (alias of article path)")
+  .description("Ingest a web page without gist or PDF detection (alias of article)")
   .option("--json", "Machine-readable JSON output")
   .action(async (url: string, opts: { json?: boolean }) => {
     const parsed = uriSchema.safeParse({ uri: url, profile: "crawl" })
@@ -280,7 +280,7 @@ ingest
 
 ingest
   .command("article <url>")
-  .description("Ingest article URL with heavier HTML cleanup (same as crawl)")
+  .description("Ingest a web page without gist or PDF detection (same as crawl)")
   .option("--json", "Machine-readable JSON output")
   .action(async (url: string, opts: { json?: boolean }) => {
     const parsed = uriSchema.safeParse({ uri: url, profile: "article" })

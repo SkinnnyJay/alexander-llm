@@ -12,7 +12,7 @@ Run everything from the repository root.
 | `ingest youtube <url>` | YouTube transcript |
 | `ingest pdf <pathOrUrl>` | PDF from disk or https |
 | `ingest file <path>` | Local file (EPUB needs Pandoc; Office needs MarkItDown or Pandoc) |
-| `ingest article <url>`, `ingest crawl <url>` | Web page with HTML cleanup (the two are aliases) |
+| `ingest article <url>`, `ingest crawl <url>` | Web page as Markdown, without gist or PDF detection (the two are aliases) |
 | `ingest batch <dir>` | Every supported file in a directory |
 | `ingest inbox` | Every file in `./inbox` |
 | `compile <sourceId> [pageKind]` | Build a wiki page |
