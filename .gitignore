@@ -40,3 +40,17 @@ compendium/vault/
 # Playwright
 playwright-report/
 test-results/
+
+# Other env files
+.env*
+!.env.example
+
+# Logs, coverage, agent scratch
+*.log
+coverage/
+.claude/settings.local.json
+.superpowers/
+
+# Generated reports
+docs/perf-baseline.md
+docs/perf-retrieval.md

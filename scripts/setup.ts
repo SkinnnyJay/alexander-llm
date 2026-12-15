@@ -32,7 +32,7 @@ async function main() {
 
   console.log("\n✓ Setup complete.")
   console.log("  Try: pnpm compendium ingest url \"https://example.com\"")
-  console.log("  Web: VAULT_PATH=$PWD/labwiki/vault pnpm dev   MCP: pnpm mcp")
+  console.log("  Web: pnpm dev   MCP: see docs/mcp.md")
 }
 
 main().catch((err) => {

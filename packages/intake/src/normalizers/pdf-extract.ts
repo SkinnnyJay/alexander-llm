@@ -201,7 +201,7 @@ export async function extractPdfToMarkdownBody(buf: Buffer, options?: ExtractPdf
         : ""
     const pymupdfHint =
       source !== "pymupdf"
-        ? " **[PyMuPDF](https://pymupdf.readthedocs.io/)** (`pip install pymupdf` — included in `pnpm setup` `.venv`): run CLI from repo root or set `COMPENDIUM_PYMUPDF_PYTHON` / `COMPENDIUM_PYMUPDF_SCRIPT`."
+        ? " **[PyMuPDF](https://pymupdf.readthedocs.io/)** (`pip install pymupdf` — included in the `pnpm run bootstrap` `.venv`): run CLI from repo root or set `COMPENDIUM_PYMUPDF_PYTHON` / `COMPENDIUM_PYMUPDF_SCRIPT`."
         : ""
     const ocrHint =
       process.env["COMPENDIUM_PDF_OCR"] !== "1"

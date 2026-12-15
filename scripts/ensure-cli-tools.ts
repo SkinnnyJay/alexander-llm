@@ -78,7 +78,7 @@ function appendMarkitdownBinEnv(root: string, binPath: string): void {
     if (/^COMPENDIUM_MARKITDOWN_BIN=/m.test(c)) continue
     appendFileSync(
       p,
-      `\n# MarkItDown CLI (added by pnpm setup — PDF/Office → markdown)\nCOMPENDIUM_MARKITDOWN_BIN=${binPath}\n`,
+      `\n# MarkItDown CLI (added by pnpm run bootstrap — PDF/Office → markdown)\nCOMPENDIUM_MARKITDOWN_BIN=${binPath}\n`,
     )
     console.log(`  Updated ${name} with COMPENDIUM_MARKITDOWN_BIN`)
   }
@@ -155,7 +155,7 @@ export function ensureMarkitdown(root: string): void {
 function ensurePymupdfIntoVenv(root: string): void {
   const v = venvPaths(root)
   if (!existsSync(v.dir)) {
-    console.log("ℹ No .venv — install PyMuPDF with `pip install pymupdf` on the Python used for ingest, or run full `pnpm setup`.")
+    console.log("ℹ No .venv — install PyMuPDF with `pip install pymupdf` on the Python used for ingest, or run full `pnpm run bootstrap`.")
     return
   }
   try {

@@ -1,6 +1,6 @@
 # LabWiki uses host `docker run` from the CLI/MCP (`runResearch`). This compose file
 # pins the default runner image and offers a one-shot check that the fixture prints a metric.
-# Phase B adds redis + worker services under the "worker" profile.
+# Postgres credentials below are local development defaults only.
 services:
   runner-image:
     image: node:24-bookworm
@@ -27,19 +27,6 @@ services:
       interval: 10s
       timeout: 3s
       retries: 3
-
-  worker:
-    build: .
-    profiles: ["worker"]
-    command: ["pnpm", "worker"]
-    env_file: .env
-    environment:
-      - REDIS_URL=redis://redis:6379
-    volumes:
-      - ${VAULT_PATH:-./labwiki/vault}:/vault
-    depends_on:
-      redis:
-        condition: service_healthy
 
   postgres:
     image: postgres:16-alpine
