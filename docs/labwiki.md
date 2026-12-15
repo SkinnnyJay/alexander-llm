@@ -5,7 +5,7 @@ LabWiki runs an experiment in Docker, reads a metric from its output and records
 1. Create a `research/run-<id>` branch in the vault.
 2. Run `runCommand` in a container with the workspace mounted at `/work`.
 3. Read the metric with `metricRegex` and compare it with `baselineMetric`. With an LLM key, a judge model also reviews the output.
-4. Write a run page on the branch. A kept run is merged into `main`; other runs stay on their branch.
+4. Write a run page on the branch. A kept run with a numeric metric is marked verified and merged into `main`; other runs stay on their branch.
 
 `research.yaml` runs commands on your Docker host with your workspace mounted. Only run configurations you trust.
 

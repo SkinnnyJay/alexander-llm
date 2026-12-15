@@ -18,7 +18,7 @@
     "@ai-sdk/openai": "^4.0.45",
     "@alexander-llm/config": "workspace:*",
     "ai": "^7.0.76",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "license": "MIT"
 }

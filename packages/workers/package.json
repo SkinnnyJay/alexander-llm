@@ -13,7 +13,7 @@
   "dependencies": {
     "@alexander-llm/contracts": "workspace:*",
     "bullmq": "^5.81.3",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "license": "MIT"
 }

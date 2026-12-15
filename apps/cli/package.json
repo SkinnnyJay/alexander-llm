@@ -30,10 +30,10 @@
     "commander": "^15.0.0",
     "dotenv": "^17.4.2",
     "tsx": "^4.23.12",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
-    "simple-git": "^3.36.0"
+    "simple-git": "^4.0.1"
   },
   "license": "MIT"
 }

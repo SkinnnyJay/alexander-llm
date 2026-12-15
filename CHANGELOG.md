@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - `answer` and `debate` work again without LLM keys
+- Research runs without a numeric metric are no longer marked verified or merged into `main`
+
+### Security
+- Updated dependencies with high or critical advisories, including `next` 16.4 and `simple-git` 4
 
 ## [0.1.0] - 2026-07-29
 

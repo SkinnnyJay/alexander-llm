@@ -162,6 +162,9 @@ describe("runResearch", () => {
       expect(result.data.judgeDecision).toBe("keep")
       expect(result.data.judgeRationale).toContain("No metric")
     }
+    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    expect(writtenPage.payload.content).toContain('status: "draft"')
+    expect(vault.merge).not.toHaveBeenCalled()
   })
 
   it("returns error for invalid YAML", async () => {

@@ -150,14 +150,14 @@ export async function runResearch(
   let metric: number | null = null
   if (m?.[1]) {
     const n = Number(m[1])
-    if (!Number.isNaN(n)) metric = n
+    if (Number.isFinite(n)) metric = n
   }
 
   const baseline = cfg.baselineMetric
   let judgeDecision = metric !== null ? deterministicJudge(metric, baseline, cfg.better) : "keep"
   let judgeRationale =
     metric === null
-      ? "No metric matched metricRegex; default keep."
+      ? "No metric matched metricRegex; default keep, left unverified on its branch."
       : `Deterministic: metric ${metric} vs baseline ${baseline ?? "n/a"} (${cfg.better} is better) → ${judgeDecision}`
 
   try {
@@ -202,6 +202,7 @@ export async function runResearch(
     }
   }
 
+  const accepted = metric !== null && judgeDecision === "keep"
   const title = `Research run ${runId}`
   const pageId = generatePageId("run", title, [runId])
   const vaultPath = buildPageVaultPath("run", pageId)
@@ -211,7 +212,7 @@ export async function runResearch(
     kind: "run",
     title,
     vaultPath,
-    status: judgeDecision === "keep" ? "verified" : "stale",
+    status: accepted ? "verified" : metric === null ? "draft" : "stale",
     sourceIds: [],
     claimIds: [],
     backlinks: cfg.targetFiles,
@@ -301,7 +302,7 @@ ${combined.slice(-8000)}
     payload: { entries: journalEntries },
   })
 
-  if (judgeDecision === "keep") {
+  if (accepted) {
     const mergeResult = await ports.vault.merge({
       requestId: randomUUID(),
       requestedAt: new Date().toISOString(),
