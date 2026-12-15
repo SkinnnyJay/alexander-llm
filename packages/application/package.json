@@ -14,7 +14,10 @@
     "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/domain": "workspace:*",
     "@alexander-llm/errors": "workspace:*",
-    "yaml": "^2.8.3",
+    "@alexander-llm/logging": "workspace:*",
+    "@alexander-llm/providers": "workspace:*",
+    "@alexander-llm/retrieval": "workspace:*",
+    "yaml": "^2.9.0",
     "zod": "^4.4.3"
   },
   "license": "MIT"

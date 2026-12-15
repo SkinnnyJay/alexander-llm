@@ -26,15 +26,15 @@
     "@alexander-llm/retrieval": "workspace:*",
     "@alexander-llm/vault": "workspace:*",
     "@alexander-llm/workers": "workspace:*",
-    "@inquirer/prompts": "^8.5.2",
+    "@inquirer/prompts": "^8.6.0",
     "chalk": "^6.0.0",
     "commander": "^15.0.0",
-    "dotenv": "^17.4.1",
-    "tsx": "^4.21.0",
+    "dotenv": "^17.4.2",
+    "tsx": "^4.23.12",
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "simple-git": "^3.34.0"
+    "simple-git": "^3.36.0"
   },
   "license": "MIT"
 }

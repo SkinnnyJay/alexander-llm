@@ -1,5 +1,4 @@
-// Package "main" points at a CJS build; use ESM entry under Vitest/Node ESM.
-import { YoutubeTranscript } from "youtube-transcript/dist/youtube-transcript.esm.js"
+import { YoutubeTranscript } from "youtube-transcript"
 
 export function extractYouTubeId(input: string): string | null {
   try {

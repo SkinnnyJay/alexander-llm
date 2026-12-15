@@ -11,13 +11,13 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "vitest": "^4.1.0"
+    "vitest": "^4.1.11"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.0",
-    "@ai-sdk/openai": "^4.0.0",
+    "@ai-sdk/anthropic": "^4.0.40",
+    "@ai-sdk/openai": "^4.0.45",
     "@alexander-llm/config": "workspace:*",
-    "ai": "^7.0.0",
+    "ai": "^7.0.76",
     "zod": "^4.4.3"
   },
   "license": "MIT"
