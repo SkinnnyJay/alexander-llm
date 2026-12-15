@@ -6,10 +6,10 @@ From the **repo root**:
 
 ```bash
 pnpm setup:vault   # once
-VAULT_PATH=$PWD/labwiki/vault pnpm dev
+pnpm dev
 # → http://127.0.0.1:3000
 ```
 
-Or create `apps/web/.env.local` with `VAULT_PATH=../../labwiki/vault` (path relative to `apps/web`).
+Without `VAULT_PATH`, the app uses `labwiki/vault` at the repository root.
 
-See the [root README](../../README.md) for CLI, MCP, and full setup. This app is **local-only** by default — do not expose it publicly without auth.
+See the [root README](../../README.md) for setup. This app is **local-only** by default — do not expose it publicly without auth.

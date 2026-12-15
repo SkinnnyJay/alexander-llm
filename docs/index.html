@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compendium: a git-versioned markdown knowledge base</title>
+<meta name="description" content="Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base that people and AI agents can read.">
+<style>
+:root{color-scheme:light dark;--line:#8884}
+body{font:16px/1.6 system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:2rem 1rem}
+h1{margin-bottom:.25rem}h2{margin-top:2.5rem;border-bottom:1px solid var(--line)}
+pre{overflow-x:auto;padding:1rem;border:1px solid var(--line);border-radius:6px}
+code{font-family:ui-monospace,monospace;font-size:.9em;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<header>
+<h1>Compendium</h1>
+<p>Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base that people and AI agents can read.</p>
+<p><a href="https://github.com/SkinnnyJay/alexander-llm">Source on GitHub</a></p>
+</header>
+<main>
+<h2>What it is</h2>
+<ul>
+<li><strong>Ingest</strong> turns a source into raw markdown: web pages, PDFs, YouTube transcripts, local files.</li>
+<li><strong>Compile</strong> turns raw markdown into wiki pages. With an LLM key the page is rewritten; without one it is copied through.</li>
+<li><strong>The vault</strong> is a plain git repository of markdown files. Every write is a commit.</li>
+<li><strong>Access</strong> through a CLI, an MCP server and a local web dashboard.</li>
+<li><strong>LabWiki</strong> runs experiments in Docker and records the results in the vault.</li>
+</ul>
+<h2>Setup</h2>
+<p>You need Node 22 or newer (24 recommended), pnpm 9 or newer, and git. Docker, Redis and LLM keys are optional.</p>
+<pre><code>git clone https://github.com/SkinnnyJay/alexander-llm.git
+cd alexander-llm
+pnpm install
+cp .env.example .env.local   # optional: add OPENAI_API_KEY or ANTHROPIC_API_KEY
+pnpm setup:vault
+pnpm compendium doctor</code></pre>
+<h2>Commands</h2>
+<table><tr><th>Command</th><th>What it does</th></tr><tr><td><code>pnpm compendium ingest file &lt;path&gt;</code></td><td>Ingest a local file</td></tr><tr><td><code>pnpm compendium ingest url &lt;url&gt;</code></td><td>Ingest a web page, PDF, gist or YouTube video</td></tr><tr><td><code>pnpm compendium compile &lt;sourceId&gt;</code></td><td>Build a wiki page from a source</td></tr><tr><td><code>pnpm compendium search &lt;query&gt;</code></td><td>Search the vault</td></tr><tr><td><code>pnpm compendium answer -q "&lt;question&gt;"</code></td><td>Answer from the vault</td></tr><tr><td><code>pnpm dev</code></td><td>Web dashboard on http://127.0.0.1:3000</td></tr><tr><td><code>node apps/mcp/bin/mcp.cjs</code></td><td>MCP server over stdio</td></tr><tr><td><code>pnpm test</code></td><td>Unit and integration tests</td></tr></table>
+<h2>Example</h2>
+<p>This runs offline, with no API keys.</p>
+<pre><code>echo "# Release notes
+
+Compendium stores knowledge as markdown in a git repository." &gt; note.md
+
+pnpm compendium ingest file ./note.md      # prints a source ID: src_...
+pnpm compendium compile src_&lt;id&gt;           # use the printed ID
+pnpm compendium search "knowledge"
+pnpm compendium answer -q "knowledge"</code></pre>
+<p>Without an LLM key, <code>answer</code> lists the matching pages and their excerpts instead of writing a reply.</p>
+<h2>Links</h2>
+<ul>
+<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/cli.md">CLI and configuration</a></li>
+<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/mcp.md">MCP server</a></li>
+<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/labwiki.md">LabWiki</a></li>
+<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/ops-slo.md">Deploy and operations</a></li>
+<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/architecture.md">Architecture</a></li>
+<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/CONTRIBUTING.md">Contributing</a></li>
+<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/SECURITY.md">Security</a></li>
+<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</main>
+</body>
+</html>

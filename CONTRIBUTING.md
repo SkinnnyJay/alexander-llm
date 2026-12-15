@@ -1,45 +1,36 @@
 # Contributing
 
+Issues and pull requests are welcome. For anything large, open an issue first. By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Prerequisites
 
-- Node **24** recommended (Active LTS); Node **≥ 22** supported
-- pnpm **≥ 9**
+- Node 24 recommended; 22 or newer supported
+- pnpm 9 or newer
 - git
-- Optional: Docker (LabWiki), Python 3.10–3.12 (MarkItDown PDF ingest)
+- Optional: Docker (LabWiki), Python 3.10 to 3.12 (MarkItDown)
 
 ```bash
 pnpm install
-pnpm setup          # or pnpm setup:vault for vault only
-pnpm test
-pnpm typecheck
+pnpm setup:vault
 ```
 
-## Checks before a PR
+## Checks before a pull request
 
 ```bash
 pnpm test
 pnpm typecheck
-pnpm lint:web
+pnpm lint
 pnpm test:e2e:cli
 ```
 
+Tests must run without API keys or network access.
+
 ## Architecture
 
-Dependencies flow **inward only** (see `CLAUDE.md` and `docs/architecture.md`):
-
-- Ring 0: `domain`, `contracts`, `errors`
-- Ring 1: `application` (ports; never imports Ring 2)
-- Ring 2: adapters implementing ports
-- Ring 3: `apps/cli`, `apps/web`, `apps/mcp` (DI only)
-
-Do not invent parallel packages or put business logic in route handlers beyond parsing and calling use cases.
+Dependencies point inward only. Read [docs/architecture.md](docs/architecture.md) before adding a package or a port. CLI, MCP and web handlers parse input and call use cases; logic belongs in `packages/application`.
 
 ## Commits
 
-Use `toad:<type>(<scope>): <summary>` — present tense, imperative, under 72 characters.
+Use `<type>(<scope>): <summary>` in the imperative, under 72 characters. Types: `feat`, `fix`, `chore`, `refactor`, `docs`, `test`.
 
-Types: `feat` `fix` `chore` `refactor` `docs` `test`.
-
-## Trust model
-
-CLI, web, and MCP are **localhost / same-machine** tools until a documented cloud auth deploy (Phase E). Do not expose the web UI on a public interface without auth.
+Report security problems as described in [SECURITY.md](SECURITY.md), not in public issues.

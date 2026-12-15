@@ -1,4 +1,17 @@
-# Ops & SLOs — Compendium self-host
+# Deploy and operations
+
+## Public deploy
+
+The web dashboard binds to `127.0.0.1` by default. To expose it, set a password and use public mode.
+
+```bash
+export COMP_PUBLIC_MODE=1
+export COMP_WEB_AUTH_PASSWORD="a-long-random-password"
+pnpm build:web && pnpm start:web:public
+# or: docker compose --profile public up -d
+```
+
+Put it behind a TLS proxy: session cookies are marked `Secure` in public mode.
 
 ## Health endpoint
 
@@ -12,8 +25,8 @@ Self-hosted, single-node. No HA guarantees.
 
 | Target | Value | Notes |
 |--------|-------|-------|
-| Availability | Best-effort (~99% during active use) | Single container; restart on failure via compose `restart: unless-stopped` or systemd |
-| Recovery | Manual restart or auto-restart via Docker | No orchestrator; downtime = restart time |
+| Availability | Best-effort (~99% during active use) | Single container; the compose file sets no restart policy, so add one or use systemd |
+| Recovery | Manual restart | No orchestrator; downtime = restart time |
 | Data loss | None — vault is git; backup via `scripts/vault-backup.sh` | Image is stateless; vault mounted read-only in public mode |
 
 ## Backup
@@ -36,7 +49,7 @@ All secrets live in environment variables only. Never baked into Docker images. 
 
 ## Rate limits (public mode)
 
-When `COMP_PUBLIC_MODE=1`, API routes are rate-limited to **60 requests/minute per IP** (in-memory sliding window). Limits reset on process restart.
+When `COMP_PUBLIC_MODE=1`, API routes are rate-limited to **60 requests/minute per client** (in-memory sliding window). Clients are identified by session cookie, or by `X-Forwarded-For` when `COMP_TRUST_PROXY=1`; others share one bucket. Limits reset on process restart.
 
 Affected routes: `/api/search`, `/api/vault-tree`, `/api/vault-file`.
 

@@ -12,7 +12,7 @@ This walkthrough runs entirely offline. No LLM API keys, no Docker, no Redis.
 ## Setup
 
 ```bash
-git clone <repo-url> && cd alexander-llm
+git clone https://github.com/SkinnnyJay/alexander-llm.git && cd alexander-llm
 pnpm install
 cp .env.example .env.local          # leave API keys blank
 pnpm setup:vault                    # init vault git repo
@@ -63,12 +63,12 @@ cat labwiki/vault/wiki/concepts/pg_*.md | head -30
 pnpm compendium search "knowledge"
 ```
 
-Returns matching vault pages ranked by relevance. Search works across both `raw/` and `wiki/` content.
+Returns matching vault pages. Search works across both `raw/` and `wiki/` content.
 
 ## Step 4: Answer a question
 
 ```bash
-pnpm compendium answer -q "What is Compendium?"
+pnpm compendium answer -q "knowledge"
 ```
 
 > **Without API keys**, this returns matching vault excerpts rather than a synthesized answer. Add `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` to `.env.local` for LLM-powered synthesis.
@@ -98,15 +98,15 @@ ghi9012 processing.compile(pg_...): concept page updated
 | Ingest a URL | `pnpm compendium ingest url "https://example.com"` |
 | Batch ingest a folder | `pnpm compendium ingest batch ./my-docs/` |
 | Use the inbox | Drop files in `inbox/`, then `pnpm compendium ingest inbox` |
-| Web dashboard | `pnpm dev` → http://localhost:3000 |
-| MCP in Cursor | Point MCP client at `pnpm mcp` (stdio) |
+| Web dashboard | `pnpm dev` → http://127.0.0.1:3000 |
+| MCP in Cursor | See [MCP server](mcp.md) |
 | Run tests | `pnpm test:e2e:cli` (offline end-to-end spine) |
 | Add LLM keys | Edit `.env.local`, add `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` |
-| LabWiki research | Requires Docker — see `README.md` |
+| LabWiki research | Requires Docker — see [LabWiki](labwiki.md) |
 
 ## Troubleshooting
 
 - **`doctor` shows warnings** — Follow the printed suggestions. Most are optional tool checks.
 - **Compile produces raw passthrough** — Expected without API keys. Add keys for structured extraction.
 - **`VAULT_NOT_INITIALIZED`** — Run `pnpm setup:vault` again.
-- **PDF ingest is plain text** — Run `pnpm setup` to install MarkItDown + PyMuPDF for richer extraction.
+- **PDF ingest is plain text** — Run `pnpm run bootstrap` to install MarkItDown + PyMuPDF for richer extraction.

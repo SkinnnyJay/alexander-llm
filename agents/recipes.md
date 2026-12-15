@@ -1,6 +1,6 @@
 # Agent quick reference — CLI / MCP
 
-From the **repo root**, run CLI commands as `pnpm compendium …` (see root `package.json` scripts and `README.md`). Below, `compendium` means the same subcommands whether you use the global-style binary or `pnpm compendium`.
+From the **repo root**, run CLI commands as `pnpm compendium …` (see root `package.json` scripts and `docs/cli.md`). Below, `compendium` means the same subcommands whether you use the global-style binary or `pnpm compendium`.
 
 | Intent | CLI | MCP tool |
 |--------|-----|----------|

@@ -41,6 +41,10 @@ compendium/vault/
 playwright-report/
 test-results/
 
+# Files dropped in the inbox
+inbox/*
+!inbox/.gitkeep
+
 # Other env files
 .env*
 !.env.example

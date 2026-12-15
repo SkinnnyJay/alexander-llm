@@ -7,12 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `pnpm setup` script renamed to `pnpm run bootstrap` (`pnpm setup` is a built-in pnpm command)
+- Removed the `dev:web` and `lint:web` script aliases; use `dev` and `lint`
+- Removed the compose `worker` service, which had no Dockerfile; run `pnpm worker`
+
+### Fixed
+- `answer` and `debate` work again without LLM keys
+
 ## [0.1.0] - 2026-07-29
 
 ### Added
-- Phase A public spine: CI, security hardening, doctor/onboard CLI, SSRF/DNS guards, MCP URI sandbox
-- Phase B scaffolding: BullMQ workers (`packages/workers`, `apps/worker`), Zustand `packages/store`, Redis in compose
-- LabWiki V1 research loop (`compendium research`), debate / watchlist / heal vault use cases
+- CI, security hardening, doctor/onboard CLI, SSRF/DNS guards, MCP URI sandbox
+- BullMQ workers (`packages/workers`, `apps/worker`), Zustand `packages/store`, Redis in compose
+- LabWiki research loop (`compendium research`), debate / watchlist / heal vault use cases
 - Public-mode web auth (HMAC session), rate limits, opaque 5xx, CSP nonce, vault browser + Research page
 - Product messaging: knowledge-compiler README, `docs/demo.md`, offline honesty on CLI/web
 - Compile pipeline surfaces `title` + `mode` (`llm` | `passthrough`); persists `compileMode` in wiki frontmatter and journal meta
