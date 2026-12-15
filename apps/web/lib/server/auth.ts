@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto"
 
 const COOKIE_NAME = "comp_session"
-const MAX_AGE_S = 60 * 60 * 24 * 7 // 7 days
+const MAX_AGE_S = 60 * 60 * 24 * 7
 
 function getSecret(): string {
   const pw = process.env.COMP_WEB_AUTH_PASSWORD

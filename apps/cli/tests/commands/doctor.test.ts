@@ -57,7 +57,6 @@ describe("runDoctorChecks", () => {
     const { runDoctorChecks } = await import("../../src/commands/doctor.js")
     const report = await runDoctorChecks(tmpRoot)
     const node = report.checks.find((c) => c.name === "node")!
-    // We're running tests under the project's node — should be >= 22
     expect(node.status).toBe("ok")
   })
 

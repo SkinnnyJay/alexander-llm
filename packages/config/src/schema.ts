@@ -51,7 +51,7 @@ export const EnvSchema = z.object({
 
 export type ParsedEnv = z.infer<typeof EnvSchema>
 
-/** Typed env access (simpill-style API; local impl — @simpill/env.utils has broken npm deps). */
+/** Typed env access. */
 export function getEnvValue<K extends keyof ParsedEnv>(key: K, required: true): NonNullable<ParsedEnv[K]>
 export function getEnvValue<K extends keyof ParsedEnv>(key: K, required: false): ParsedEnv[K]
 export function getEnvValue<K extends keyof ParsedEnv>(key: K, required: boolean): ParsedEnv[K] | NonNullable<ParsedEnv[K]> {

@@ -1,19 +1,8 @@
-/**
- * `compendium doctor` — environment health checks.
- *
- * Helpers for commandOnPath / venvPaths are intentionally inlined here
- * (mirroring scripts/ensure-cli-tools.ts) to stay within the CLI package
- * boundary without crossing rootDir. ensureVaultReady comes from @alexander-llm/vault.
- */
 import { existsSync, copyFileSync, readFileSync } from "fs"
 import { join, resolve } from "path"
 import { spawnSync, execFileSync } from "child_process"
 import chalk from "chalk"
 import { ensureVaultReady } from "@alexander-llm/vault"
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
 
 export type CheckStatus = "ok" | "warn" | "fail"
 
@@ -30,11 +19,6 @@ export interface DoctorReport {
   checks: Check[]
   critical: boolean
 }
-
-// ---------------------------------------------------------------------------
-// Low-level helpers (mirrors scripts/ensure-cli-tools.ts — no duplication of
-// install logic, only detection)
-// ---------------------------------------------------------------------------
 
 function commandOnPath(cmd: string): boolean {
   const r =
@@ -64,10 +48,6 @@ function nodeVersion(): string | null {
     return null
   }
 }
-
-// ---------------------------------------------------------------------------
-// Individual checks
-// ---------------------------------------------------------------------------
 
 function checkNode(): Check {
   const raw = nodeVersion()
@@ -313,10 +293,6 @@ function checkDocker(): Check {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
-
 export async function runDoctorChecks(root: string): Promise<DoctorReport> {
   const vaultPath = process.env["VAULT_PATH"] ?? "./labwiki/vault"
 
@@ -346,7 +322,6 @@ export async function runDoctorChecks(root: string): Promise<DoctorReport> {
 export async function runDoctorFix(root: string): Promise<void> {
   console.log(chalk.bold("doctor --fix: applying non-destructive fixes…\n"))
 
-  // 1. Create .env from .env.example if missing
   const envPath = join(root, ".env")
   const examplePath = join(root, ".env.example")
   if (!existsSync(envPath) && existsSync(examplePath)) {
@@ -359,7 +334,6 @@ export async function runDoctorFix(root: string): Promise<void> {
     console.log(chalk.yellow("  ✗ .env.example not found — create .env manually"))
   }
 
-  // 2. Initialize vault if missing
   const vaultPath = process.env["VAULT_PATH"] ?? "./labwiki/vault"
   const resolved = resolve(vaultPath)
   const gitDir = join(resolved, ".git")

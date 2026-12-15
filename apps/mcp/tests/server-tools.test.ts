@@ -38,8 +38,6 @@ describe("MCP server tool contract", () => {
   })
 
   it("expected tool set matches known tool names", () => {
-    // Authoritative list of tools registered in apps/mcp/src/server.ts.
-    // Update both lists when adding/removing MCP tools.
     expect(EXPECTED_TOOLS).toEqual([
       "ingest_url",
       "ingest_youtube",

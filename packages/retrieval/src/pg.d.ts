@@ -1,4 +1,4 @@
-/** Minimal type shim for optional `pg` dependency (Phase D1). */
+/** Minimal type shim for optional `pg` dependency. */
 declare module "pg" {
   export class Pool {
     constructor(opts: { connectionString: string })

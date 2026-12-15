@@ -9,11 +9,11 @@ interface WindowEntry {
 
 const store = new Map<string, WindowEntry>()
 
-const DEFAULT_WINDOW_MS = 60_000 // 1 minute
-const DEFAULT_MAX_REQUESTS = 60 // 60 per minute per IP
+const DEFAULT_WINDOW_MS = 60_000
+const DEFAULT_MAX_REQUESTS = 60
 
 let lastCleanup = Date.now()
-const CLEANUP_INTERVAL_MS = 5 * 60_000 // every 5 min
+const CLEANUP_INTERVAL_MS = 5 * 60_000
 
 function cleanup(windowMs: number) {
   const now = Date.now()

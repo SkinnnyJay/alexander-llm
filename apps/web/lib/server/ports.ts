@@ -52,7 +52,3 @@ export async function getPorts(): Promise<Ports> {
   }
   return portsPromise
 }
-
-export function resetPortsCache(): void {
-  portsPromise = null
-}

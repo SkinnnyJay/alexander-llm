@@ -1,5 +1,5 @@
 /**
- * Postgres FTS retrieval adapter — Phase D1.
+ * Postgres FTS retrieval adapter.
  *
  * Only active when DATABASE_URL is set and COMP_FTS_ENABLED=1.
  * Implements the same search/readSnippets shape as RetrievalPort so it can

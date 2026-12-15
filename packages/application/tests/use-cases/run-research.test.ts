@@ -217,7 +217,6 @@ describe("runResearch", () => {
     if (result.ok) {
       expect(result.data.judgeDecision).toBe("keep")
     }
-    // Runner called twice: once for runCommand, once for patchCommand
     expect(runner.exec).toHaveBeenCalledTimes(2)
     const patchCall = (runner.exec as ReturnType<typeof vi.fn>).mock.calls[1]!
     expect(patchCall[0]).toContain("apply-patch.js")
@@ -243,7 +242,6 @@ describe("runResearch", () => {
     if (result.ok) {
       expect(result.data.judgeDecision).toBe("discard")
     }
-    // Runner called once: runCommand only (no patch)
     expect(runner.exec).toHaveBeenCalledTimes(1)
   })
 

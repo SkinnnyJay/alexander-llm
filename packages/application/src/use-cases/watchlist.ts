@@ -8,10 +8,6 @@ import type { VaultPort, RetrievalPort } from "../ports"
 
 const WATCHLISTS_PATH = "system/watchlists.json"
 
-// ---------------------------------------------------------------------------
-// listWatchlists
-// ---------------------------------------------------------------------------
-
 export const ListWatchlistsInputSchema = ServiceInputSchema(z.object({}))
 export const ListWatchlistsOutputSchema = ServiceOutputSchema(
   z.object({ watchlists: z.array(WatchlistSchema) }),
@@ -51,10 +47,6 @@ export async function listWatchlists(
     durationMs: Date.now() - start,
   }
 }
-
-// ---------------------------------------------------------------------------
-// upsertWatchlist
-// ---------------------------------------------------------------------------
 
 const UpsertPayloadSchema = z.object({
   name: z.string().min(1),
@@ -127,10 +119,6 @@ export async function upsertWatchlist(
     durationMs: Date.now() - start,
   }
 }
-
-// ---------------------------------------------------------------------------
-// runWatchlist
-// ---------------------------------------------------------------------------
 
 const RunWatchlistPayloadSchema = z.object({
   id: z.string().min(1),

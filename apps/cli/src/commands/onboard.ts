@@ -1,18 +1,7 @@
-/**
- * `compendium onboard` — interactive first-run setup wizard.
- *
- * Uses @inquirer/prompts for interactive mode; --defaults skips prompts.
- * Writes user choices to .env.local (never committed).
- * Finishes with a doctor check pass.
- */
 import { existsSync, appendFileSync, readFileSync, writeFileSync } from "fs"
 import { join, resolve } from "path"
 import chalk from "chalk"
 import { runDoctorChecks, runDoctorFix, printDoctorReport } from "./doctor.js"
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
 
 export interface OnboardOptions {
   defaults: boolean
@@ -24,10 +13,6 @@ interface OnboardAnswers {
   provider: "openai" | "anthropic" | "none"
   apiKey: string
 }
-
-// ---------------------------------------------------------------------------
-// .env.local helpers
-// ---------------------------------------------------------------------------
 
 function readEnvLocal(root: string): Record<string, string> {
   const p = join(root, ".env.local")
@@ -53,22 +38,13 @@ function writeEnvLocalKey(root: string, key: string, value: string): void {
   appendFileSync(p, `${key}=${value}\n`)
 }
 
-// ---------------------------------------------------------------------------
-// Default values
-// ---------------------------------------------------------------------------
-
 const DEFAULTS: OnboardAnswers = {
   vaultPath: "./labwiki/vault",
   provider: "none",
   apiKey: "",
 }
 
-// ---------------------------------------------------------------------------
-// Interactive prompts
-// ---------------------------------------------------------------------------
-
 async function promptAnswers(existing: Record<string, string>): Promise<OnboardAnswers> {
-  // Dynamic import so the module only loads when needed
   const { input, select, password, confirm } = await import("@inquirer/prompts")
 
   console.log(chalk.bold("\nWelcome to Compendium onboard wizard!\n"))
@@ -112,16 +88,11 @@ async function promptAnswers(existing: Record<string, string>): Promise<OnboardA
   return { vaultPath, provider, apiKey }
 }
 
-// ---------------------------------------------------------------------------
-// Apply answers
-// ---------------------------------------------------------------------------
-
 async function applyAnswers(root: string, answers: OnboardAnswers): Promise<void> {
   const { vaultPath, provider, apiKey } = answers
 
   const resolvedVault = resolve(root, vaultPath)
 
-  // Write .env.local entries
   writeEnvLocalKey(root, "VAULT_PATH", vaultPath)
   if (provider !== "none") {
     writeEnvLocalKey(root, "COMP_LLM_PROVIDER", provider)
@@ -141,7 +112,6 @@ async function applyAnswers(root: string, answers: OnboardAnswers): Promise<void
     process.env[envKey] = apiKey
   }
 
-  // Initialize vault if needed
   const { existsSync: fsExistsSync } = await import("fs")
   const { join: pathJoin } = await import("path")
   if (!fsExistsSync(pathJoin(resolvedVault, ".git"))) {
@@ -151,10 +121,6 @@ async function applyAnswers(root: string, answers: OnboardAnswers): Promise<void
     console.log(chalk.green(`  ✓ Vault initialized`))
   }
 }
-
-// ---------------------------------------------------------------------------
-// Main entry
-// ---------------------------------------------------------------------------
 
 export async function runOnboard(opts: OnboardOptions): Promise<void> {
   const { root, defaults } = opts

@@ -31,7 +31,6 @@ import { runOnboard } from "./commands/onboard.js"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
-// Repo root: apps/cli/src → ../../.. from here
 const REPO_ROOT = resolve(__dirname, "../../..")
 
 const SHELL_ENV_KEYS = ["VAULT_PATH", "COMP_LLM_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"] as const

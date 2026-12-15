@@ -1,4 +1,4 @@
--- Phase D1: Postgres FTS pages table.
+-- Postgres FTS pages table.
 -- Run once against a fresh database. Idempotent (IF NOT EXISTS).
 
 CREATE TABLE IF NOT EXISTS pages (

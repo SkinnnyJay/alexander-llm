@@ -91,7 +91,7 @@ describe("auth", () => {
       vi.useFakeTimers()
       const setCookie = createSessionCookie()
       const value = setCookie.split(";")[0]!
-      vi.advanceTimersByTime(8 * 24 * 60 * 60 * 1000) // 8 days
+      vi.advanceTimersByTime(8 * 24 * 60 * 60 * 1000)
       expect(verifySessionCookie(value)).toBe(false)
       vi.useRealTimers()
     })

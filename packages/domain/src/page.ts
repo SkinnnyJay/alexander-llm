@@ -11,7 +11,7 @@ export const PageSchema = EntityMetaSchema.extend({
   /** Always [] until claim extraction ships — intentional placeholder */
   claimIds: z.array(z.string()),
   backlinks: z.array(z.string()),
-  /** Present on compiles after product-10; absent on older vault pages */
+  /** Absent on pages compiled by older versions */
   compileMode: z.enum(["llm", "passthrough"]).optional(),
 })
 

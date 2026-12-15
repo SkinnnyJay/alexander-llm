@@ -43,7 +43,7 @@ export default function ResearchPage() {
         </section>
 
         <section className="text-sm text-zinc-500">
-          Agent recipes: <code className="text-zinc-400">agents/recipes.md</code> · product story: repo README LabWiki
+          Agent recipes: <code className="text-zinc-400">agents/recipes.md</code> · LabWiki guide: docs/labwiki.md
           section.
         </section>
       </main>

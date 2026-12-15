@@ -43,7 +43,7 @@ export function extractTerms(text: string): Set<string> {
 }
 
 /**
- * Compute Jaccard-like overlap: |intersection| / |answer terms|.
+ * Compute term overlap: |intersection| / |answer terms|.
  * Returns 0–1 where 1 means all answer terms appear in context.
  */
 export function computeOverlap(answerTerms: Set<string>, contextTerms: Set<string>): number {
