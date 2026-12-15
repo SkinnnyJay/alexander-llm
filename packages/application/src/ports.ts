@@ -86,7 +86,7 @@ export interface ProcessingPort {
     requestId: string
     requestedAt: string
     actor: string
-    payload: { sourceId: string; pageKind: string; branch: string; force: boolean }
+    payload: { sourceId: string; pageKind: string; branch: string }
   }): Promise<
     ServiceOutput<{
       pageId: string

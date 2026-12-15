@@ -336,7 +336,6 @@ async function main() {
             sourceId: parsed.data.sourceId,
             pageKind,
             branch: "main",
-            force: false,
           },
         },
         { vault: p.vault, processing: p.processing },
@@ -362,7 +361,7 @@ async function main() {
           actor: "mcp",
           payload: parsed.data,
         },
-        { vaultPath: p.vaultPath },
+        { vaultPath: p.vaultPath, retrieval: p.retrieval },
       )
       if (!r.ok) return errResult(r.error.message)
       return textResult(r.data)
@@ -396,7 +395,7 @@ async function main() {
             writeSynthesis: parsed.data.writeSynthesis ?? false,
           },
         },
-        { vaultPath: p.vaultPath, vault: p.vault, config: p.config, repoRoot: p.repoRoot },
+        { vaultPath: p.vaultPath, vault: p.vault, retrieval: p.retrieval, llm: p.llm },
       )
       if (!r.ok) return errResult(r.error.message)
       return textResult(r.data)
@@ -424,7 +423,7 @@ async function main() {
           actor: "mcp",
           payload: parsed.data,
         },
-        { vaultPath: p.vaultPath, config: p.config, repoRoot: p.repoRoot, retrieval: p.retrieval },
+        { vaultPath: p.vaultPath, retrieval: p.retrieval, llm: p.llm },
       )
       if (!r.ok) return errResult(r.error.message)
       return textResult(r.data)
@@ -467,7 +466,7 @@ async function main() {
             dockerImage: parsed.data.dockerImage ?? "node:24-bookworm",
           },
         },
-        { vault: p.vault, config: p.config, repoRoot: p.repoRoot },
+        { vault: p.vault, llm: p.llm },
       )
       if (!r.ok) return errResult(r.error.message)
       return textResult(r.data)

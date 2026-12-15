@@ -51,7 +51,7 @@ describe("upsertWatchlist", () => {
       readPage: vi.fn().mockResolvedValue(
         makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
       ),
-      writeRaw: vi.fn().mockResolvedValue(
+      writePage: vi.fn().mockResolvedValue(
         makeOkEnvelope({ commitHash: "abc123", vaultPath: "system/watchlists.json" }),
       ),
     })
@@ -67,7 +67,12 @@ describe("upsertWatchlist", () => {
       expect(r.data.watchlist.queries).toEqual(["GPT", "Claude"])
       expect(r.data.commitHash).toBe("abc123")
     }
-    expect(vault.writeRaw).toHaveBeenCalledOnce()
+    expect(vault.writePage).toHaveBeenCalledOnce()
+    const write = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    expect(write.payload.vaultPath).toBe("system/watchlists.json")
+    expect(JSON.parse(write.payload.content)).toEqual([
+      expect.objectContaining({ name: "AI News", queries: ["GPT", "Claude"] }),
+    ])
   })
 
   it("updates existing watchlist by id", async () => {
@@ -75,7 +80,7 @@ describe("upsertWatchlist", () => {
       readPage: vi.fn().mockResolvedValue(
         makeOkEnvelope({ content: JSON.stringify(SAMPLE_WATCHLISTS), vaultPath: "system/watchlists.json" }),
       ),
-      writeRaw: vi.fn().mockResolvedValue(
+      writePage: vi.fn().mockResolvedValue(
         makeOkEnvelope({ commitHash: "def456", vaultPath: "system/watchlists.json" }),
       ),
     })
@@ -100,10 +105,14 @@ describe("runWatchlist", () => {
         makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
       ),
     })
+    const retrieval: RetrievalPort = {
+      search: vi.fn(),
+      readSnippets: vi.fn(),
+    }
 
     const r = await runWatchlist(
       { requestId: REQ_ID, requestedAt: NOW, actor: "cli" as const, payload: { id: "wl_nonexistent" } },
-      { vault, vaultPath: "/tmp/vault" },
+      { vault, vaultPath: "/tmp/vault", retrieval },
     )
 
     expect(r.ok).toBe(false)

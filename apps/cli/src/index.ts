@@ -397,7 +397,7 @@ program
           requestId: randomUUID(),
           requestedAt: new Date().toISOString(),
           actor: "cli",
-          payload: { sourceId, pageKind, branch: "main", force: false },
+          payload: { sourceId, pageKind, branch: "main" },
         },
         { vault: p.vault, processing: p.processing },
       ),
@@ -482,7 +482,7 @@ program
           actor: "cli",
           payload: parsed.data,
         },
-        { vaultPath: p.vaultPath },
+        { vaultPath: p.vaultPath, retrieval: p.retrieval },
       ),
     )
     if (!r.ok) {
@@ -510,7 +510,7 @@ program
           actor: "cli",
           payload: { question: opts.question, writeSynthesis: Boolean(opts.synthesis) },
         },
-        { vaultPath: p.vaultPath, vault: p.vault, config: p.config, repoRoot: p.repoRoot },
+        { vaultPath: p.vaultPath, vault: p.vault, retrieval: p.retrieval, llm: p.llm },
       ),
     )
     if (!r.ok) {
@@ -535,7 +535,7 @@ program
           actor: "cli",
           payload: { question: opts.question, answer: opts.answer },
         },
-        { vaultPath: p.vaultPath, config: p.config, repoRoot: p.repoRoot, retrieval: p.retrieval },
+        { vaultPath: p.vaultPath, retrieval: p.retrieval, llm: p.llm },
       ),
     )
     if (!r.ok) {
@@ -567,7 +567,7 @@ program
             dockerImage: opts.image ?? "node:24-bookworm",
           },
         },
-        { vault: p.vault, config: p.config, repoRoot: p.repoRoot },
+        { vault: p.vault, llm: p.llm },
       ),
     )
     if (!r.ok) {
@@ -591,7 +591,7 @@ program
     const pageKind = pk.success ? pk.data : ("concept" as const)
     const { createCompileQueue, buildCompileJobData } = await import("@alexander-llm/workers")
     const queue = createCompileQueue(redisUrl)
-    const jobData = buildCompileJobData({ sourceId, pageKind, branch: "main", force: false }, "cli")
+    const jobData = buildCompileJobData({ sourceId, pageKind, branch: "main" }, "cli")
     await queue.add(jobData.jobId, jobData)
     await queue.close()
     console.log(chalk.green(`✓ Enqueued compile job ${jobData.jobId}`))

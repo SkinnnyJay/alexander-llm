@@ -34,7 +34,7 @@ describe("compilePage", () => {
         requestId: "00000000-0000-0000-0000-000000000000",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { sourceId: "src_a1b2c3d4e5f6", pageKind: "concept", branch: "main", force: false },
+        payload: { sourceId: "src_a1b2c3d4e5f6", pageKind: "concept", branch: "main" },
       },
       { vault, processing },
     )
@@ -64,7 +64,7 @@ describe("compilePage", () => {
         requestId: "00000000-0000-0000-0000-000000000000",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { sourceId: "src_a1b2c3d4e5f6", pageKind: "concept", branch: "main", force: false },
+        payload: { sourceId: "src_a1b2c3d4e5f6", pageKind: "concept", branch: "main" },
       },
       { vault, processing },
     )

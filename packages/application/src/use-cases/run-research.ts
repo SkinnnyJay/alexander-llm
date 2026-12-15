@@ -9,13 +9,6 @@ import { ServiceInputSchema, ServiceOutputSchema, ResearchConfigSchema } from "@
 import type { VaultPort, RunnerPort, LlmPort } from "../ports"
 import { assertActor } from "../policy"
 import { createError } from "@alexander-llm/errors"
-import type { CompendiumConfig } from "@alexander-llm/config"
-import {
-  getPromptPath,
-  loadPromptFile,
-  parseEnv,
-  resolveLlmProvider,
-} from "@alexander-llm/config"
 import { generatePageId, buildPageVaultPath, buildFrontmatter } from "@alexander-llm/domain"
 import { RUNNER_DEFAULT_TIMEOUT_MS } from "../constants"
 
@@ -59,8 +52,8 @@ export async function runResearch(
   input: RunResearchInput,
   ports: {
     vault: VaultPort
-    config: CompendiumConfig
-    repoRoot: string
+    config?: unknown
+    repoRoot?: string
     runner?: RunnerPort
     llm?: LlmPort
   },
@@ -168,7 +161,6 @@ export async function runResearch(
       : `Deterministic: metric ${metric} vs baseline ${baseline ?? "n/a"} (${cfg.better} is better) → ${judgeDecision}`
 
   try {
-    const env = parseEnv()
     const userContent = `<run-output>\n${JSON.stringify({
       metric,
       baseline: baseline ?? null,
@@ -177,27 +169,7 @@ export async function runResearch(
     })}\n</run-output>`
 
     if (metric !== null && ports.llm) {
-      const path = getPromptPath("judge", ports.config, ports.repoRoot)
-      const system = loadPromptFile(path, DEFAULT_JUDGE)
-      const raw = await ports.llm.completeText({ role: "judge", system, user: userContent })
-      const jsonMatch = raw.match(/\{[\s\S]*\}/)
-      if (jsonMatch) {
-        const j = JSON.parse(jsonMatch[0]!) as { decision?: string; rationale?: string }
-        if (j.decision === "keep" || j.decision === "discard") {
-          judgeDecision = j.decision
-          judgeRationale = j.rationale ?? judgeRationale
-        }
-      }
-    } else if (metric !== null && resolveLlmProvider(env)) {
-      const { completeText } = await import("@alexander-llm/providers")
-      const path = getPromptPath("judge", ports.config, ports.repoRoot)
-      const system = loadPromptFile(path, DEFAULT_JUDGE)
-      const raw = await completeText({
-        role: "judge",
-        system,
-        user: userContent,
-        config: ports.config,
-      })
+      const raw = await ports.llm.completeText({ role: "judge", system: DEFAULT_JUDGE, user: userContent })
       const jsonMatch = raw.match(/\{[\s\S]*\}/)
       if (jsonMatch) {
         const j = JSON.parse(jsonMatch[0]!) as { decision?: string; rationale?: string }
@@ -238,7 +210,8 @@ export async function runResearch(
     id: pageId,
     kind: "run",
     title,
-    status: judgeDecision,
+    vaultPath,
+    status: judgeDecision === "keep" ? "verified" : "stale",
     sourceIds: [],
     claimIds: [],
     backlinks: cfg.targetFiles,
@@ -327,6 +300,28 @@ ${combined.slice(-8000)}
     actor: input.actor,
     payload: { entries: journalEntries },
   })
+
+  if (judgeDecision === "keep") {
+    const mergeResult = await ports.vault.merge({
+      requestId: randomUUID(),
+      requestedAt: new Date().toISOString(),
+      actor: input.actor,
+      payload: {
+        from: branch,
+        into: "main",
+        message: `labwiki.run(${runId}): accept`,
+      },
+    })
+    if (!mergeResult.ok) {
+      return {
+        ok: false,
+        error: mergeResult.error,
+        requestId: input.requestId,
+        respondedAt: new Date().toISOString(),
+        durationMs: Date.now() - start,
+      }
+    }
+  }
 
   return {
     ok: true,

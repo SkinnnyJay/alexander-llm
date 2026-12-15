@@ -7,7 +7,6 @@ const CompilePagePayloadSchema = z.object({
   sourceId: z.string(),
   pageKind: z.enum(["entity", "concept", "synthesis", "notebook", "run"]),
   branch: z.string().default("main"),
-  force: z.boolean().default(false),
 })
 
 export const CompilePageInputSchema = ServiceInputSchema(CompilePagePayloadSchema)

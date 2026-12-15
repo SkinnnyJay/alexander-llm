@@ -15,6 +15,7 @@ const REPO_ROOT = "/tmp/fake-repo"
 const BRANCH_OK = makeOkEnvelope({ ref: "research/run-test" })
 const WRITE_OK = makeOkEnvelope({ commitHash: "abc123", vaultPath: "wiki/runs/run_test.md" })
 const JOURNAL_OK = makeOkEnvelope({ commitHash: "abc123", entriesWritten: 1 })
+const MERGE_OK = makeOkEnvelope({ commitHash: "merged123" })
 
 function makeRunnerMock(stdout = ""): RunnerPort {
   return { exec: vi.fn().mockResolvedValue({ stdout, stderr: "" }) }
@@ -25,6 +26,7 @@ function makeVaultForRun() {
     branch: vi.fn().mockResolvedValue(BRANCH_OK),
     writePage: vi.fn().mockResolvedValue(WRITE_OK),
     appendJournal: vi.fn().mockResolvedValue(JOURNAL_OK),
+    merge: vi.fn().mockResolvedValue(MERGE_OK),
   })
 }
 
@@ -81,6 +83,15 @@ describe("runResearch", () => {
     }
     expect(vault.branch).toHaveBeenCalledOnce()
     expect(vault.writePage).toHaveBeenCalledOnce()
+    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    expect(writtenPage.payload.content).toContain('status: "verified"')
+    expect(writtenPage.payload.content).toContain(`vaultPath: "${writtenPage.payload.vaultPath}"`)
+    expect(vault.merge).toHaveBeenCalledWith(expect.objectContaining({
+      payload: expect.objectContaining({
+        from: expect.stringMatching(/^research\/run-/),
+        into: "main",
+      }),
+    }))
   })
 
   it("deterministic discard: metric exceeds baseline (lower is better)", async () => {
@@ -103,6 +114,9 @@ describe("runResearch", () => {
       expect(result.data.metric).toBe(7.5)
       expect(result.data.judgeDecision).toBe("discard")
     }
+    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    expect(writtenPage.payload.content).toContain('status: "stale"')
+    expect(writtenPage.payload.content).toContain(`vaultPath: "${writtenPage.payload.vaultPath}"`)
   })
 
   it("deterministic keep: metric meets baseline (higher is better)", async () => {

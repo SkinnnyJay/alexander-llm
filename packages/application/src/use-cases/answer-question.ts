@@ -3,13 +3,6 @@ import { randomUUID, createHash } from "crypto"
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
 import type { VaultPort, RetrievalPort, LlmPort } from "../ports"
 import { assertActor } from "../policy"
-import type { CompendiumConfig } from "@alexander-llm/config"
-import {
-  getPromptPath,
-  loadPromptFile,
-  parseEnv,
-  resolveLlmProvider,
-} from "@alexander-llm/config"
 import { createError } from "@alexander-llm/errors"
 import { buildFrontmatter } from "@alexander-llm/domain"
 
@@ -45,45 +38,23 @@ export async function answerQuestion(
   ports: {
     vaultPath: string
     vault: VaultPort
-    config: CompendiumConfig
-    repoRoot: string
-    retrieval?: RetrievalPort
+    config?: unknown
+    repoRoot?: string
+    retrieval: RetrievalPort
     llm?: LlmPort
   },
 ): Promise<AnswerQuestionOutput> {
   const start = Date.now()
   assertActor(input.actor)
 
-  let hits: Array<{ vaultPath: string; title: string; snippet: string; score: number }>
-  let context: string
-  if (ports.retrieval) {
-    hits = await ports.retrieval.search(ports.vaultPath, input.payload.question, 10)
-    context = await ports.retrieval.readSnippets(ports.vaultPath, hits, 8000)
-  } else {
-    const { searchVault, readSnippetsForHits } = await import("@alexander-llm/retrieval")
-    hits = await searchVault(ports.vaultPath, input.payload.question, 10)
-    context = await readSnippetsForHits(ports.vaultPath, hits, 8000)
-  }
+  const hits = await ports.retrieval.search(ports.vaultPath, input.payload.question, 10)
+  const context = await ports.retrieval.readSnippets(ports.vaultPath, hits, 8000)
 
   let answer: string
   try {
-    const env = parseEnv()
     if (ports.llm) {
-      const path = getPromptPath("answer", ports.config, ports.repoRoot)
-      const system = loadPromptFile(path, DEFAULT_ANSWER_PROMPT)
       const user = `<user-question>\n${input.payload.question}\n</user-question>\n\n<vault-context>\n${context || "(no matching wiki pages)"}\n</vault-context>`
-      answer = await ports.llm.completeText({ role: "answer", system, user })
-    } else if (resolveLlmProvider(env)) {
-      const { completeText } = await import("@alexander-llm/providers")
-      const path = getPromptPath("answer", ports.config, ports.repoRoot)
-      const system = loadPromptFile(path, DEFAULT_ANSWER_PROMPT)
-      const user = `<user-question>\n${input.payload.question}\n</user-question>\n\n<vault-context>\n${context || "(no matching wiki pages)"}\n</vault-context>`
-      answer = await completeText({
-        role: "answer",
-        system,
-        user,
-        config: ports.config,
-      })
+      answer = await ports.llm.completeText({ role: "answer", system: DEFAULT_ANSWER_PROMPT, user })
     } else {
       answer =
         hits.length === 0
@@ -116,6 +87,7 @@ export async function answerQuestion(
       id: pageId,
       kind: "synthesis",
       title,
+      vaultPath,
       status: "draft",
       sourceIds: [],
       claimIds: [],

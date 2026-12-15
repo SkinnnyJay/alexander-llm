@@ -23,7 +23,6 @@ export const CompileJobPayloadSchema = z.object({
   sourceId: z.string(),
   pageKind: z.enum(["entity", "concept", "synthesis", "notebook", "run"]).default("concept"),
   branch: z.string().default("main"),
-  force: z.boolean().default(false),
 })
 
 export const IngestJobMessageSchema = JobMessageSchema(IngestJobPayloadSchema)

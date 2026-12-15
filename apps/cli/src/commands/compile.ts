@@ -11,7 +11,7 @@ export async function runCompile(sourceId: string, pageKind: PageKind = "concept
       requestId: randomUUID(),
       requestedAt: new Date().toISOString(),
       actor: "cli",
-      payload: { sourceId, pageKind, branch: "main", force: false },
+      payload: { sourceId, pageKind, branch: "main" },
     },
     { vault, processing },
   )

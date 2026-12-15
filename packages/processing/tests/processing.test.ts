@@ -64,7 +64,6 @@ describe("Processing.compilePage", () => {
         sourceId: "src_test000000",
         pageKind: "concept",
         branch: "main",
-        force: false,
       },
     })
 
@@ -83,6 +82,7 @@ describe("Processing.compilePage", () => {
 
     const pageWrite = vi.mocked(vault.writePage).mock.calls[0]![0]
     expect(pageWrite.payload.content).toContain('compileMode: "passthrough"')
+    expect(pageWrite.payload.content).toContain(`vaultPath: "${pageWrite.payload.vaultPath}"`)
 
     const journal = vi.mocked(vault.appendJournal).mock.calls[0]![0]
     expect(journal.payload.entries[0]!.meta).toMatchObject({ compileMode: "passthrough" })

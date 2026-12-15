@@ -35,23 +35,15 @@ export async function debateQuestion(
   input: DebateQuestionInput,
   ports: {
     vaultPath: string
-    retrieval?: RetrievalPort
+    retrieval: RetrievalPort
     llm?: LlmPort
   },
 ): Promise<DebateQuestionOutput> {
   const start = Date.now()
   assertActor(input.actor)
 
-  let hits: Array<{ vaultPath: string; title: string; snippet: string; score: number }>
-  let context: string
-  if (ports.retrieval) {
-    hits = await ports.retrieval.search(ports.vaultPath, input.payload.question, 10)
-    context = await ports.retrieval.readSnippets(ports.vaultPath, hits, 8000)
-  } else {
-    const { searchVault, readSnippetsForHits } = await import("@alexander-llm/retrieval")
-    hits = await searchVault(ports.vaultPath, input.payload.question, 10)
-    context = await readSnippetsForHits(ports.vaultPath, hits, 8000)
-  }
+  const hits = await ports.retrieval.search(ports.vaultPath, input.payload.question, 10)
+  const context = await ports.retrieval.readSnippets(ports.vaultPath, hits, 8000)
 
   const hitsMapped = hits.map((h) => ({ vaultPath: h.vaultPath, title: h.title, snippet: h.snippet }))
 

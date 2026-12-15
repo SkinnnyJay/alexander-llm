@@ -75,6 +75,20 @@ describe("runDoctorChecks", () => {
     expect(report.critical).toBe(true)
   })
 
+  it("skips the remote check silently when VAULT_PATH is not a git repository", async () => {
+    tmpRoot = mkdtempSync(join(tmpdir(), "doctor-test-"))
+    const fakeVault = join(tmpRoot, "vault")
+    mkdirSync(fakeVault, { recursive: true })
+    process.env["VAULT_PATH"] = fakeVault
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true)
+
+    const { runDoctorChecks } = await import("../../src/commands/doctor.js")
+    await runDoctorChecks(tmpRoot)
+
+    expect(stderr).not.toHaveBeenCalled()
+    stderr.mockRestore()
+  })
+
   it("llm check warns when both keys set but no provider", async () => {
     tmpRoot = mkdtempSync(join(tmpdir(), "doctor-test-"))
     process.env["OPENAI_API_KEY"] = "sk-test-openai"

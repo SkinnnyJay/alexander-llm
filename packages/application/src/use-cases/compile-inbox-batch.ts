@@ -111,7 +111,6 @@ export async function compileInboxBatch(
           sourceId,
           pageKind: input.payload.pageKind,
           branch: input.payload.branch,
-          force: false,
         },
       },
       ports,

@@ -49,7 +49,6 @@ async function main() {
             sourceId: msg.payload.sourceId,
             pageKind: msg.payload.pageKind,
             branch: msg.payload.branch,
-            force: msg.payload.force,
           },
         },
         { vault: ports.vault, processing: ports.processing },

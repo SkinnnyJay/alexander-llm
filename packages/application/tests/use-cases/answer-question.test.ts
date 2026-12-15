@@ -115,5 +115,7 @@ describe("answerQuestion", () => {
       expect(result.data.synthesisCommitHash).toBe("abc123")
     }
     expect(vault.writePage).toHaveBeenCalledOnce()
+    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    expect(writtenPage.payload.content).toContain(`vaultPath: "${writtenPage.payload.vaultPath}"`)
   })
 })

@@ -270,7 +270,10 @@ function checkVaultRemote(): Check {
   const vaultPath = process.env["VAULT_PATH"] ?? "./labwiki/vault"
   const resolved = resolve(vaultPath)
   try {
-    const result = execFileSync("git", ["-C", resolved, "remote"], { encoding: "utf-8" }).trim()
+    const result = execFileSync("git", ["-C", resolved, "remote"], {
+      encoding: "utf-8",
+      stdio: ["pipe", "pipe", "pipe"],
+    }).trim()
     if (!result) {
       return {
         name: "vault-remote",

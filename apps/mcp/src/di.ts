@@ -6,7 +6,7 @@ import { Intake } from "@alexander-llm/intake"
 import { Processing, type CompileContext } from "@alexander-llm/processing"
 import { searchVault, readSnippetsForHits } from "@alexander-llm/retrieval"
 import { completeText } from "@alexander-llm/providers"
-import { loadCompendiumConfig, findConfigPath, resolveVaultPath } from "@alexander-llm/config"
+import { loadCompendiumConfig, findConfigPath, getPromptPath, loadPromptFile, resolveVaultPath } from "@alexander-llm/config"
 import type { CompendiumConfig } from "@alexander-llm/config"
 import type { RetrievalPort, LlmPort, RunnerPort } from "@alexander-llm/application"
 import { RUNNER_DEFAULT_TIMEOUT_MS } from "@alexander-llm/application"
@@ -42,7 +42,7 @@ export async function buildPorts(): Promise<Ports> {
 
   const llm: LlmPort = {
     completeText: (params) =>
-      completeText({ role: params.role as never, system: params.system, user: params.user, config }),
+      completeText({ role: params.role as never, system: loadPromptFile(getPromptPath(params.role as never, config, repoRoot), params.system), user: params.user, config }),
   }
 
   const runner: RunnerPort = {

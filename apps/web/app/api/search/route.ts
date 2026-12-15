@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
         actor: "web",
         payload: { query: parsed.data.q },
       },
-      { vaultPath: p.vaultPath },
+      { vaultPath: p.vaultPath, retrieval: p.retrieval },
     )
     if (!r.ok) {
       return apiServerError(r.error, { requestId })

@@ -11,13 +11,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@alexander-llm/config": "workspace:*",
     "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/domain": "workspace:*",
     "@alexander-llm/errors": "workspace:*",
-    "@alexander-llm/logging": "workspace:*",
-    "@alexander-llm/providers": "workspace:*",
-    "@alexander-llm/retrieval": "workspace:*",
     "yaml": "^2.8.3",
     "zod": "^4.4.3"
   },

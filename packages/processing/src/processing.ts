@@ -13,7 +13,6 @@ export interface CompileInput {
     sourceId: string
     pageKind: "entity" | "concept" | "synthesis" | "notebook" | "run"
     branch: string
-    force: boolean
   }
 }
 
@@ -84,6 +83,7 @@ export class Processing {
       id: pageId,
       kind: input.payload.pageKind,
       title: compiled.title,
+      vaultPath,
       status: "compiled",
       compileMode: compiled.mode,
       sourceIds: [input.payload.sourceId],

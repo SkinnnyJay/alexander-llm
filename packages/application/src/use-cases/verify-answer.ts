@@ -2,13 +2,6 @@ import { z } from "zod"
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
 import type { RetrievalPort, LlmPort } from "../ports"
 import { assertActor } from "../policy"
-import type { CompendiumConfig } from "@alexander-llm/config"
-import {
-  getPromptPath,
-  loadPromptFile,
-  parseEnv,
-  resolveLlmProvider,
-} from "@alexander-llm/config"
 
 export const VerifyVerdictSchema = z.enum(["keep", "revise", "reject"])
 export type VerifyVerdict = z.infer<typeof VerifyVerdictSchema>
@@ -86,25 +79,17 @@ export async function verifyAnswer(
   input: VerifyAnswerInput,
   ports: {
     vaultPath: string
-    config: CompendiumConfig
-    repoRoot: string
-    retrieval?: RetrievalPort
+    config?: unknown
+    repoRoot?: string
+    retrieval: RetrievalPort
     llm?: LlmPort
   },
 ): Promise<VerifyAnswerOutput> {
   const start = Date.now()
   assertActor(input.actor)
 
-  let hits: Array<{ vaultPath: string; title: string; snippet: string; score: number }>
-  let context: string
-  if (ports.retrieval) {
-    hits = await ports.retrieval.search(ports.vaultPath, input.payload.question, 10)
-    context = await ports.retrieval.readSnippets(ports.vaultPath, hits, 8000)
-  } else {
-    const { searchVault, readSnippetsForHits } = await import("@alexander-llm/retrieval")
-    hits = await searchVault(ports.vaultPath, input.payload.question, 10)
-    context = await readSnippetsForHits(ports.vaultPath, hits, 8000)
-  }
+  const hits = await ports.retrieval.search(ports.vaultPath, input.payload.question, 10)
+  const context = await ports.retrieval.readSnippets(ports.vaultPath, hits, 8000)
 
   const answerTerms = extractTerms(input.payload.answer)
   const contextTerms = extractTerms(context)
@@ -114,21 +99,9 @@ export async function verifyAnswer(
   let rationale: string
 
   try {
-    const env = parseEnv()
     if (ports.llm) {
-      const path = getPromptPath("verify", ports.config, ports.repoRoot)
-      const system = loadPromptFile(path, DEFAULT_VERIFY_PROMPT)
       const user = `<question>\n${input.payload.question}\n</question>\n\n<answer>\n${input.payload.answer}\n</answer>\n\n<vault-context>\n${context || "(no matching vault pages)"}\n</vault-context>`
-      const raw = await ports.llm.completeText({ role: "verify", system, user })
-      const parsed = parseJudgeResponse(raw)
-      verdict = parsed.verdict
-      rationale = parsed.rationale
-    } else if (resolveLlmProvider(env)) {
-      const { completeText } = await import("@alexander-llm/providers")
-      const path = getPromptPath("verify", ports.config, ports.repoRoot)
-      const system = loadPromptFile(path, DEFAULT_VERIFY_PROMPT)
-      const user = `<question>\n${input.payload.question}\n</question>\n\n<answer>\n${input.payload.answer}\n</answer>\n\n<vault-context>\n${context || "(no matching vault pages)"}\n</vault-context>`
-      const raw = await completeText({ role: "verify", system, user, config: ports.config })
+      const raw = await ports.llm.completeText({ role: "verify", system: DEFAULT_VERIFY_PROMPT, user })
       const parsed = parseJudgeResponse(raw)
       verdict = parsed.verdict
       rationale = parsed.rationale

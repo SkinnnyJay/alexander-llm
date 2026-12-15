@@ -75,9 +75,10 @@ describe("CompileJobMessageSchema", () => {
       schemaVersion: 1,
       enqueuedAt: "2026-07-28T00:00:00.000Z",
       actor: "cli",
-      payload: { sourceId: "src_abc123def456", pageKind: "concept", branch: "main", force: false },
+      payload: { sourceId: "src_abc123def456", pageKind: "concept", branch: "main" },
     })
     expect(result.success).toBe(true)
+    if (result.success) expect(result.data.payload).not.toHaveProperty("force")
   })
 
   it("rejects invalid pageKind", () => {
@@ -87,7 +88,7 @@ describe("CompileJobMessageSchema", () => {
       schemaVersion: 1,
       enqueuedAt: "2026-07-28T00:00:00.000Z",
       actor: "cli",
-      payload: { sourceId: "src_abc123", pageKind: "invalid", branch: "main", force: false },
+      payload: { sourceId: "src_abc123", pageKind: "invalid", branch: "main" },
     })
     expect(result.success).toBe(false)
   })
@@ -95,13 +96,14 @@ describe("CompileJobMessageSchema", () => {
 
 describe("buildCompileJobData", () => {
   it("produces a valid CompileJobMessage", () => {
-    const data = buildCompileJobData({ sourceId: "src_test123", pageKind: "concept", branch: "main", force: false })
+    const data = buildCompileJobData({ sourceId: "src_test123", pageKind: "concept", branch: "main" })
     const result = CompileJobMessageSchema.safeParse(data)
     expect(result.success).toBe(true)
     if (result.success) {
       expect(result.data.schemaVersion).toBe(1)
       expect(result.data.queue).toBe("compendium:compile")
       expect(result.data.actor).toBe("cli")
+      expect(result.data.payload).not.toHaveProperty("force")
     }
   })
 })

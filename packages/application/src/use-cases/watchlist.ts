@@ -95,15 +95,15 @@ export async function upsertWatchlist(
     existing.push(entry)
   }
 
-  const wr = await ports.vault.writeRaw({
+  const wr = await ports.vault.writePage({
     requestId: randomUUID(),
     requestedAt: now,
     actor: input.actor,
     payload: {
+      pageId: "watchlists",
+      pageKind: "notebook",
+      vaultPath: WATCHLISTS_PATH,
       content: JSON.stringify(existing, null, 2),
-      contentHash: id,
-      sourceId: "watchlists",
-      uri: "system://watchlists",
       message: `system.watchlist(${id}): upsert "${entry.name}"`,
       branch: "main",
     },
@@ -158,7 +158,7 @@ export type RunWatchlistOutput = z.infer<typeof RunWatchlistOutputSchema>
 
 export async function runWatchlist(
   input: RunWatchlistInput,
-  ports: { vault: VaultPort; vaultPath: string; retrieval?: RetrievalPort },
+  ports: { vault: VaultPort; vaultPath: string; retrieval: RetrievalPort },
 ): Promise<RunWatchlistOutput> {
   const start = Date.now()
   assertActor(input.actor)
@@ -175,13 +175,7 @@ export async function runWatchlist(
     }
   }
 
-  let searchFn: (q: string) => Promise<Array<{ vaultPath: string; title: string; snippet: string; score: number }>>
-  if (ports.retrieval) {
-    searchFn = (q) => ports.retrieval!.search(ports.vaultPath, q, 5)
-  } else {
-    const { searchVault } = await import("@alexander-llm/retrieval")
-    searchFn = (q) => searchVault(ports.vaultPath, q, 5)
-  }
+  const searchFn = (q: string) => ports.retrieval.search(ports.vaultPath, q, 5)
 
   const results: Array<{
     query: string
