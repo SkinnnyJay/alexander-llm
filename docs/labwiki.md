@@ -34,7 +34,7 @@ baselineMetric: 1.0
 | `runCommand` | yes | Command and arguments, run in `/work` |
 | `metricRegex` | yes | The first capture group is the metric; matched against stdout and stderr |
 | `better` | yes | `lower` or `higher` |
-| `baselineMetric` | no | Value to compare against. Without it, a run is kept |
+| `baselineMetric` | no | Value to compare against. Without it, the numeric comparison says keep; an LLM judge, if configured, can override that when a metric matched |
 | `targetFiles` | no | Paths recorded as backlinks on the run page |
 | `patchCommand` | no | Command run after a keep decision |
 

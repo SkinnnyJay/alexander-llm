@@ -38,4 +38,4 @@ LabWiki `research.yaml` files run commands in Docker with a host directory mount
 - Web page and PDF fetches have timeouts
 - Vault writes are limited to `raw/`, `wiki/` and `system/`, and are serialized within one process
 - LLM prompts wrap vault and user content in delimiters; this does not prevent prompt injection
-- Web API server errors return a generic message and a `requestId`; details stay in the logs
+- Web API server errors return a generic message and a `requestId`; details stay in the logs. `/api/health` is the exception: its 503 has no `requestId`
