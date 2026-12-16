@@ -3,6 +3,7 @@ import { resolve } from "node:path"
 import { resolveVaultPath } from "@alexander-llm/config"
 import { createLogger } from "@alexander-llm/logging"
 import { NextResponse } from "next/server"
+import { HttpStatus } from "@/lib/http"
 import { isPublicMode } from "@/lib/server/auth"
 
 export const runtime = "nodejs"
@@ -24,9 +25,12 @@ export async function GET() {
     if (!isPublicMode()) {
       data.vaultPath = vaultPath
     }
-    return NextResponse.json({ ok, data }, { status: ok ? 200 : 503 })
+    return NextResponse.json({ ok, data }, { status: ok ? HttpStatus.ok : HttpStatus.unavailable })
   } catch (e) {
     logger.error({ err: e }, "health check failed")
-    return NextResponse.json({ ok: false, error: "health check failed" }, { status: 503 })
+    return NextResponse.json(
+      { ok: false, error: "health check failed" },
+      { status: HttpStatus.unavailable },
+    )
   }
 }

@@ -107,6 +107,26 @@
           }
         }
       }
+    },
+    {
+      "includes": ["apps/web/components/markdown/image.tsx"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noImgElement": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/app/login/page.tsx"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noAutofocus": "off"
+          }
+        }
+      }
     }
   ]
 }

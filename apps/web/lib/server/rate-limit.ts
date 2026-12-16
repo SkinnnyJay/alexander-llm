@@ -9,11 +9,13 @@ interface WindowEntry {
 
 const store = new Map<string, WindowEntry>()
 
-const DEFAULT_WINDOW_MS = 60_000
+const MS_PER_MINUTE = 60_000
+const CLEANUP_INTERVAL_MINUTES = 5
+const DEFAULT_WINDOW_MS = MS_PER_MINUTE
 const DEFAULT_MAX_REQUESTS = 60
 
 let lastCleanup = Date.now()
-const CLEANUP_INTERVAL_MS = 5 * 60_000
+const CLEANUP_INTERVAL_MS = CLEANUP_INTERVAL_MINUTES * MS_PER_MINUTE
 
 function cleanup(windowMs: number) {
   const now = Date.now()
@@ -25,7 +27,7 @@ function cleanup(windowMs: number) {
     entry.timestamps = entry.timestamps.filter((t) => t > cutoff)
     if (entry.timestamps.length === 0) toDelete.push(key)
   })
-  toDelete.forEach((key) => store.delete(key))
+  for (const key of toDelete) store.delete(key)
 }
 
 export interface RateLimitResult {
@@ -55,7 +57,7 @@ export function checkRateLimit(
   const count = entry.timestamps.length
 
   if (count >= maxRequests) {
-    const oldest = entry.timestamps[0]!
+    const [oldest = now] = entry.timestamps
     return { allowed: false, remaining: 0, resetMs: oldest + windowMs - now }
   }
 

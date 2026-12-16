@@ -1,4 +1,5 @@
 import type * as React from "react"
+import { CAPTION_TEXT } from "@/lib/styles"
 import { cn } from "@/lib/utils"
 
 export function Card({ className, ...props }: React.ComponentProps<"div">) {
@@ -32,7 +33,7 @@ export function CardTitle({ className, ...props }: React.ComponentProps<"h3">) {
 }
 
 export function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
-  return <p className={cn("text-xs text-zinc-500", className)} {...props} />
+  return <p className={cn(CAPTION_TEXT, className)} {...props} />
 }
 
 export function CardContent({ className, ...props }: React.ComponentProps<"div">) {

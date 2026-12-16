@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { searchKnowledge } from "@alexander-llm/application"
 import { SearchHttpQuerySchema } from "@alexander-llm/contracts"
 import type { NextRequest } from "next/server"
+import { HttpStatus } from "@/lib/http"
 import { apiServerError } from "@/lib/server/api-error"
 import { applyRateLimit } from "@/lib/server/api-rate-limit"
 import { getPorts } from "@/lib/server/ports"
@@ -14,7 +15,10 @@ export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q") ?? ""
   const parsed = SearchHttpQuerySchema.safeParse({ q })
   if (!parsed.success) {
-    return Response.json({ ok: false, issues: parsed.error.flatten(), requestId }, { status: 400 })
+    return Response.json(
+      { ok: false, issues: parsed.error.flatten(), requestId },
+      { status: HttpStatus.badRequest },
+    )
   }
   try {
     const p = await getPorts()

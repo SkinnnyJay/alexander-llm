@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { createLogger } from "@alexander-llm/logging"
 import { NextResponse } from "next/server"
+import { HttpStatus } from "../http"
 
 const logger = createLogger("web:api")
 
@@ -17,6 +18,6 @@ export function apiServerError(
       error: opts?.publicMessage ?? "Internal server error",
       requestId,
     },
-    { status: opts?.status ?? 500 },
+    { status: opts?.status ?? HttpStatus.internalError },
   )
 }

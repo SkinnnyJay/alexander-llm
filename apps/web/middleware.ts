@@ -1,11 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { HttpStatus } from "./lib/http"
+import { COOKIE_NAME, isLiveSession, isProduction, parseSessionValue } from "./lib/session"
 
 /**
  * Auth (public mode) + per-request CSP nonce.
  * COMP_PUBLIC_MODE is read at module load (restart required to toggle).
  */
+const HEX_RADIX = 16
 const PUBLIC_MODE = process.env.COMP_PUBLIC_MODE === "1"
-const COOKIE_NAME = "comp_session"
 const AUTH_PASSWORD = process.env.COMP_WEB_AUTH_PASSWORD ?? ""
 
 const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/auth/logout", "/api/health"]
@@ -42,24 +44,19 @@ async function hmacSha256Hex(secret: string, message: string): Promise<string> {
     ["sign"],
   )
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(message))
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("")
+  return [...new Uint8Array(sig)].map((b) => b.toString(HEX_RADIX).padStart(2, "0")).join("")
 }
 
 async function verifySessionValueEdge(value: string, secret: string): Promise<boolean> {
-  const parts = value.split("|")
-  if (parts.length !== 3) return false
-  const [status, expiresStr, sig] = parts
-  if (!status || !expiresStr || !sig) return false
-  const payload = `${status}|${expiresStr}`
-  const expected = await hmacSha256Hex(secret, payload)
-  if (!timingSafeEqualStr(sig, expected)) return false
-  const expires = parseInt(expiresStr, 10)
-  if (Number.isNaN(expires) || Date.now() > expires) return false
-  return status === "ok"
+  const session = parseSessionValue(value)
+  if (!session) return false
+  const expected = await hmacSha256Hex(secret, session.payload)
+  if (!timingSafeEqualStr(session.signature, expected)) return false
+  return isLiveSession(session)
 }
 
 function buildCsp(nonce: string): string {
-  const isDev = process.env.NODE_ENV !== "production"
+  const isDev = !isProduction()
   // Scripts: nonce + strict-dynamic. Styles keep unsafe-inline (Tailwind).
   return [
     "default-src 'self'",
@@ -90,6 +87,25 @@ function nextWithCsp(request: NextRequest): NextResponse {
   return response
 }
 
+/** The response that refuses a request, or null when it is authenticated. */
+async function refuseUnauthenticated(request: NextRequest): Promise<NextResponse | null> {
+  if (!AUTH_PASSWORD) {
+    return NextResponse.json(
+      { ok: false, error: "COMP_WEB_AUTH_PASSWORD is required in public mode" },
+      { status: HttpStatus.unavailable },
+    )
+  }
+  const cookie = request.cookies.get(COOKIE_NAME)
+  if (cookie?.value && (await verifySessionValueEdge(cookie.value, AUTH_PASSWORD))) return null
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized" },
+      { status: HttpStatus.unauthorized },
+    )
+  }
+  return NextResponse.redirect(new URL("/login", request.url))
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
@@ -98,19 +114,8 @@ export async function middleware(request: NextRequest) {
   }
 
   if (PUBLIC_MODE && !isPublicPath(pathname)) {
-    if (!AUTH_PASSWORD) {
-      return NextResponse.json(
-        { ok: false, error: "COMP_WEB_AUTH_PASSWORD is required in public mode" },
-        { status: 503 },
-      )
-    }
-    const cookie = request.cookies.get(COOKIE_NAME)
-    if (!cookie?.value || !(await verifySessionValueEdge(cookie.value, AUTH_PASSWORD))) {
-      if (pathname.startsWith("/api/")) {
-        return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 })
-      }
-      return NextResponse.redirect(new URL("/login", request.url))
-    }
+    const refusal = await refuseUnauthenticated(request)
+    if (refusal) return refusal
   }
 
   return nextWithCsp(request)

@@ -1,5 +1,27 @@
 import Link from "next/link"
 import { SiteNav } from "@/components/site-nav"
+import { CAPTION_TEXT, MUTED_TEXT } from "@/lib/styles"
+
+function RunFromCli() {
+  return (
+    <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 space-y-3">
+      <h2 className="text-sm font-medium text-zinc-200">Run from the CLI</h2>
+      <p className="text-sm text-zinc-400">
+        Requires Docker. Config + workspace must be local paths you own.
+      </p>
+      <code className="block rounded bg-zinc-800 px-3 py-2 text-sm font-mono text-amber-200/90">
+        pnpm compendium research -c research.yaml -w /path/to/workspace
+      </code>
+      <p className={CAPTION_TEXT}>
+        Fixture: <code className="text-zinc-400">fixtures/labwiki-mini-repo/</code> — see{" "}
+        <Link href="/vault" className="text-amber-400 hover:underline">
+          Vault
+        </Link>{" "}
+        after a run for wiki pages written by the judge.
+      </p>
+    </section>
+  )
+}
 
 export default function ResearchPage() {
   return (
@@ -29,24 +51,9 @@ export default function ResearchPage() {
           </pre>
         </section>
 
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 space-y-3">
-          <h2 className="text-sm font-medium text-zinc-200">Run from the CLI</h2>
-          <p className="text-sm text-zinc-400">
-            Requires Docker. Config + workspace must be local paths you own.
-          </p>
-          <code className="block rounded bg-zinc-800 px-3 py-2 text-sm font-mono text-amber-200/90">
-            pnpm compendium research -c research.yaml -w /path/to/workspace
-          </code>
-          <p className="text-xs text-zinc-500">
-            Fixture: <code className="text-zinc-400">fixtures/labwiki-mini-repo/</code> — see{" "}
-            <Link href="/vault" className="text-amber-400 hover:underline">
-              Vault
-            </Link>{" "}
-            after a run for wiki pages written by the judge.
-          </p>
-        </section>
+        <RunFromCli />
 
-        <section className="text-sm text-zinc-500">
+        <section className={MUTED_TEXT}>
           Agent recipes: <code className="text-zinc-400">agents/recipes.md</code> · LabWiki guide:
           docs/labwiki.md section.
         </section>

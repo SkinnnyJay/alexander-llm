@@ -3,8 +3,17 @@
 import type { Branch, Commit } from "commit-graph"
 import { CommitGraph } from "commit-graph"
 import { useEffect, useState } from "react"
+import { MUTED_TEXT } from "@/lib/styles"
+import { AMBER } from "@/lib/theme"
 
-export function VaultCommitGraph() {
+const GRAPH_STYLE = {
+  commitSpacing: 28,
+  branchSpacing: 16,
+  branchColors: [AMBER, "#38bdf8", "#a78bfa", "#34d399", "#fb7185"],
+  nodeRadius: 3,
+}
+
+function useCommitHistory() {
   const [commits, setCommits] = useState<Commit[]>([])
   const [branchHeads, setBranchHeads] = useState<Branch[]>([])
   const [currentBranch, setCurrentBranch] = useState<string>("")
@@ -31,9 +40,15 @@ export function VaultCommitGraph() {
     })()
   }, [])
 
+  return { commits, branchHeads, currentBranch, err }
+}
+
+export function VaultCommitGraph() {
+  const { commits, branchHeads, currentBranch, err } = useCommitHistory()
+
   if (err) return <p className="text-sm text-red-400">{err}</p>
   if (commits.length === 0) {
-    return <p className="text-sm text-zinc-500">No commits loaded yet.</p>
+    return <p className={MUTED_TEXT}>No commits loaded yet.</p>
   }
 
   return (
@@ -42,12 +57,7 @@ export function VaultCommitGraph() {
         commits={commits}
         branchHeads={branchHeads}
         currentBranch={currentBranch}
-        graphStyle={{
-          commitSpacing: 28,
-          branchSpacing: 16,
-          branchColors: ["#f59e0b", "#38bdf8", "#a78bfa", "#34d399", "#fb7185"],
-          nodeRadius: 3,
-        }}
+        graphStyle={GRAPH_STYLE}
       />
     </div>
   )

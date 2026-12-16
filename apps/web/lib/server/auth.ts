@@ -1,7 +1,16 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
+import {
+  COOKIE_NAME,
+  isLiveSession,
+  isProduction,
+  parseSessionValue,
+  sessionPayload,
+} from "../session"
 
-const COOKIE_NAME = "comp_session"
-const MAX_AGE_S = 60 * 60 * 24 * 7
+const SECONDS_PER_DAY = 86_400
+const SESSION_DAYS = 7
+const MAX_AGE_S = SECONDS_PER_DAY * SESSION_DAYS
+const MS_PER_SECOND = 1000
 
 function getSecret(): string {
   const pw = process.env.COMP_WEB_AUTH_PASSWORD
@@ -28,41 +37,32 @@ function timingSafeHexEqual(a: string, b: string): boolean {
 
 /** Verify raw cookie value `ok|expires|sig` (no Cookie header prefix). */
 export function verifySessionValue(value: string, secret = getSecret()): boolean {
-  const parts = value.split("|")
-  if (parts.length !== 3) return false
-  const [status, expiresStr, sig] = parts
-  if (!status || !expiresStr || !sig) return false
-  const payload = `${status}|${expiresStr}`
-  const expected = sign(payload, secret)
-  if (!timingSafeHexEqual(sig, expected)) return false
-  const expires = parseInt(expiresStr, 10)
-  if (Number.isNaN(expires) || Date.now() > expires) return false
-  return status === "ok"
+  const session = parseSessionValue(value)
+  if (!session) return false
+  if (!timingSafeHexEqual(session.signature, sign(session.payload, secret))) return false
+  return isLiveSession(session)
 }
 
-export function createSessionCookie(): string {
-  const secret = getSecret()
-  const expires = Date.now() + MAX_AGE_S * 1000
-  const payload = `ok|${expires}`
-  const sig = sign(payload, secret)
-  const value = `${payload}|${sig}`
-  const secure = isPublicMode() || process.env.NODE_ENV === "production"
+function cookieHeader(value: string, maxAgeSeconds: number): string {
   const parts = [
     `${COOKIE_NAME}=${value}`,
     "HttpOnly",
     "Path=/",
-    `Max-Age=${MAX_AGE_S}`,
+    `Max-Age=${maxAgeSeconds}`,
     "SameSite=Lax",
   ]
-  if (secure) parts.push("Secure")
+  if (isPublicMode() || isProduction()) parts.push("Secure")
   return parts.join("; ")
 }
 
+export function createSessionCookie(): string {
+  const secret = getSecret()
+  const payload = sessionPayload(Date.now() + MAX_AGE_S * MS_PER_SECOND)
+  return cookieHeader(`${payload}|${sign(payload, secret)}`, MAX_AGE_S)
+}
+
 export function clearSessionCookie(): string {
-  const secure = isPublicMode() || process.env.NODE_ENV === "production"
-  const parts = [`${COOKIE_NAME}=`, "HttpOnly", "Path=/", "Max-Age=0", "SameSite=Lax"]
-  if (secure) parts.push("Secure")
-  return parts.join("; ")
+  return cookieHeader("", 0)
 }
 
 export function verifySessionCookie(cookieHeader: string | null): boolean {

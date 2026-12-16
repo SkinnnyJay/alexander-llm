@@ -1,6 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { HttpStatus } from "../http"
+import { COOKIE_NAME } from "../session"
 import { isPublicMode } from "./auth"
 import { checkRateLimit } from "./rate-limit"
+
+const SESSION_KEY_CHARS = 24
+const MS_PER_SECOND = 1000
 
 /**
  * Client key for rate limiting.
@@ -13,8 +18,8 @@ export function clientRateLimitKey(req: NextRequest): string {
     const ip = forwarded?.split(",")[0]?.trim()
     if (ip) return `ip:${ip}`
   }
-  const session = req.cookies.get("comp_session")?.value
-  if (session) return `s:${session.slice(0, 24)}`
+  const session = req.cookies.get(COOKIE_NAME)?.value
+  if (session) return `s:${session.slice(0, SESSION_KEY_CHARS)}`
   return "anon"
 }
 
@@ -31,9 +36,9 @@ export function applyRateLimit(req: NextRequest): NextResponse | null {
     return NextResponse.json(
       { ok: false, error: "Rate limit exceeded. Try again later." },
       {
-        status: 429,
+        status: HttpStatus.tooManyRequests,
         headers: {
-          "Retry-After": String(Math.ceil(result.resetMs / 1000)),
+          "Retry-After": String(Math.ceil(result.resetMs / MS_PER_SECOND)),
           "X-RateLimit-Remaining": "0",
         },
       },
