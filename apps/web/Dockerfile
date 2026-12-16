@@ -2,7 +2,8 @@
 # Usage: docker build -f apps/web/Dockerfile -t compendium-web .
 
 FROM node:24-bookworm AS base
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# pnpm 11+ rejects this lockfile (it no longer reads the overrides in package.json).
+RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
 
 FROM base AS deps
 WORKDIR /app
@@ -40,10 +41,16 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
 
+# git: the vault is a git repository, which the dashboard reads through the git CLI.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends git && \
+    rm -rf /var/lib/apt/lists/*
+# A mounted vault is owned by the host user, which git refuses to read unless listed.
+RUN git config --system --add safe.directory /vault
+
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/apps/web/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
 

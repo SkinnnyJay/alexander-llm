@@ -2,7 +2,6 @@ import { writeFileSync, readdirSync, mkdtempSync, rmSync } from "fs"
 import { join } from "path"
 import { tmpdir } from "os"
 import { execFileSync, spawnSync } from "child_process"
-import { PDFParse } from "pdf-parse"
 import { runMarkitdownOnBuffer, runMarkitdownOnFile } from "./markitdown-cli"
 import { runPyMuPdfExtractBuffer, runPyMuPdfExtractFile } from "./pymupdf-cli"
 
@@ -89,6 +88,8 @@ export function tryTesseractOcrFromPdfBuffer(buf: Buffer): string | null {
 }
 
 async function extractTextWithPdfParse(buf: Buffer): Promise<string> {
+  // Loaded on demand: it needs a native canvas package that the web build does not include.
+  const { PDFParse } = await import("pdf-parse")
   const parser = new PDFParse({ data: buf })
   try {
     const result = await parser.getText()
