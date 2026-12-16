@@ -12,11 +12,15 @@ import type {
   WriteRawInput,
 } from "@alexander-llm/contracts"
 import { simpleGit } from "simple-git"
+import { HEAD_REF } from "./constants"
+import { GIT_LOG_FORMAT, parseGitLog } from "./helpers/git-log"
 import { AsyncMutex } from "./mutex"
 import { branch, diff, merge } from "./operations/git-ops"
 import { appendJournal } from "./operations/journal"
 import { readPage, readRaw } from "./operations/read"
 import { writePage, writeRaw } from "./operations/write"
+
+const DEFAULT_LOG_COUNT = 80
 
 export class GitVault implements VaultPort {
   private readonly git: ReturnType<typeof simpleGit>
@@ -34,49 +38,24 @@ export class GitVault implements VaultPort {
     return Promise.resolve(readPage(this.vaultPath, input))
   }
 
-  async writeRaw(input: WriteRawInput) {
-    await this.writeMutex.acquire()
-    try {
-      return await writeRaw(this.vaultPath, this.git, input)
-    } finally {
-      this.writeMutex.release()
-    }
+  writeRaw(input: WriteRawInput) {
+    return this.exclusive(() => writeRaw(this.vaultPath, this.git, input))
   }
 
-  async writePage(input: WritePageInput) {
-    await this.writeMutex.acquire()
-    try {
-      return await writePage(this.vaultPath, this.git, input)
-    } finally {
-      this.writeMutex.release()
-    }
+  writePage(input: WritePageInput) {
+    return this.exclusive(() => writePage(this.vaultPath, this.git, input))
   }
 
-  async appendJournal(input: AppendJournalInput) {
-    await this.writeMutex.acquire()
-    try {
-      return await appendJournal(this.vaultPath, this.git, input)
-    } finally {
-      this.writeMutex.release()
-    }
+  appendJournal(input: AppendJournalInput) {
+    return this.exclusive(() => appendJournal(this.vaultPath, this.git, input))
   }
 
-  async branch(input: BranchInput) {
-    await this.writeMutex.acquire()
-    try {
-      return await branch(this.git, input)
-    } finally {
-      this.writeMutex.release()
-    }
+  branch(input: BranchInput) {
+    return this.exclusive(() => branch(this.git, input))
   }
 
-  async merge(input: MergeInput) {
-    await this.writeMutex.acquire()
-    try {
-      return await merge(this.git, input)
-    } finally {
-      this.writeMutex.release()
-    }
+  merge(input: MergeInput) {
+    return this.exclusive(() => merge(this.git, input))
   }
 
   diff(input: DiffInput): Promise<
@@ -90,38 +69,24 @@ export class GitVault implements VaultPort {
     return diff(this.git, input)
   }
 
-  async log(maxCount = 80): Promise<VaultCommit[]> {
+  async log(maxCount = DEFAULT_LOG_COUNT): Promise<VaultCommit[]> {
     const raw = await this.git.raw([
       "log",
       `--max-count=${maxCount}`,
       "--date=iso-strict",
-      "--pretty=format:COMMIT%n%H%n%P%n%s%n%an%n%ai",
-      "HEAD",
+      GIT_LOG_FORMAT,
+      HEAD_REF,
     ])
-    const commits: VaultCommit[] = []
-    const lines = raw.split("\n")
-    let i = 0
-    while (i < lines.length) {
-      if (lines[i] !== "COMMIT") {
-        i++
-        continue
-      }
-      i++
-      const sha = lines[i++]?.trim() ?? ""
-      const parentsLine = lines[i++]?.trim() ?? ""
-      const message = lines[i++] ?? ""
-      const authorName = lines[i++]?.trim() ?? ""
-      const authorDate = lines[i++]?.trim() ?? ""
-      if (!sha) continue
-      commits.push({
-        sha,
-        message,
-        authorName,
-        authorDate,
-        parentShas: parentsLine ? parentsLine.split(/\s+/).filter(Boolean) : [],
-      })
+    return parseGitLog(raw)
+  }
+
+  private async exclusive<T>(operation: () => Promise<T>): Promise<T> {
+    await this.writeMutex.acquire()
+    try {
+      return await operation()
+    } finally {
+      this.writeMutex.release()
     }
-    return commits
   }
 
   async branchList(): Promise<{ branches: VaultBranchHead[]; current: string }> {

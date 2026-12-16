@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto"
-import type { VaultPort } from "@alexander-llm/application"
-import type { ServiceOutput } from "@alexander-llm/contracts"
+import { errorResponse, okResponse, type VaultPort } from "@alexander-llm/application"
+import { type ServiceOutput, VaultPageKindSchema } from "@alexander-llm/contracts"
 import { buildFrontmatter, buildPageVaultPath, generatePageId } from "@alexander-llm/domain"
-import { createError } from "@alexander-llm/errors"
+import { createError, ErrorCodes, ErrorKinds } from "@alexander-llm/errors"
 import { type CompileContext, compile } from "./compilers/index"
 
 export interface CompileInput {
@@ -30,6 +30,46 @@ export interface CompileData {
 }
 
 const INDEX_VAULT_PATH = "system/index.md"
+const INDEX_PAGE_ID = "index"
+
+type Compiled = Awaited<ReturnType<typeof compile>>
+
+interface CompiledPage {
+  compiled: Compiled
+  pageId: string
+  vaultPath: string
+  content: string
+}
+
+/** Index bookkeeping reports no duration of its own. */
+function indexResponse(updated: boolean) {
+  const request = { requestId: randomUUID() }
+  return { ...okResponse(request, Date.now(), { updated }), durationMs: 0 }
+}
+
+function buildPage(input: CompileInput, compiled: Compiled): CompiledPage {
+  const { pageKind, sourceId } = input.payload
+  const pageId = generatePageId(pageKind, compiled.title, [sourceId])
+  const vaultPath = buildPageVaultPath(pageKind, pageId)
+  const now = new Date().toISOString()
+
+  const frontmatter = buildFrontmatter({
+    id: pageId,
+    kind: pageKind,
+    title: compiled.title,
+    vaultPath,
+    status: "compiled",
+    compileMode: compiled.mode,
+    sourceIds: [sourceId],
+    claimIds: compiled.claimIds,
+    backlinks: [],
+    version: 1,
+    createdAt: now,
+    updatedAt: now,
+  })
+
+  return { compiled, pageId, vaultPath, content: `${frontmatter}\n\n${compiled.content}` }
+}
 
 export class Processing {
   constructor(
@@ -46,18 +86,9 @@ export class Processing {
       actor: input.actor,
       payload: { sourceId: input.payload.sourceId },
     })
+    if (!readResult.ok) return errorResponse(input, start, readResult.error)
 
-    if (!readResult.ok) {
-      return {
-        ok: false,
-        error: readResult.error,
-        requestId: input.requestId,
-        respondedAt: new Date().toISOString(),
-        durationMs: Date.now() - start,
-      }
-    }
-
-    let compiled: Awaited<ReturnType<typeof compile>>
+    let compiled: Compiled
     try {
       compiled = await compile(
         input.payload.pageKind,
@@ -66,73 +97,54 @@ export class Processing {
         this.compileCtx,
       )
     } catch (err) {
-      return {
-        ok: false,
-        error: createError("COMPILE_FAILED", "infra", String(err), {}, err),
-        requestId: input.requestId,
-        respondedAt: new Date().toISOString(),
-        durationMs: Date.now() - start,
-      }
+      const error = createError(ErrorCodes.COMPILE_FAILED, ErrorKinds.infra, String(err), {}, err)
+      return errorResponse(input, start, error)
     }
 
-    const pageId = generatePageId(input.payload.pageKind, compiled.title, [input.payload.sourceId])
-    const vaultPath = buildPageVaultPath(input.payload.pageKind, pageId)
-    const now = new Date().toISOString()
+    const page = buildPage(input, compiled)
+    const writeResult = await this.writeCompiledPage(input, page)
+    if (!writeResult.ok) return errorResponse(input, start, writeResult.error)
 
-    const frontmatter = buildFrontmatter({
-      id: pageId,
-      kind: input.payload.pageKind,
+    const { pageId, vaultPath } = page
+    const indexResult = await this.upsertIndexRow(input, pageId, compiled.title, vaultPath)
+    const { commitHash } = writeResult.data
+    const journalResult = await this.journalCompile(input, page, commitHash)
+
+    return okResponse(input, start, {
+      pageId,
       title: compiled.title,
       vaultPath,
-      status: "compiled",
-      compileMode: compiled.mode,
-      sourceIds: [input.payload.sourceId],
+      commitHash,
       claimIds: compiled.claimIds,
       backlinks: [],
-      version: 1,
-      createdAt: now,
-      updatedAt: now,
+      indexUpdated: indexResult.ok && indexResult.data.updated,
+      logUpdated: journalResult.ok,
+      mode: compiled.mode,
     })
+  }
 
-    const pageContent = `${frontmatter}\n\n${compiled.content}`
-
-    const writeResult = await this.vault.writePage({
+  private writeCompiledPage(input: CompileInput, page: CompiledPage) {
+    const { pageKind, branch } = input.payload
+    const { pageId, vaultPath, content, compiled } = page
+    return this.vault.writePage({
       requestId: randomUUID(),
       requestedAt: new Date().toISOString(),
       actor: input.actor,
       payload: {
         pageId,
-        pageKind: input.payload.pageKind,
+        pageKind,
         vaultPath,
-        content: pageContent,
-        message: `processing.compile(${pageId}): ${input.payload.pageKind} page — ${compiled.title}`,
-        branch: input.payload.branch,
+        content,
+        message: `processing.compile(${pageId}): ${pageKind} page — ${compiled.title}`,
+        branch,
       },
     })
+  }
 
-    if (!writeResult.ok) {
-      return {
-        ok: false,
-        error: writeResult.error,
-        requestId: input.requestId,
-        respondedAt: new Date().toISOString(),
-        durationMs: Date.now() - start,
-      }
-    }
-
-    let indexUpdated = false
-    const indexResult = await this.upsertIndexRow(
-      input.actor,
-      input.payload.branch,
-      pageId,
-      compiled.title,
-      vaultPath,
-    )
-    if (indexResult.ok && indexResult.data.updated) {
-      indexUpdated = true
-    }
-
-    const journalResult = await this.vault.appendJournal({
+  private journalCompile(input: CompileInput, page: CompiledPage, commitHash: string) {
+    const { pageKind, sourceId } = input.payload
+    const { pageId, compiled } = page
+    return this.vault.appendJournal({
       requestId: randomUUID(),
       requestedAt: new Date().toISOString(),
       actor: input.actor,
@@ -144,49 +156,27 @@ export class Processing {
             entityId: pageId,
             occurredAt: input.requestedAt,
             committedAt: new Date().toISOString(),
-            commitHash: writeResult.data.commitHash,
-            summary: `Compiled ${input.payload.pageKind} page: ${compiled.title}`,
-            meta: {
-              sourceId: input.payload.sourceId,
-              claimCount: compiled.claimIds.length,
-              compileMode: compiled.mode,
-            },
+            commitHash,
+            summary: `Compiled ${pageKind} page: ${compiled.title}`,
+            meta: { sourceId, claimCount: compiled.claimIds.length, compileMode: compiled.mode },
           },
         ],
       },
     })
-
-    return {
-      ok: true,
-      data: {
-        pageId,
-        title: compiled.title,
-        vaultPath,
-        commitHash: writeResult.data.commitHash,
-        claimIds: compiled.claimIds,
-        backlinks: [],
-        indexUpdated,
-        logUpdated: journalResult.ok,
-        mode: compiled.mode,
-      },
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: Date.now() - start,
-    }
   }
 
   private async upsertIndexRow(
-    actor: CompileInput["actor"],
-    branch: string,
+    input: CompileInput,
     pageId: string,
     title: string,
     vaultPath: string,
   ): Promise<ServiceOutput<{ updated: boolean }>> {
+    const { actor } = input
     const read = await this.vault.readPage({
       requestId: randomUUID(),
       requestedAt: new Date().toISOString(),
       actor,
-      payload: { pageId: "index", vaultPath: INDEX_VAULT_PATH },
+      payload: { pageId: INDEX_PAGE_ID, vaultPath: INDEX_VAULT_PATH },
     })
 
     const row = `| [[${pageId}]] ${title} | \`${vaultPath}\` |`
@@ -194,59 +184,37 @@ export class Processing {
     if (!read.ok) {
       content = ["# Index", "", "| Page | Path |", "|------|------|", row, ""].join("\n")
     } else {
-      if (read.data.content.includes(`[[${pageId}]]`)) {
-        return {
-          ok: true,
-          data: { updated: false },
-          requestId: randomUUID(),
-          respondedAt: new Date().toISOString(),
-          durationMs: 0,
-        }
-      }
+      if (read.data.content.includes(`[[${pageId}]]`)) return indexResponse(false)
       content = `${read.data.content.trimEnd()}\n${row}\n`
     }
 
-    const wr = await this.vault.writePage({
+    const written = await this.vault.writePage({
       requestId: randomUUID(),
       requestedAt: new Date().toISOString(),
       actor,
       payload: {
-        pageId: "index",
-        pageKind: "notebook",
+        pageId: INDEX_PAGE_ID,
+        pageKind: VaultPageKindSchema.enum.notebook,
         vaultPath: INDEX_VAULT_PATH,
         content,
         message: `system: index + ${pageId}`,
-        branch,
+        branch: input.payload.branch,
       },
     })
-    if (!wr.ok) {
-      return {
-        ok: false,
-        error: wr.error,
-        requestId: randomUUID(),
-        respondedAt: new Date().toISOString(),
-        durationMs: 0,
-      }
+    if (!written.ok) {
+      const request = { requestId: randomUUID() }
+      return { ...errorResponse(request, Date.now(), written.error), durationMs: 0 }
     }
-    return {
-      ok: true,
-      data: { updated: true },
-      requestId: randomUUID(),
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    return indexResponse(true)
   }
 
   // Not implemented; always returns an error
   async verifyPage(
     _input: unknown,
   ): Promise<ServiceOutput<{ passed: boolean; failures: unknown[] }>> {
-    return {
-      ok: false,
-      error: createError("NOT_IMPLEMENTED", "infra", "verifyPage is not implemented"),
-      requestId: randomUUID(),
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    const message = "verifyPage is not implemented"
+    const error = createError(ErrorCodes.NOT_IMPLEMENTED, ErrorKinds.infra, message)
+    const request = { requestId: randomUUID() }
+    return { ...errorResponse(request, Date.now(), error), durationMs: 0 }
   }
 }

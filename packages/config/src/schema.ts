@@ -1,9 +1,13 @@
 import { z } from "zod"
 
+const DEFAULT_TEMPERATURE = 0.2
+const DEFAULT_MAX_TOKENS = 8192
+const MAX_TEMPERATURE = 2
+
 const LlmRoleOptionsSchema = z.object({
   model: z.string().optional(),
-  temperature: z.number().min(0).max(2).default(0.2),
-  maxTokens: z.number().positive().default(8192),
+  temperature: z.number().min(0).max(MAX_TEMPERATURE).default(DEFAULT_TEMPERATURE),
+  maxTokens: z.number().positive().default(DEFAULT_MAX_TOKENS),
 })
 
 export const CompendiumConfigSchema = z.object({

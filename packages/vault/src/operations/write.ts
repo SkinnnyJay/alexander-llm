@@ -1,13 +1,79 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import type { ServiceOutput, WritePageInput, WriteRawInput } from "@alexander-llm/contracts"
-import { createError, isAppError } from "@alexander-llm/errors"
+import { ErrorCodes, isAppError } from "@alexander-llm/errors"
 import type { SimpleGit } from "simple-git"
+import { HEAD_REF, SYSTEM_DIR, UTF8 } from "../constants"
+import { writeFailed } from "../errors"
 import { assertAllowedVaultWritePath, assertInsideVault } from "../helpers/allowed-write-path"
 import { formatCommitMessage } from "../helpers/commit-message"
 import { sourceIdToRawPath } from "../helpers/paths"
 import { appendPolicyAuditLine } from "../helpers/policy-audit"
 import { readSourcesJson, writeSourcesJson } from "../helpers/sources-json"
+import { fail, ok } from "../respond"
+
+const SOURCES_PATH = "system/sources.json"
+
+/** Atomic write: write to a temp file, then rename over the target. */
+function writeInsideVault(vaultPath: string, relPath: string, content: string): void {
+  const fullPath = join(vaultPath, relPath)
+  mkdirSync(dirname(fullPath), { recursive: true })
+  assertInsideVault(vaultPath, dirname(fullPath))
+  const tmpPath = `${fullPath}.tmp`
+  writeFileSync(tmpPath, content, UTF8)
+  renameSync(tmpPath, fullPath)
+}
+
+/**
+ * Skips the checkout when already on the target branch, or on an unborn repo (no commits
+ * yet). Fails loudly if the checkout to a different branch actually fails.
+ */
+async function checkoutBranch(git: SimpleGit, branch: string): Promise<void> {
+  const current = await git.revparse(["--abbrev-ref", HEAD_REF]).catch(() => HEAD_REF)
+  if (current !== HEAD_REF && current !== branch) {
+    await git.checkout(branch)
+  }
+}
+
+async function commitPaths(
+  git: SimpleGit,
+  paths: string[],
+  input: WriteRawInput | WritePageInput,
+): Promise<string> {
+  await checkoutBranch(git, input.payload.branch)
+  await git.add(paths)
+  const result = await git.commit(
+    formatCommitMessage(input.payload.message, {
+      actor: input.actor,
+      requestId: input.requestId,
+      occurredAt: input.requestedAt,
+    }),
+  )
+  return result.commit
+}
+
+/** Audits a policy denial and returns it as is; anything else becomes a write failure. */
+function writeFailure(
+  vaultPath: string,
+  input: WriteRawInput | WritePageInput,
+  denied: { op: string; path: string },
+  err: unknown,
+) {
+  if (!(isAppError(err) && err.code === ErrorCodes.POLICY_DENIED)) {
+    return fail(input, writeFailed(err))
+  }
+  try {
+    appendPolicyAuditLine(vaultPath, {
+      event: "write_denied",
+      ...denied,
+      actor: input.actor,
+      requestId: input.requestId,
+    })
+  } catch {
+    /* ignore audit failures */
+  }
+  return fail(input, err)
+}
 
 export async function writeRaw(
   vaultPath: string,
@@ -17,82 +83,23 @@ export async function writeRaw(
   const rawPath = sourceIdToRawPath(input.payload.sourceId)
   try {
     assertAllowedVaultWritePath(rawPath)
-    const { content, contentHash, sourceId, uri, message, branch } = input.payload
-    const fullPath = join(vaultPath, rawPath)
+    const { content, contentHash, sourceId, uri } = input.payload
 
     // Cross-run dedup: check sources.json before writing
     const sources = readSourcesJson(vaultPath)
     if (sources[sourceId]?.contentHash === contentHash) {
-      return {
-        ok: true,
-        data: { commitHash: "", vaultPath: rawPath, isDuplicate: true },
-        requestId: input.requestId,
-        respondedAt: new Date().toISOString(),
-        durationMs: 0,
-      }
+      return ok(input, { commitHash: "", vaultPath: rawPath, isDuplicate: true })
     }
 
-    mkdirSync(dirname(fullPath), { recursive: true })
-    assertInsideVault(vaultPath, dirname(fullPath))
-    // Atomic write: write to temp file then rename
-    const tmpPath = `${fullPath}.tmp`
-    writeFileSync(tmpPath, content, "utf-8")
-    renameSync(tmpPath, fullPath)
-
+    writeInsideVault(vaultPath, rawPath, content)
     sources[sourceId] = { contentHash, rawPath, uri, createdAt: new Date().toISOString() }
-    mkdirSync(join(vaultPath, "system"), { recursive: true })
+    mkdirSync(join(vaultPath, SYSTEM_DIR), { recursive: true })
     writeSourcesJson(vaultPath, sources)
 
-    // Skip checkout if already on the target branch, or on an unborn repo (no commits yet).
-    // Fail loud if the checkout to a different branch actually fails.
-    const currentBranch = await git.revparse(["--abbrev-ref", "HEAD"]).catch(() => "HEAD")
-    if (currentBranch !== "HEAD" && currentBranch !== branch) {
-      await git.checkout(branch)
-    }
-    await git.add([rawPath, "system/sources.json"])
-    const commitResult = await git.commit(
-      formatCommitMessage(message, {
-        actor: input.actor,
-        requestId: input.requestId,
-        occurredAt: input.requestedAt,
-      }),
-    )
-
-    return {
-      ok: true,
-      data: { commitHash: commitResult.commit, vaultPath: rawPath, isDuplicate: false },
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    const commitHash = await commitPaths(git, [rawPath, SOURCES_PATH], input)
+    return ok(input, { commitHash, vaultPath: rawPath, isDuplicate: false })
   } catch (err) {
-    if (isAppError(err) && err.code === "POLICY_DENIED") {
-      try {
-        appendPolicyAuditLine(vaultPath, {
-          event: "write_denied",
-          op: "writeRaw",
-          path: rawPath,
-          actor: input.actor,
-          requestId: input.requestId,
-        })
-      } catch {
-        /* ignore audit failures */
-      }
-      return {
-        ok: false,
-        error: err,
-        requestId: input.requestId,
-        respondedAt: new Date().toISOString(),
-        durationMs: 0,
-      }
-    }
-    return {
-      ok: false,
-      error: createError("VAULT_WRITE_FAILED", "infra", String(err), {}, err),
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    return writeFailure(vaultPath, input, { op: "writeRaw", path: rawPath }, err)
   }
 }
 
@@ -104,65 +111,10 @@ export async function writePage(
   const relPath = input.payload.vaultPath
   try {
     assertAllowedVaultWritePath(relPath)
-    const { content, message, branch } = input.payload
-    const fullPath = join(vaultPath, relPath)
-
-    mkdirSync(dirname(fullPath), { recursive: true })
-    assertInsideVault(vaultPath, dirname(fullPath))
-    // Atomic write: write to temp file then rename
-    const tmpPath = `${fullPath}.tmp`
-    writeFileSync(tmpPath, content, "utf-8")
-    renameSync(tmpPath, fullPath)
-
-    // Skip checkout if already on the target branch, or on an unborn repo (no commits yet).
-    // Fail loud if the checkout to a different branch actually fails.
-    const currentBranch = await git.revparse(["--abbrev-ref", "HEAD"]).catch(() => "HEAD")
-    if (currentBranch !== "HEAD" && currentBranch !== branch) {
-      await git.checkout(branch)
-    }
-    await git.add([relPath])
-    const commitResult = await git.commit(
-      formatCommitMessage(message, {
-        actor: input.actor,
-        requestId: input.requestId,
-        occurredAt: input.requestedAt,
-      }),
-    )
-
-    return {
-      ok: true,
-      data: { commitHash: commitResult.commit, vaultPath: relPath },
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    writeInsideVault(vaultPath, relPath, input.payload.content)
+    const commitHash = await commitPaths(git, [relPath], input)
+    return ok(input, { commitHash, vaultPath: relPath })
   } catch (err) {
-    if (isAppError(err) && err.code === "POLICY_DENIED") {
-      try {
-        appendPolicyAuditLine(vaultPath, {
-          event: "write_denied",
-          op: "writePage",
-          path: relPath,
-          actor: input.actor,
-          requestId: input.requestId,
-        })
-      } catch {
-        /* ignore audit failures */
-      }
-      return {
-        ok: false,
-        error: err,
-        requestId: input.requestId,
-        respondedAt: new Date().toISOString(),
-        durationMs: 0,
-      }
-    }
-    return {
-      ok: false,
-      error: createError("VAULT_WRITE_FAILED", "infra", String(err), {}, err),
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    return writeFailure(vaultPath, input, { op: "writePage", path: relPath }, err)
   }
 }

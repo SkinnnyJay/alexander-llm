@@ -5,9 +5,11 @@ import type {
   MergeInput,
   ServiceOutput,
 } from "@alexander-llm/contracts"
-import { createError } from "@alexander-llm/errors"
 import type { SimpleGit } from "simple-git"
+import { HEAD_REF } from "../constants"
+import { readFailed, writeFailed } from "../errors"
 import { formatCommitMessage } from "../helpers/commit-message"
+import { fail, ok } from "../respond"
 
 export async function branch(
   git: SimpleGit,
@@ -15,21 +17,9 @@ export async function branch(
 ): Promise<ServiceOutput<{ ref: string }>> {
   try {
     await git.checkoutBranch(input.payload.name, input.payload.from)
-    return {
-      ok: true,
-      data: { ref: input.payload.name },
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    return ok(input, { ref: input.payload.name })
   } catch (err) {
-    return {
-      ok: false,
-      error: createError("VAULT_WRITE_FAILED", "infra", String(err), {}, err),
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    return fail(input, writeFailed(err))
   }
 }
 
@@ -40,22 +30,10 @@ export async function merge(
   try {
     await git.checkout(input.payload.into)
     await git.merge([input.payload.from, "-m", formatCommitMessage(input.payload.message)])
-    const hash = await git.revparse(["HEAD"])
-    return {
-      ok: true,
-      data: { commitHash: hash },
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    const hash = await git.revparse([HEAD_REF])
+    return ok(input, { commitHash: hash })
   } catch (err) {
-    return {
-      ok: false,
-      error: createError("VAULT_WRITE_FAILED", "infra", String(err), {}, err),
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    return fail(input, writeFailed(err))
   }
 }
 
@@ -81,25 +59,13 @@ export async function diff(
         patch: raw,
       },
     ]
-    return {
-      ok: true,
-      data: {
-        fromCommit: input.payload.from,
-        toCommit: input.payload.to,
-        files,
-        summary: { filesChanged: files.length, additions: 0, deletions: 0 },
-      },
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    return ok(input, {
+      fromCommit: input.payload.from,
+      toCommit: input.payload.to,
+      files,
+      summary: { filesChanged: files.length, additions: 0, deletions: 0 },
+    })
   } catch (err) {
-    return {
-      ok: false,
-      error: createError("VAULT_READ_FAILED", "infra", String(err), {}, err),
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: 0,
-    }
+    return fail(input, readFailed(String(err), err))
   }
 }

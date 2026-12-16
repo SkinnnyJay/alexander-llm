@@ -1,3 +1,4 @@
+import { VaultPageKindSchema } from "@alexander-llm/contracts"
 import { type CompileContext, compileConceptPage } from "./concept"
 import { compileRunPage } from "./run"
 
@@ -17,12 +18,12 @@ export async function compile(
   ctx?: CompileContext,
 ): Promise<CompilerResult> {
   switch (pageKind) {
-    case "concept":
-    case "entity":
-    case "synthesis":
-    case "notebook":
+    case VaultPageKindSchema.enum.concept:
+    case VaultPageKindSchema.enum.entity:
+    case VaultPageKindSchema.enum.synthesis:
+    case VaultPageKindSchema.enum.notebook:
       return compileConceptPage(rawContent, sourceId, ctx)
-    case "run":
+    case VaultPageKindSchema.enum.run:
       return compileRunPage(rawContent, sourceId)
     default:
       throw new Error(`No compiler for pageKind: ${pageKind}`)

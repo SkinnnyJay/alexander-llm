@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import type { Actor, CompileJobMessage, IngestJobMessage } from "@alexander-llm/contracts"
+import { QUEUE_NAMES } from "./queues"
 
 export function buildIngestJobData(
   payload: IngestJobMessage["payload"],
@@ -7,7 +8,7 @@ export function buildIngestJobData(
 ): IngestJobMessage {
   return {
     jobId: randomUUID(),
-    queue: "compendium:ingest",
+    queue: QUEUE_NAMES.ingest,
     schemaVersion: 1,
     enqueuedAt: new Date().toISOString(),
     actor,
@@ -21,7 +22,7 @@ export function buildCompileJobData(
 ): CompileJobMessage {
   return {
     jobId: randomUUID(),
-    queue: "compendium:compile",
+    queue: QUEUE_NAMES.compile,
     schemaVersion: 1,
     enqueuedAt: new Date().toISOString(),
     actor,

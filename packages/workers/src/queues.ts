@@ -22,26 +22,24 @@ export function redactRedisUrl(redisUrl: string): string {
   }
 }
 
-export function createIngestQueue(redisUrl: string) {
+const DEFAULT_REDIS_PORT = 6379
+
+function queueOptions(redisUrl: string) {
   const url = new URL(redisUrl)
-  return new Queue<IngestJobMessage>(QUEUE_NAMES.ingest, {
+  return {
     connection: {
       host: url.hostname,
-      port: Number(url.port) || 6379,
+      port: Number(url.port) || DEFAULT_REDIS_PORT,
       ...(url.password ? { password: url.password } : {}),
     },
     defaultJobOptions: DEFAULT_JOB_OPTIONS,
-  })
+  }
+}
+
+export function createIngestQueue(redisUrl: string) {
+  return new Queue<IngestJobMessage>(QUEUE_NAMES.ingest, queueOptions(redisUrl))
 }
 
 export function createCompileQueue(redisUrl: string) {
-  const url = new URL(redisUrl)
-  return new Queue<CompileJobMessage>(QUEUE_NAMES.compile, {
-    connection: {
-      host: url.hostname,
-      port: Number(url.port) || 6379,
-      ...(url.password ? { password: url.password } : {}),
-    },
-    defaultJobOptions: DEFAULT_JOB_OPTIONS,
-  })
+  return new Queue<CompileJobMessage>(QUEUE_NAMES.compile, queueOptions(redisUrl))
 }

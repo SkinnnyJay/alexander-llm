@@ -1,6 +1,6 @@
 import { realpathSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
-import { createError } from "@alexander-llm/errors"
+import { pathEscape, policyDenied } from "../errors"
 
 const PREFIXES = ["raw/", "wiki/", "system/"] as const
 
@@ -12,15 +12,11 @@ export function normalizeVaultRelPath(relPath: string): string {
 export function assertAllowedVaultWritePath(relPath: string): void {
   const n = normalizeVaultRelPath(relPath)
   if (!n || n.includes("..") || n.startsWith("/")) {
-    throw createError("POLICY_DENIED", "domain", `Invalid vault path: ${relPath}`)
+    throw policyDenied(`Invalid vault path: ${relPath}`)
   }
   const allowed = PREFIXES.some((p) => n.startsWith(p))
   if (!allowed) {
-    throw createError(
-      "POLICY_DENIED",
-      "domain",
-      `Writes must be under raw/, wiki/, or system/: ${relPath}`,
-    )
+    throw policyDenied(`Writes must be under raw/, wiki/, or system/: ${relPath}`)
   }
 }
 
@@ -45,10 +41,6 @@ export function assertInsideVault(vaultRoot: string, fullPath: string): void {
   }
   const rel = relative(realVault, realTarget)
   if (rel.startsWith("..") || rel.startsWith("/")) {
-    throw createError(
-      "PATH_ESCAPE",
-      "domain",
-      `Path escapes vault root after symlink resolution: ${fullPath}`,
-    )
+    throw pathEscape(`Path escapes vault root after symlink resolution: ${fullPath}`)
   }
 }

@@ -3,6 +3,6 @@ export async function compileRunPage(
   sourceId: string,
 ): Promise<{ title: string; content: string; claimIds: string[]; mode: "passthrough" }> {
   const titleMatch = rawContent.match(/^#\s+(.+)$/m)
-  const title = titleMatch ? titleMatch[1]!.trim() : `Run ${sourceId}`
+  const title = titleMatch?.[1]?.trim() ?? `Run ${sourceId}`
   return { title, content: rawContent, claimIds: [], mode: "passthrough" }
 }

@@ -4,12 +4,13 @@ import { parse as parseYaml } from "yaml"
 import { type CompendiumConfig, CompendiumConfigSchema } from "./schema"
 
 const DEFAULT_NAMES = ["compendium.config.yaml", "compendium.config.yml"]
+const MAX_PARENT_DIRS = 20
 
 export function findConfigPath(startDir: string = process.cwd()): string | undefined {
   const explicit = process.env.COMPENDIUM_CONFIG_PATH
   if (explicit) return resolve(explicit)
   let dir = resolve(startDir)
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < MAX_PARENT_DIRS; i++) {
     for (const name of DEFAULT_NAMES) {
       const p = resolve(dir, name)
       if (existsSync(p)) return p
