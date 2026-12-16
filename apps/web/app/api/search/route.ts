@@ -1,6 +1,6 @@
+import { randomUUID } from "node:crypto"
 import { searchKnowledge } from "@alexander-llm/application"
 import { SearchHttpQuerySchema } from "@alexander-llm/contracts"
-import { randomUUID } from "crypto"
 import type { NextRequest } from "next/server"
 import { apiServerError } from "@/lib/server/api-error"
 import { applyRateLimit } from "@/lib/server/api-rate-limit"

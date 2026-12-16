@@ -1,6 +1,6 @@
+import { randomUUID } from "node:crypto"
 import { compilePage } from "@alexander-llm/application"
 import type { PageKind } from "@alexander-llm/domain"
-import { randomUUID } from "crypto"
 import { buildPorts } from "../di"
 
 export async function runCompile(sourceId: string, pageKind: PageKind = "concept") {

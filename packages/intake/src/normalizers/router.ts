@@ -1,4 +1,4 @@
-import { fileURLToPath } from "url"
+import { fileURLToPath } from "node:url"
 import { FETCH_TIMEOUT_MS } from "../constants"
 import { normalizeLocalPath } from "./file-local"
 import { toRawGistUrl } from "./gist"

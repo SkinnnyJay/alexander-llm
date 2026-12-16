@@ -1,3 +1,8 @@
+import { execFile } from "node:child_process"
+import { randomUUID } from "node:crypto"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
+import { promisify } from "node:util"
 import {
   ResearchConfigSchema,
   ServiceInputSchema,
@@ -5,11 +10,6 @@ import {
 } from "@alexander-llm/contracts"
 import { buildFrontmatter, buildPageVaultPath, generatePageId } from "@alexander-llm/domain"
 import { createError } from "@alexander-llm/errors"
-import { execFile } from "child_process"
-import { randomUUID } from "crypto"
-import { readFileSync } from "fs"
-import { resolve } from "path"
-import { promisify } from "util"
 import { parse as parseYaml } from "yaml"
 import { z } from "zod"
 import { RUNNER_DEFAULT_TIMEOUT_MS } from "../constants"
@@ -127,7 +127,7 @@ export async function runResearch(
       const res = await execFileAsync(cmd[0]!, cmd.slice(1), {
         maxBuffer: 32 * 1024 * 1024,
         timeout: dockerTimeoutMs,
-        env: { ...process.env, CI: process.env["CI"] ?? "" },
+        env: { ...process.env, CI: process.env.CI ?? "" },
       })
       stdout = res.stdout?.toString() ?? ""
       stderr = res.stderr?.toString() ?? ""
@@ -211,7 +211,7 @@ export async function runResearch(
         await execFileAsync(patchCmd[0]!, patchCmd.slice(1), {
           maxBuffer: 32 * 1024 * 1024,
           timeout: dockerTimeoutMs,
-          env: { ...process.env, CI: process.env["CI"] ?? "" },
+          env: { ...process.env, CI: process.env.CI ?? "" },
         })
       }
       patchApplied = true

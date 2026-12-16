@@ -123,7 +123,7 @@ describe("assertSafeRemoteUrlAsync", () => {
   })
 
   it("rejects when DNS resolves to private IP", async () => {
-    const dns = await import("dns")
+    const dns = await import("node:dns")
     const lookupSpy = vi.spyOn(dns.promises, "lookup")
     lookupSpy.mockResolvedValueOnce([{ address: "127.0.0.1", family: 4 }] as any)
 
@@ -135,7 +135,7 @@ describe("assertSafeRemoteUrlAsync", () => {
   })
 
   it("rejects when any resolved address is private", async () => {
-    const dns = await import("dns")
+    const dns = await import("node:dns")
     const lookupSpy = vi.spyOn(dns.promises, "lookup")
     lookupSpy.mockResolvedValueOnce([
       { address: "93.184.216.34", family: 4 },
@@ -150,7 +150,7 @@ describe("assertSafeRemoteUrlAsync", () => {
   })
 
   it("passes when DNS resolves to public IPs only", async () => {
-    const dns = await import("dns")
+    const dns = await import("node:dns")
     const lookupSpy = vi.spyOn(dns.promises, "lookup")
     lookupSpy.mockResolvedValueOnce([{ address: "93.184.216.34", family: 4 }] as any)
 

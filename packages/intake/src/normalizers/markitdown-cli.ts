@@ -1,7 +1,7 @@
-import { execFileSync } from "child_process"
-import { mkdtempSync, rmSync, writeFileSync } from "fs"
-import { tmpdir } from "os"
-import { join } from "path"
+import { execFileSync } from "node:child_process"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 
 /**
  * Microsoft MarkItDown is distributed as a **Python** CLI (`pip install 'markitdown[all]'`).
@@ -11,12 +11,12 @@ import { join } from "path"
  */
 
 export function markitdownDisabled(): boolean {
-  return process.env["COMPENDIUM_MARKITDOWN"] === "0"
+  return process.env.COMPENDIUM_MARKITDOWN === "0"
 }
 
 /** Extra CLI args after the binary (rarely needed). */
 export function buildMarkitdownArgs(filePath: string): string[] {
-  const endpoint = process.env["COMPENDIUM_MARKITDOWN_DOC_INTEL_ENDPOINT"]?.trim()
+  const endpoint = process.env.COMPENDIUM_MARKITDOWN_DOC_INTEL_ENDPOINT?.trim()
   if (endpoint) {
     return ["-d", "-e", endpoint, filePath]
   }
@@ -31,7 +31,7 @@ export function buildMarkitdownArgs(filePath: string): string[] {
  */
 export function runMarkitdownOnFile(filePath: string): string | null {
   if (markitdownDisabled()) return null
-  const bin = process.env["COMPENDIUM_MARKITDOWN_BIN"]?.trim() || "markitdown"
+  const bin = process.env.COMPENDIUM_MARKITDOWN_BIN?.trim() || "markitdown"
   try {
     const args = buildMarkitdownArgs(filePath)
     const out = execFileSync(bin, args, {

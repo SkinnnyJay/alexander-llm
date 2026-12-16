@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from "fs"
-import { join } from "path"
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 
 export interface SourceEntry {
   contentHash: string

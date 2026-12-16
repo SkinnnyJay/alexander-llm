@@ -1,8 +1,8 @@
+import { randomUUID } from "node:crypto"
 import type { VaultPort } from "@alexander-llm/application"
 import type { ServiceOutput } from "@alexander-llm/contracts"
 import { buildFrontmatter, buildPageVaultPath, generatePageId } from "@alexander-llm/domain"
 import { createError } from "@alexander-llm/errors"
-import { randomUUID } from "crypto"
 import { type CompileContext, compile } from "./compilers/index"
 
 export interface CompileInput {

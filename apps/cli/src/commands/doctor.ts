@@ -1,8 +1,8 @@
+import { execFileSync, spawnSync } from "node:child_process"
+import { copyFileSync, existsSync, readFileSync } from "node:fs"
+import { join, resolve } from "node:path"
 import { ensureVaultReady } from "@alexander-llm/vault"
 import chalk from "chalk"
-import { execFileSync, spawnSync } from "child_process"
-import { copyFileSync, existsSync, readFileSync } from "fs"
-import { join, resolve } from "path"
 
 export type CheckStatus = "ok" | "warn" | "fail"
 
@@ -142,9 +142,9 @@ function checkEnv(root: string): Check {
 }
 
 function checkLlmConsistency(): Check {
-  const openai = process.env["OPENAI_API_KEY"]
-  const anthropic = process.env["ANTHROPIC_API_KEY"]
-  const provider = process.env["COMP_LLM_PROVIDER"]
+  const openai = process.env.OPENAI_API_KEY
+  const anthropic = process.env.ANTHROPIC_API_KEY
+  const provider = process.env.COMP_LLM_PROVIDER
 
   const hasOpenai = Boolean(openai && openai.trim())
   const hasAnthropic = Boolean(anthropic && anthropic.trim())
@@ -216,7 +216,7 @@ function checkMarkitdown(root: string): Check {
 }
 
 async function checkRedis(): Promise<Check> {
-  const redisUrl = process.env["REDIS_URL"]
+  const redisUrl = process.env.REDIS_URL
   if (!redisUrl) {
     return {
       name: "redis",
@@ -226,7 +226,7 @@ async function checkRedis(): Promise<Check> {
   }
   try {
     const url = new URL(redisUrl)
-    const net = await import("net")
+    const net = await import("node:net")
     const host = url.hostname || "localhost"
     const port = Number(url.port) || 6379
     return await new Promise<Check>((resolve) => {
@@ -264,7 +264,7 @@ async function checkRedis(): Promise<Check> {
 }
 
 function checkVaultRemote(): Check {
-  const vaultPath = process.env["VAULT_PATH"] ?? "./labwiki/vault"
+  const vaultPath = process.env.VAULT_PATH ?? "./labwiki/vault"
   const resolved = resolve(vaultPath)
   try {
     const result = execFileSync("git", ["-C", resolved, "remote"], {
@@ -276,7 +276,7 @@ function checkVaultRemote(): Check {
         name: "vault-remote",
         status: "warn",
         message: "No git remote configured for vault (no offsite backup)",
-        fixHint: "git -C " + resolved + " remote add origin <url>  or use scripts/vault-backup.sh",
+        fixHint: `git -C ${resolved} remote add origin <url>  or use scripts/vault-backup.sh`,
       }
     }
     return {
@@ -315,7 +315,7 @@ function checkDocker(): Check {
 }
 
 export async function runDoctorChecks(root: string): Promise<DoctorReport> {
-  const vaultPath = process.env["VAULT_PATH"] ?? "./labwiki/vault"
+  const vaultPath = process.env.VAULT_PATH ?? "./labwiki/vault"
 
   const checks: Check[] = [
     checkNode(),
@@ -355,7 +355,7 @@ export async function runDoctorFix(root: string): Promise<void> {
     console.log(chalk.yellow("  ✗ .env.example not found — create .env manually"))
   }
 
-  const vaultPath = process.env["VAULT_PATH"] ?? "./labwiki/vault"
+  const vaultPath = process.env.VAULT_PATH ?? "./labwiki/vault"
   const resolved = resolve(vaultPath)
   const gitDir = join(resolved, ".git")
 

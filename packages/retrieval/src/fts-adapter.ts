@@ -10,8 +10,8 @@
  */
 /// <reference path="./pg.d.ts" />
 
-import { existsSync, readdirSync, readFileSync, statSync } from "fs"
-import { join, relative } from "path"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { join, relative } from "node:path"
 import { buildSearchSql, buildUpsertSql, type FtsHit, normaliseScores } from "./fts-helpers"
 
 function walkMarkdown(dir: string, base: string, out: string[]): void {

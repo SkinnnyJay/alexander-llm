@@ -1,7 +1,7 @@
+import { createHash, randomUUID } from "node:crypto"
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
 import { buildFrontmatter } from "@alexander-llm/domain"
 import { createError } from "@alexander-llm/errors"
-import { createHash, randomUUID } from "crypto"
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { LlmPort, RetrievalPort, VaultPort } from "../ports"
@@ -78,8 +78,7 @@ export async function answerQuestion(
   let synthesisCommitHash: string | undefined
 
   if (input.payload.writeSynthesis) {
-    const pageId =
-      "syn_" + createHash("sha256").update(input.payload.question).digest("hex").slice(0, 12)
+    const pageId = `syn_${createHash("sha256").update(input.payload.question).digest("hex").slice(0, 12)}`
     const vaultPath = `wiki/syntheses/${pageId}.md`
     const title = input.payload.synthesisTitle ?? `Q: ${input.payload.question.slice(0, 72)}`
     const now = new Date().toISOString()

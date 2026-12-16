@@ -1,4 +1,4 @@
-import dns from "dns"
+import dns from "node:dns"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { normalize } from "../src/normalizers/router"
 import {

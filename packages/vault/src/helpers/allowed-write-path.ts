@@ -1,6 +1,6 @@
+import { realpathSync } from "node:fs"
+import { join, relative, resolve } from "node:path"
 import { createError } from "@alexander-llm/errors"
-import { realpathSync } from "fs"
-import { join, relative, resolve } from "path"
 
 const PREFIXES = ["raw/", "wiki/", "system/"] as const
 

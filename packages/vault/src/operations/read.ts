@@ -1,7 +1,7 @@
+import { existsSync, readFileSync } from "node:fs"
+import { join, normalize, relative } from "node:path"
 import type { ReadPageInput, ReadRawInput, ServiceOutput } from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
-import { existsSync, readFileSync } from "fs"
-import { join, normalize, relative } from "path"
 import { assertInsideVault } from "../helpers/allowed-write-path"
 import { sourceIdToRawPath } from "../helpers/paths"
 

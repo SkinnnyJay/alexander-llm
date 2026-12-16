@@ -1,7 +1,7 @@
+import { randomUUID } from "node:crypto"
 import type { Watchlist } from "@alexander-llm/contracts"
 import { ServiceInputSchema, ServiceOutputSchema, WatchlistSchema } from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
-import { randomUUID } from "crypto"
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { RetrievalPort, VaultPort } from "../ports"

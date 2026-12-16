@@ -2,9 +2,9 @@
  * Ensures CLI tools for ingest: MarkItDown + PyMuPDF in repo `.venv`, optional Homebrew poppler/pandoc/tesseract.
  * Uses execFileSync only (no shell) for subprocesses.
  */
-import { execFileSync, spawnSync } from "child_process"
-import { appendFileSync, existsSync, readFileSync } from "fs"
-import { join } from "path"
+import { execFileSync, spawnSync } from "node:child_process"
+import { appendFileSync, existsSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 
 export function commandOnPath(cmd: string): boolean {
   const isWin = process.platform === "win32"

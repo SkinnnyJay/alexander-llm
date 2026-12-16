@@ -1,6 +1,6 @@
+import dns from "node:dns"
+import { BlockList, isIP } from "node:net"
 import { createError } from "@alexander-llm/errors"
-import dns from "dns"
-import { BlockList, isIP } from "net"
 
 const BLOCKED_HOSTS = new Set(["metadata.google.internal", "metadata.goog"])
 

@@ -1,5 +1,5 @@
+import { randomUUID } from "node:crypto"
 import type { Actor, CompileJobMessage, IngestJobMessage } from "@alexander-llm/contracts"
-import { randomUUID } from "crypto"
 
 export function buildIngestJobData(
   payload: IngestJobMessage["payload"],

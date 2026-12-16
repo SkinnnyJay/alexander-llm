@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs"
-import { tmpdir } from "os"
-import { join } from "path"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { DoctorReport } from "../../src/commands/doctor.js"
 
@@ -9,10 +9,10 @@ let tmpRoot: string
 
 afterEach(() => {
   if (tmpRoot) rmSync(tmpRoot, { recursive: true, force: true })
-  delete process.env["VAULT_PATH"]
-  delete process.env["OPENAI_API_KEY"]
-  delete process.env["ANTHROPIC_API_KEY"]
-  delete process.env["COMP_LLM_PROVIDER"]
+  delete process.env.VAULT_PATH
+  delete process.env.OPENAI_API_KEY
+  delete process.env.ANTHROPIC_API_KEY
+  delete process.env.COMP_LLM_PROVIDER
 })
 
 describe("runDoctorChecks", () => {
@@ -64,7 +64,7 @@ describe("runDoctorChecks", () => {
     tmpRoot = mkdtempSync(join(tmpdir(), "doctor-test-"))
     const fakeVault = join(tmpRoot, "vault")
     mkdirSync(fakeVault, { recursive: true })
-    process.env["VAULT_PATH"] = fakeVault
+    process.env.VAULT_PATH = fakeVault
 
     const { runDoctorChecks } = await import("../../src/commands/doctor.js")
     const report = await runDoctorChecks(tmpRoot)
@@ -78,7 +78,7 @@ describe("runDoctorChecks", () => {
     tmpRoot = mkdtempSync(join(tmpdir(), "doctor-test-"))
     const fakeVault = join(tmpRoot, "vault")
     mkdirSync(fakeVault, { recursive: true })
-    process.env["VAULT_PATH"] = fakeVault
+    process.env.VAULT_PATH = fakeVault
     const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true)
 
     const { runDoctorChecks } = await import("../../src/commands/doctor.js")
@@ -90,9 +90,9 @@ describe("runDoctorChecks", () => {
 
   it("llm check warns when both keys set but no provider", async () => {
     tmpRoot = mkdtempSync(join(tmpdir(), "doctor-test-"))
-    process.env["OPENAI_API_KEY"] = "sk-test-openai"
-    process.env["ANTHROPIC_API_KEY"] = "sk-ant-test"
-    delete process.env["COMP_LLM_PROVIDER"]
+    process.env.OPENAI_API_KEY = "sk-test-openai"
+    process.env.ANTHROPIC_API_KEY = "sk-ant-test"
+    delete process.env.COMP_LLM_PROVIDER
 
     const { runDoctorChecks } = await import("../../src/commands/doctor.js")
     const report = await runDoctorChecks(tmpRoot)

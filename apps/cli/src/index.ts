@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto"
+import { readFileSync } from "node:fs"
+import { basename, dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 import {
   answerQuestion,
   compileInboxBatch,
@@ -20,11 +24,7 @@ import { PageKindSchema } from "@alexander-llm/domain"
 import { createLogger } from "@alexander-llm/logging"
 import chalk from "chalk"
 import { Command } from "commander"
-import { randomUUID } from "crypto"
 import { config as loadDotenv } from "dotenv"
-import { readFileSync } from "fs"
-import { basename, dirname, join, resolve } from "path"
-import { fileURLToPath } from "url"
 import { z } from "zod"
 import { printDoctorReport, runDoctorChecks, runDoctorFix } from "./commands/doctor.js"
 import { runOnboard } from "./commands/onboard.js"
@@ -62,11 +62,11 @@ function printZodError(cmd: string, err: z.ZodError): void {
 
 function emitIngestJson(r: Awaited<ReturnType<typeof ingestSource>>): void {
   if (!r.ok) {
-    process.stdout.write(JSON.stringify({ ok: false, error: r.error.message }) + "\n")
+    process.stdout.write(`${JSON.stringify({ ok: false, error: r.error.message })}\n`)
     process.exit(1)
   }
   process.stdout.write(
-    JSON.stringify({ ok: true, sourceId: r.data.sourceId, isDuplicate: r.data.isDuplicate }) + "\n",
+    `${JSON.stringify({ ok: true, sourceId: r.data.sourceId, isDuplicate: r.data.isDuplicate })}\n`,
   )
 }
 
@@ -121,7 +121,7 @@ function createIngestBatchCliHooks(title: string): IngestBatchHooks {
     onFileStart: ({ file, index, total }) => {
       const name = basename(file)
       const pathLine = name === file ? "" : chalk.dim(`\n             ${file}`)
-      console.log(chalk.cyan(`  [${index}/${total}]`) + ` ${name}` + pathLine)
+      console.log(`${chalk.cyan(`  [${index}/${total}]`)} ${name}${pathLine}`)
     },
     onFileComplete: ({ outcome, sourceId, message }) => {
       if (outcome === "processed") {
@@ -638,7 +638,7 @@ program
   .command("queue-compile <sourceId> [pageKind]")
   .description("Enqueue a compile job via BullMQ (requires REDIS_URL)")
   .action(async (sourceId: string, pageKindArg = "concept") => {
-    const redisUrl = process.env["REDIS_URL"]
+    const redisUrl = process.env.REDIS_URL
     if (!redisUrl) {
       console.error(
         chalk.red(

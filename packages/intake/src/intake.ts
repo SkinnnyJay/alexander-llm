@@ -1,7 +1,7 @@
+import { randomUUID } from "node:crypto"
 import type { VaultPort } from "@alexander-llm/application"
 import type { ServiceOutput } from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
-import { randomUUID } from "crypto"
 import { contentToContentHash, contentToSourceId } from "./helpers/source-id"
 import { normalize } from "./normalizers/index"
 import type { IngestProfile } from "./normalizers/router"

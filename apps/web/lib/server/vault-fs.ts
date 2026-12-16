@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "fs"
-import { join, normalize, relative } from "path"
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs"
+import { join, normalize, relative } from "node:path"
 
 const TOP = ["raw", "wiki", "system"] as const
 

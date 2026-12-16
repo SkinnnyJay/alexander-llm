@@ -11,8 +11,8 @@ const redactPaths = [
 ]
 
 export function createLogger(name = "compendium"): Logger {
-  const level = process.env["LOG_LEVEL"] ?? "info"
-  const isDev = process.env["NODE_ENV"] !== "production"
+  const level = process.env.LOG_LEVEL ?? "info"
+  const isDev = process.env.NODE_ENV !== "production"
   const usePretty = isDev && typeof process.stdout.isTTY === "boolean" && process.stdout.isTTY
 
   const opts: pino.LoggerOptions = {

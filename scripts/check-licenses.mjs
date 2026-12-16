@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { readdirSync, readFileSync, statSync } from "fs"
-import { join } from "path"
+import { readdirSync, readFileSync, statSync } from "node:fs"
+import { join } from "node:path"
 
 const roots = ["package.json", "apps", "packages"]
 const missing = []
@@ -28,7 +28,7 @@ for (const root of ["apps", "packages"]) {
 }
 
 if (missing.length) {
-  console.error("License check failed:\n" + missing.map((m) => `  - ${m}`).join("\n"))
+  console.error(`License check failed:\n${missing.map((m) => `  - ${m}`).join("\n")}`)
   process.exit(1)
 }
 console.log("licenses:check OK (MIT on root + workspace packages)")

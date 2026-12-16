@@ -1,6 +1,6 @@
+import { randomUUID } from "node:crypto"
 import type { VaultPort } from "@alexander-llm/application"
 import { createError } from "@alexander-llm/errors"
-import { randomUUID } from "crypto"
 import { describe, expect, it, vi } from "vitest"
 import { Processing } from "../src/processing"
 

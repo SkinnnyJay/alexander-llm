@@ -1,7 +1,7 @@
-import { randomUUID } from "crypto"
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "fs"
-import { tmpdir } from "os"
-import { join } from "path"
+import { randomUUID } from "node:crypto"
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { assertAllowedVaultWritePath, assertInsideVault } from "../src/helpers/allowed-write-path"
 

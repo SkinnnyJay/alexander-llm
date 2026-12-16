@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, statSync } from "fs"
-import { join, resolve } from "path"
+import { existsSync, mkdirSync, statSync } from "node:fs"
+import { join, resolve } from "node:path"
 import { simpleGit } from "simple-git"
 
 function hasOwnGitMetadata(dir: string): boolean {
@@ -21,8 +21,8 @@ export async function ensureVaultReady(vaultPath: string): Promise<string> {
   if (!hasOwnGitMetadata(resolved)) {
     const git = simpleGit(resolved)
     await git.init(["--initial-branch=main"])
-    const name = process.env["VAULT_AUTHOR_NAME"] ?? "Compendium Agent"
-    const email = process.env["VAULT_AUTHOR_EMAIL"] ?? "agent@compendium.local"
+    const name = process.env.VAULT_AUTHOR_NAME ?? "Compendium Agent"
+    const email = process.env.VAULT_AUTHOR_EMAIL ?? "agent@compendium.local"
     await git.addConfig("user.name", name)
     await git.addConfig("user.email", email)
   }

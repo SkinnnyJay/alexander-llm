@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+import { readFileSync } from "node:fs"
 import {
   answerQuestion,
   compilePage,
@@ -15,9 +17,7 @@ import { PageKindSchema } from "@alexander-llm/domain"
 import { createLogger } from "@alexander-llm/logging"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
-import { randomUUID } from "crypto"
 import { config as loadDotenv } from "dotenv"
-import { readFileSync } from "fs"
 import { z } from "zod"
 import { buildPorts } from "./di"
 import { assertLocalInputInSandbox, assertPathInSandbox, assertUriSandbox } from "./path-sandbox"

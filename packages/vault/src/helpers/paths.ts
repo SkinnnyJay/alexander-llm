@@ -1,4 +1,4 @@
-import { join } from "path"
+import { join } from "node:path"
 
 export function sourceIdToRawPath(sourceId: string): string {
   return join("raw", `${sourceId}.md`)

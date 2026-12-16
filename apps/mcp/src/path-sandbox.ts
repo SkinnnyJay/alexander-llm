@@ -1,6 +1,6 @@
-import { lstatSync, realpathSync } from "fs"
-import { basename, dirname, join, relative, resolve } from "path"
-import { fileURLToPath } from "url"
+import { lstatSync, realpathSync } from "node:fs"
+import { basename, dirname, join, relative, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 
 const allowedRoots: string[] = []
 

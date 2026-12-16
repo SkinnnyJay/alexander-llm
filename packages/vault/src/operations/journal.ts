@@ -1,7 +1,7 @@
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import type { AppendJournalInput, ServiceOutput } from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "fs"
-import { join } from "path"
 import type { SimpleGit } from "simple-git"
 import { formatCommitMessage } from "../helpers/commit-message"
 
@@ -21,13 +21,13 @@ export async function appendJournal(
     const lines = input.payload.entries.map((e) => JSON.stringify({ ...e, committedAt: flushAt }))
 
     if (!existsSync(jsonlPath)) writeFileSync(jsonlPath, "")
-    appendFileSync(jsonlPath, lines.join("\n") + "\n", "utf-8")
+    appendFileSync(jsonlPath, `${lines.join("\n")}\n`, "utf-8")
 
     const logLines = input.payload.entries.map(
       (e) => `- **${e.eventKind}** \`${e.entityId}\` — ${e.summary} _(${e.occurredAt})_`,
     )
     if (!existsSync(logPath)) writeFileSync(logPath, "# Log\n\n")
-    appendFileSync(logPath, logLines.join("\n") + "\n", "utf-8")
+    appendFileSync(logPath, `${logLines.join("\n")}\n`, "utf-8")
 
     await git.add(["system/journal.jsonl", "system/log.md"])
     const subject =

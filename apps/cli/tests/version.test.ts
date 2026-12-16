@@ -1,6 +1,6 @@
-import { execFileSync } from "child_process"
-import { readFileSync } from "fs"
-import { fileURLToPath } from "url"
+import { execFileSync } from "node:child_process"
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 const BIN = fileURLToPath(new URL("../bin/compendium.cjs", import.meta.url))

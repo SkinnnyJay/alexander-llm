@@ -1,8 +1,8 @@
-import { execFileSync } from "child_process"
-import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "fs"
-import { tmpdir } from "os"
-import { join } from "path"
-import { fileURLToPath } from "url"
+import { execFileSync } from "node:child_process"
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { afterAll, describe, expect, it } from "vitest"
 
 const SCRIPT = fileURLToPath(new URL("../../../scripts/vault-backup.sh", import.meta.url))
@@ -10,7 +10,7 @@ const base = mkdtempSync(join(tmpdir(), "vault-backup-"))
 const vault = join(base, "vault")
 mkdirSync(vault)
 mkdirSync(join(base, "backups"))
-const env = { PATH: process.env["PATH"] ?? "", HOME: base, VAULT_PATH: "vault" }
+const env = { PATH: process.env.PATH ?? "", HOME: base, VAULT_PATH: "vault" }
 const git = (...args: string[]) =>
   execFileSync(
     "git",

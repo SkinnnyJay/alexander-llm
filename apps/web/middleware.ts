@@ -11,7 +11,7 @@ const AUTH_PASSWORD = process.env.COMP_WEB_AUTH_PASSWORD ?? ""
 const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/auth/logout", "/api/health"]
 
 function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))
+  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 }
 
 function isStaticAsset(pathname: string): boolean {

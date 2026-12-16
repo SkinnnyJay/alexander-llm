@@ -75,7 +75,7 @@ describe("auth", () => {
     it("rejects tampered cookie", () => {
       const setCookie = createSessionCookie()
       const value = setCookie.split(";")[0]!
-      const tampered = value.slice(0, -4) + "aaaa"
+      const tampered = `${value.slice(0, -4)}aaaa`
       expect(verifySessionCookie(tampered)).toBe(false)
     })
 

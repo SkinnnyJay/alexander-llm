@@ -1,5 +1,5 @@
+import { randomUUID } from "node:crypto"
 import { ingestSource } from "@alexander-llm/application"
-import { randomUUID } from "crypto"
 import { buildPorts } from "../di"
 
 export async function runIngest(uri: string) {

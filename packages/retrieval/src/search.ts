@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "fs"
-import { join, relative, sep } from "path"
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs"
+import { join, relative, sep } from "node:path"
 
 export interface SearchHit {
   vaultPath: string

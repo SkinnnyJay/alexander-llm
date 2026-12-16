@@ -1,9 +1,9 @@
+import { randomUUID } from "node:crypto"
 import { compilePage } from "@alexander-llm/application"
 import { CompileJobMessageSchema } from "@alexander-llm/contracts"
 import { createLogger } from "@alexander-llm/logging"
 import { QUEUE_NAMES, redactRedisUrl } from "@alexander-llm/workers"
 import { Worker } from "bullmq"
-import { randomUUID } from "crypto"
 import { config as loadDotenv } from "dotenv"
 import { buildPorts } from "./di"
 
@@ -13,7 +13,7 @@ loadDotenv({ path: ".env.local", override: true, quiet: true })
 const logger = createLogger("worker")
 
 async function main() {
-  const redisUrl = process.env["REDIS_URL"]
+  const redisUrl = process.env.REDIS_URL
   if (!redisUrl) {
     logger.error("REDIS_URL is required to start the worker")
     process.exit(1)

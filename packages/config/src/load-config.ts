@@ -1,12 +1,12 @@
-import { existsSync, readFileSync } from "fs"
-import { dirname, resolve } from "path"
+import { existsSync, readFileSync } from "node:fs"
+import { dirname, resolve } from "node:path"
 import { parse as parseYaml } from "yaml"
 import { type CompendiumConfig, CompendiumConfigSchema } from "./schema"
 
 const DEFAULT_NAMES = ["compendium.config.yaml", "compendium.config.yml"]
 
 export function findConfigPath(startDir: string = process.cwd()): string | undefined {
-  const explicit = process.env["COMPENDIUM_CONFIG_PATH"]
+  const explicit = process.env.COMPENDIUM_CONFIG_PATH
   if (explicit) return resolve(explicit)
   let dir = resolve(startDir)
   for (let i = 0; i < 20; i++) {

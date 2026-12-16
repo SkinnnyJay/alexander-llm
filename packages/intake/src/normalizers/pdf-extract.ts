@@ -1,7 +1,7 @@
-import { execFileSync, spawnSync } from "child_process"
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "fs"
-import { tmpdir } from "os"
-import { join } from "path"
+import { execFileSync, spawnSync } from "node:child_process"
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { runMarkitdownOnBuffer, runMarkitdownOnFile } from "./markitdown-cli"
 import { runPyMuPdfExtractBuffer, runPyMuPdfExtractFile } from "./pymupdf-cli"
 
@@ -43,12 +43,12 @@ function ocrToolsAvailable(): boolean {
  * Enable with **`COMPENDIUM_PDF_OCR=1`**. Slow but works for scanned PDFs.
  */
 export function tryTesseractOcrFromPdfBuffer(buf: Buffer): string | null {
-  if (process.env["COMPENDIUM_PDF_OCR"] !== "1") return null
+  if (process.env.COMPENDIUM_PDF_OCR !== "1") return null
   if (!ocrToolsAvailable()) return null
 
   const maxPages = Math.min(
     500,
-    Math.max(1, parseInt(process.env["COMPENDIUM_PDF_OCR_MAX_PAGES"] || "100", 10) || 100),
+    Math.max(1, parseInt(process.env.COMPENDIUM_PDF_OCR_MAX_PAGES || "100", 10) || 100),
   )
 
   const dir = mkdtempSync(join(tmpdir(), "compendium-pdf-ocr-"))
@@ -217,7 +217,7 @@ export async function extractPdfToMarkdownBody(
         ? " **[PyMuPDF](https://pymupdf.readthedocs.io/)** (`pip install pymupdf` — included in the `pnpm run bootstrap` `.venv`): run CLI from repo root or set `COMPENDIUM_PYMUPDF_PYTHON` / `COMPENDIUM_PYMUPDF_SCRIPT`."
         : ""
     const ocrHint =
-      process.env["COMPENDIUM_PDF_OCR"] !== "1"
+      process.env.COMPENDIUM_PDF_OCR !== "1"
         ? " For **scanned** PDFs, set **`COMPENDIUM_PDF_OCR=1`** in `.env` (requires `pdftoppm` + `tesseract` on PATH — `brew install poppler tesseract`), then re-ingest."
         : ocrToolsAvailable()
           ? " OCR ran but still little text — try raising **`COMPENDIUM_PDF_OCR_MAX_PAGES`** or improve scan quality."

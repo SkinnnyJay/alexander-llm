@@ -1,5 +1,5 @@
-import { appendFileSync, mkdirSync } from "fs"
-import { dirname, join } from "path"
+import { appendFileSync, mkdirSync } from "node:fs"
+import { dirname, join } from "node:path"
 
 const REL = "system/policy-audit.jsonl"
 

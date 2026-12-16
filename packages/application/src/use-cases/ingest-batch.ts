@@ -1,5 +1,5 @@
-import { readdirSync, statSync } from "fs"
-import { join, resolve } from "path"
+import { readdirSync, statSync } from "node:fs"
+import { join, resolve } from "node:path"
 
 const MAX_BATCH_DEPTH = 12
 
@@ -39,9 +39,9 @@ function collectBatchFiles(
   return out
 }
 
+import { randomUUID } from "node:crypto"
 import { type Actor, ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
-import { randomUUID } from "crypto"
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { IntakePort, VaultPort } from "../ports"

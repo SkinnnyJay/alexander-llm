@@ -1,4 +1,4 @@
-import { createHash } from "crypto"
+import { createHash } from "node:crypto"
 
 const KIND_TO_FOLDER: Record<string, string> = {
   entity: "entities",
@@ -10,7 +10,7 @@ const KIND_TO_FOLDER: Record<string, string> = {
 
 export function generatePageId(pageKind: string, title: string, sourceIds: string[]): string {
   const input = pageKind + title + sourceIds.join(",")
-  return "pg_" + createHash("sha256").update(input).digest("hex").slice(0, 12)
+  return `pg_${createHash("sha256").update(input).digest("hex").slice(0, 12)}`
 }
 
 export function buildPageVaultPath(pageKind: string, pageId: string): string {

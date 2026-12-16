@@ -1,6 +1,6 @@
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs"
+import { join, resolve } from "node:path"
 import chalk from "chalk"
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "fs"
-import { join, resolve } from "path"
 import { printDoctorReport, runDoctorChecks, runDoctorFix } from "./doctor.js"
 
 export interface OnboardOptions {
@@ -51,7 +51,7 @@ async function promptAnswers(existing: Record<string, string>): Promise<OnboardA
   console.log(chalk.dim("This wizard configures your vault path and LLM provider."))
   console.log(chalk.dim("Settings are written to .env.local (never committed).\n"))
 
-  const defaultVault = existing["VAULT_PATH"] ?? DEFAULTS.vaultPath
+  const defaultVault = existing.VAULT_PATH ?? DEFAULTS.vaultPath
   const vaultPath = await input({
     message: "Vault path (local git repo for your knowledge base):",
     default: defaultVault,
@@ -64,7 +64,7 @@ async function promptAnswers(existing: Record<string, string>): Promise<OnboardA
       { name: "OpenAI", value: "openai" },
       { name: "Anthropic", value: "anthropic" },
     ],
-    default: (existing["COMP_LLM_PROVIDER"] ?? "none") as "openai" | "anthropic" | "none",
+    default: (existing.COMP_LLM_PROVIDER ?? "none") as "openai" | "anthropic" | "none",
   })
 
   let apiKey = ""
@@ -105,15 +105,15 @@ async function applyAnswers(root: string, answers: OnboardAnswers): Promise<void
   console.log(chalk.dim("\n  Wrote settings to .env.local"))
 
   // Update process.env so doctor checks see new values
-  process.env["VAULT_PATH"] = vaultPath
-  if (provider !== "none") process.env["COMP_LLM_PROVIDER"] = provider
+  process.env.VAULT_PATH = vaultPath
+  if (provider !== "none") process.env.COMP_LLM_PROVIDER = provider
   if (apiKey) {
     const envKey = provider === "openai" ? "OPENAI_API_KEY" : "ANTHROPIC_API_KEY"
     process.env[envKey] = apiKey
   }
 
-  const { existsSync: fsExistsSync } = await import("fs")
-  const { join: pathJoin } = await import("path")
+  const { existsSync: fsExistsSync } = await import("node:fs")
+  const { join: pathJoin } = await import("node:path")
   if (!fsExistsSync(pathJoin(resolvedVault, ".git"))) {
     console.log(chalk.dim(`\n  Initializing vault at ${resolvedVault}…`))
     const { ensureVaultReady } = await import("@alexander-llm/vault")
@@ -134,8 +134,8 @@ export async function runOnboard(opts: OnboardOptions): Promise<void> {
   if (defaults) {
     console.log(chalk.dim("  --defaults: using non-interactive defaults\n"))
     answers = {
-      vaultPath: existing["VAULT_PATH"] ?? DEFAULTS.vaultPath,
-      provider: (existing["COMP_LLM_PROVIDER"] as OnboardAnswers["provider"]) ?? DEFAULTS.provider,
+      vaultPath: existing.VAULT_PATH ?? DEFAULTS.vaultPath,
+      provider: (existing.COMP_LLM_PROVIDER as OnboardAnswers["provider"]) ?? DEFAULTS.provider,
       apiKey: DEFAULTS.apiKey,
     }
   } else {

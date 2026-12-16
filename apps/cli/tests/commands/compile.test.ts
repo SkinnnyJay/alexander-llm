@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs"
-import { tmpdir } from "os"
-import { join } from "path"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { simpleGit } from "simple-git"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -12,9 +12,9 @@ beforeEach(async () => {
   await git.init(["--initial-branch=main"])
   await git.addConfig("user.name", "Test")
   await git.addConfig("user.email", "test@test.com")
-  process.env["VAULT_PATH"] = tmpDir
-  process.env["VAULT_AUTHOR_NAME"] = "Test"
-  process.env["VAULT_AUTHOR_EMAIL"] = "test@test.com"
+  process.env.VAULT_PATH = tmpDir
+  process.env.VAULT_AUTHOR_NAME = "Test"
+  process.env.VAULT_AUTHOR_EMAIL = "test@test.com"
 
   const sourceId = "src_seeded000000"
   mkdirSync(join(tmpDir, "raw"), { recursive: true })
@@ -37,9 +37,9 @@ beforeEach(async () => {
 
 afterEach(() => {
   rmSync(tmpDir, { recursive: true, force: true })
-  delete process.env["VAULT_PATH"]
-  delete process.env["VAULT_AUTHOR_NAME"]
-  delete process.env["VAULT_AUTHOR_EMAIL"]
+  delete process.env.VAULT_PATH
+  delete process.env.VAULT_AUTHOR_NAME
+  delete process.env.VAULT_AUTHOR_EMAIL
 })
 
 it("compile command writes a wiki page to the vault", async () => {

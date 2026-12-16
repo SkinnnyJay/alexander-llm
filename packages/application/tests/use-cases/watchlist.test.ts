@@ -35,14 +35,12 @@ describe("listWatchlists", () => {
 
   it("returns watchlists when file exists", async () => {
     const vault = makeVaultMock({
-      readPage: vi
-        .fn()
-        .mockResolvedValue(
-          makeOkEnvelope({
-            content: JSON.stringify(SAMPLE_WATCHLISTS),
-            vaultPath: "system/watchlists.json",
-          }),
-        ),
+      readPage: vi.fn().mockResolvedValue(
+        makeOkEnvelope({
+          content: JSON.stringify(SAMPLE_WATCHLISTS),
+          vaultPath: "system/watchlists.json",
+        }),
+      ),
     })
 
     const r = await listWatchlists(
@@ -98,14 +96,12 @@ describe("upsertWatchlist", () => {
 
   it("updates existing watchlist by id", async () => {
     const vault = makeVaultMock({
-      readPage: vi
-        .fn()
-        .mockResolvedValue(
-          makeOkEnvelope({
-            content: JSON.stringify(SAMPLE_WATCHLISTS),
-            vaultPath: "system/watchlists.json",
-          }),
-        ),
+      readPage: vi.fn().mockResolvedValue(
+        makeOkEnvelope({
+          content: JSON.stringify(SAMPLE_WATCHLISTS),
+          vaultPath: "system/watchlists.json",
+        }),
+      ),
       writePage: vi
         .fn()
         .mockResolvedValue(
@@ -161,14 +157,12 @@ describe("runWatchlist", () => {
 
   it("searches each query and returns results", async () => {
     const vault = makeVaultMock({
-      readPage: vi
-        .fn()
-        .mockResolvedValue(
-          makeOkEnvelope({
-            content: JSON.stringify(SAMPLE_WATCHLISTS),
-            vaultPath: "system/watchlists.json",
-          }),
-        ),
+      readPage: vi.fn().mockResolvedValue(
+        makeOkEnvelope({
+          content: JSON.stringify(SAMPLE_WATCHLISTS),
+          vaultPath: "system/watchlists.json",
+        }),
+      ),
     })
 
     const retrieval: RetrievalPort = {

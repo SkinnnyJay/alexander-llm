@@ -1,5 +1,5 @@
+import { randomUUID } from "node:crypto"
 import { createLogger } from "@alexander-llm/logging"
-import { randomUUID } from "crypto"
 import { NextResponse } from "next/server"
 
 const logger = createLogger("web:api")

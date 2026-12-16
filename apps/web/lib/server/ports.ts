@@ -1,3 +1,4 @@
+import { dirname } from "node:path"
 import type { LlmPort, RetrievalPort } from "@alexander-llm/application"
 import type { CompendiumConfig } from "@alexander-llm/config"
 import {
@@ -12,7 +13,6 @@ import { type CompileContext, Processing } from "@alexander-llm/processing"
 import { completeText } from "@alexander-llm/providers"
 import { readSnippetsForHits, searchVault } from "@alexander-llm/retrieval"
 import { ensureVaultReady, GitVault } from "@alexander-llm/vault"
-import { dirname } from "path"
 
 export interface Ports {
   vault: GitVault

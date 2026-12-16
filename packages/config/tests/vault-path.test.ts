@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs"
-import { tmpdir } from "os"
-import { join, resolve } from "path"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 import { DEFAULT_VAULT_DIR_NAME, resolveVaultPath } from "../src/vault-path"
 
@@ -8,8 +8,8 @@ describe("resolveVaultPath", () => {
   const cwd = "/project/root"
 
   afterEach(() => {
-    delete process.env["VAULT_PATH"]
-    delete process.env["COMPENDIUM_CONFIG_PATH"]
+    delete process.env.VAULT_PATH
+    delete process.env.COMPENDIUM_CONFIG_PATH
   })
 
   it("uses default under cwd when no compendium.config is found", () => {
@@ -17,12 +17,12 @@ describe("resolveVaultPath", () => {
   })
 
   it("uses default when VAULT_PATH is empty or whitespace", () => {
-    process.env["VAULT_PATH"] = "  "
+    process.env.VAULT_PATH = "  "
     expect(resolveVaultPath(cwd)).toBe(resolve(cwd, DEFAULT_VAULT_DIR_NAME))
   })
 
   it("respects explicit VAULT_PATH", () => {
-    process.env["VAULT_PATH"] = "./custom/vault"
+    process.env.VAULT_PATH = "./custom/vault"
     expect(resolveVaultPath(cwd)).toBe(resolve(cwd, "./custom/vault"))
   })
 

@@ -1,3 +1,6 @@
+import { execFile } from "node:child_process"
+import { dirname } from "node:path"
+import { promisify } from "node:util"
 import type { LlmPort, RetrievalPort, RunnerPort } from "@alexander-llm/application"
 import { RUNNER_DEFAULT_TIMEOUT_MS } from "@alexander-llm/application"
 import type { CompendiumConfig } from "@alexander-llm/config"
@@ -13,9 +16,6 @@ import { type CompileContext, Processing } from "@alexander-llm/processing"
 import { completeText } from "@alexander-llm/providers"
 import { readSnippetsForHits, searchVault } from "@alexander-llm/retrieval"
 import { ensureVaultReady, GitVault } from "@alexander-llm/vault"
-import { execFile } from "child_process"
-import { dirname } from "path"
-import { promisify } from "util"
 
 const execFileAsync = promisify(execFile)
 
@@ -56,7 +56,7 @@ function buildRunnerAdapter(): RunnerPort {
       const res = await execFileAsync(cmd[0]!, cmd.slice(1), {
         maxBuffer: 32 * 1024 * 1024,
         timeout: timeoutMs,
-        env: { ...process.env, CI: process.env["CI"] ?? "" },
+        env: { ...process.env, CI: process.env.CI ?? "" },
       })
       return { stdout: res.stdout?.toString() ?? "", stderr: res.stderr?.toString() ?? "" }
     },

@@ -1,6 +1,6 @@
+import { randomUUID } from "node:crypto"
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
-import { randomUUID } from "crypto"
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { ProcessingPort, VaultPort } from "../ports"

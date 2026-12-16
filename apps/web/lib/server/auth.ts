@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "crypto"
+import { createHmac, timingSafeEqual } from "node:crypto"
 
 const COOKIE_NAME = "comp_session"
 const MAX_AGE_S = 60 * 60 * 24 * 7

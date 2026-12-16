@@ -1,7 +1,7 @@
-import { execFileSync } from "child_process"
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "fs"
-import { tmpdir } from "os"
-import { join } from "path"
+import { execFileSync } from "node:child_process"
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 
 /**
  * PyMuPDF (`pip install pymupdf`) — often stronger text/layout extraction than pdf.js alone.
@@ -9,17 +9,17 @@ import { join } from "path"
  */
 
 export function pymupdfDisabled(): boolean {
-  return process.env["COMPENDIUM_PYMUPDF"] === "0"
+  return process.env.COMPENDIUM_PYMUPDF === "0"
 }
 
 function defaultScriptPath(): string {
-  const fromEnv = process.env["COMPENDIUM_PYMUPDF_SCRIPT"]?.trim()
+  const fromEnv = process.env.COMPENDIUM_PYMUPDF_SCRIPT?.trim()
   if (fromEnv) return fromEnv
   return join(process.cwd(), "scripts", "pymupdf_extract.py")
 }
 
 function resolvePython(): string {
-  const fromEnv = process.env["COMPENDIUM_PYMUPDF_PYTHON"]?.trim()
+  const fromEnv = process.env.COMPENDIUM_PYMUPDF_PYTHON?.trim()
   if (fromEnv) return fromEnv
   const venvUnix = join(process.cwd(), ".venv", "bin", "python3")
   const venvUnixAlt = join(process.cwd(), ".venv", "bin", "python")

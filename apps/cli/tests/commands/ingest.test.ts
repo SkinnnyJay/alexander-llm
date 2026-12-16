@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync } from "fs"
-import { tmpdir } from "os"
-import { join } from "path"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { simpleGit } from "simple-git"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -12,9 +12,9 @@ beforeEach(async () => {
   await git.init(["--initial-branch=main"])
   await git.addConfig("user.name", "Test")
   await git.addConfig("user.email", "test@test.com")
-  process.env["VAULT_PATH"] = tmpDir
-  process.env["VAULT_AUTHOR_NAME"] = "Test"
-  process.env["VAULT_AUTHOR_EMAIL"] = "test@test.com"
+  process.env.VAULT_PATH = tmpDir
+  process.env.VAULT_AUTHOR_NAME = "Test"
+  process.env.VAULT_AUTHOR_EMAIL = "test@test.com"
   vi.stubGlobal(
     "fetch",
     vi.fn().mockResolvedValue({
@@ -26,9 +26,9 @@ beforeEach(async () => {
 
 afterEach(() => {
   rmSync(tmpDir, { recursive: true, force: true })
-  delete process.env["VAULT_PATH"]
-  delete process.env["VAULT_AUTHOR_NAME"]
-  delete process.env["VAULT_AUTHOR_EMAIL"]
+  delete process.env.VAULT_PATH
+  delete process.env.VAULT_AUTHOR_NAME
+  delete process.env.VAULT_AUTHOR_EMAIL
 })
 
 it("ingest command writes a raw file to the vault", async () => {

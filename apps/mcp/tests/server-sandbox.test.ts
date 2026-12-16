@@ -2,8 +2,6 @@
  * Drives the real MCP server over stdio from a throwaway working directory.
  */
 
-import { Client } from "@modelcontextprotocol/sdk/client/index.js"
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import {
   mkdirSync,
   mkdtempSync,
@@ -12,10 +10,12 @@ import {
   rmSync,
   symlinkSync,
   writeFileSync,
-} from "fs"
-import { tmpdir } from "os"
-import { join } from "path"
-import { fileURLToPath } from "url"
+} from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { Client } from "@modelcontextprotocol/sdk/client/index.js"
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 const BIN = fileURLToPath(new URL("../bin/mcp.cjs", import.meta.url))
@@ -65,7 +65,7 @@ beforeAll(async () => {
       args: [BIN],
       cwd: sandbox,
       env: {
-        PATH: process.env["PATH"] ?? "",
+        PATH: process.env.PATH ?? "",
         HOME: join(base, "home"),
         VAULT_PATH: join(base, "vault"),
         GIT_AUTHOR_NAME: "t",

@@ -1,15 +1,15 @@
 #!/usr/bin/env tsx
+import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { join, resolve } from "node:path"
 import { config } from "dotenv"
-import { existsSync, mkdirSync, writeFileSync } from "fs"
-import { join, resolve } from "path"
 import { simpleGit } from "simple-git"
 import { ensureVaultReady } from "../packages/vault/src/ensure-vault.ts"
 
 config({ quiet: true })
 
-const VAULT_PATH = resolve(process.env["VAULT_PATH"] ?? "./labwiki/vault")
-const VAULT_AUTHOR_NAME = process.env["VAULT_AUTHOR_NAME"] ?? "Compendium Agent"
-const VAULT_AUTHOR_EMAIL = process.env["VAULT_AUTHOR_EMAIL"] ?? "agent@compendium.local"
+const VAULT_PATH = resolve(process.env.VAULT_PATH ?? "./labwiki/vault")
+const VAULT_AUTHOR_NAME = process.env.VAULT_AUTHOR_NAME ?? "Compendium Agent"
+const VAULT_AUTHOR_EMAIL = process.env.VAULT_AUTHOR_EMAIL ?? "agent@compendium.local"
 
 const FOLDERS = [
   "raw",
