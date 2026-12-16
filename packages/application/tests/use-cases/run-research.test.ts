@@ -87,7 +87,7 @@ describe("runResearch", () => {
     }
     expect(vault.branch).toHaveBeenCalledOnce()
     expect(vault.writePage).toHaveBeenCalledOnce()
-    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]
     expect(writtenPage.payload.content).toContain('status: "verified"')
     expect(writtenPage.payload.content).toContain(`vaultPath: "${writtenPage.payload.vaultPath}"`)
     expect(vault.merge).toHaveBeenCalledWith(
@@ -124,7 +124,7 @@ describe("runResearch", () => {
       expect(result.data.metric).toBe(7.5)
       expect(result.data.judgeDecision).toBe("discard")
     }
-    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]
     expect(writtenPage.payload.content).toContain('status: "stale"')
     expect(writtenPage.payload.content).toContain(`vaultPath: "${writtenPage.payload.vaultPath}"`)
   })
@@ -180,7 +180,7 @@ describe("runResearch", () => {
       expect(result.data.judgeDecision).toBe("keep")
       expect(result.data.judgeRationale).toContain("No metric")
     }
-    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]
     expect(writtenPage.payload.content).toContain('status: "draft"')
     expect(vault.merge).not.toHaveBeenCalled()
   })
@@ -251,8 +251,8 @@ describe("runResearch", () => {
       expect(result.data.judgeDecision).toBe("keep")
     }
     expect(runner.exec).toHaveBeenCalledTimes(2)
-    const patchCall = (runner.exec as ReturnType<typeof vi.fn>).mock.calls[1]!
-    expect(patchCall[0]).toContain("apply-patch.js")
+    const patchCall = (runner.exec as ReturnType<typeof vi.fn>).mock.calls[1]
+    expect(patchCall?.[0]).toContain("apply-patch.js")
   })
 
   it("skips patchCommand on discard decision", async () => {
@@ -301,8 +301,8 @@ describe("runResearch", () => {
       { vault, config: CONFIG, repoRoot: REPO_ROOT, runner },
     )
 
-    const runCall = (runner.exec as ReturnType<typeof vi.fn>).mock.calls[0]![0] as string[]
-    const mountArg = runCall.find((a: string) => a.includes(":/work"))!
+    const runCall = (runner.exec as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as string[]
+    const mountArg = runCall.find((a: string) => a.includes(":/work"))
     expect(mountArg).not.toContain(":ro")
   })
 
@@ -325,8 +325,8 @@ describe("runResearch", () => {
       { vault, config: CONFIG, repoRoot: REPO_ROOT, runner },
     )
 
-    const runCall = (runner.exec as ReturnType<typeof vi.fn>).mock.calls[0]![0] as string[]
-    const mountArg = runCall.find((a: string) => a.includes(":/work"))!
+    const runCall = (runner.exec as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as string[]
+    const mountArg = runCall.find((a: string) => a.includes(":/work"))
     expect(mountArg).toContain(":ro")
   })
 })
@@ -352,7 +352,7 @@ describe("fixture research.yaml + metric parsing (no Docker)", () => {
     const re = new RegExp(cfg.metricRegex, "m")
     const m = fixtureOutput.match(re)
     expect(m).not.toBeNull()
-    expect(Number(m![1])).toBe(0.42)
+    expect(Number(m?.[1])).toBe(0.42)
   })
 
   it("fixture metric 0.42 is keep vs baseline 1.0 (lower is better)", () => {
@@ -361,6 +361,6 @@ describe("fixture research.yaml + metric parsing (no Docker)", () => {
     const metric = 0.42
     expect(cfg.better).toBe("lower")
     expect(cfg.baselineMetric).toBe(1.0)
-    expect(metric <= cfg.baselineMetric!).toBe(true)
+    expect(metric <= (cfg.baselineMetric ?? Number.NaN)).toBe(true)
   })
 })

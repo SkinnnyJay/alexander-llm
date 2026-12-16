@@ -73,15 +73,15 @@ describe("normaliseScores", () => {
       { vaultPath: "c.md", title: "C", snippet: "", score: 0.25 },
     ]
     const result = normaliseScores(hits)
-    expect(result[1]!.score).toBe(100)
-    expect(result[0]!.score).toBe(50)
-    expect(result[2]!.score).toBe(25)
+    expect(result[1]?.score).toBe(100)
+    expect(result[0]?.score).toBe(50)
+    expect(result[2]?.score).toBe(25)
   })
 
   it("handles all-zero scores", () => {
     const hits: FtsHit[] = [{ vaultPath: "a.md", title: "A", snippet: "", score: 0 }]
     const result = normaliseScores(hits)
-    expect(result[0]!.score).toBe(0)
+    expect(result[0]?.score).toBe(0)
   })
 
   it("preserves vaultPath and title", () => {
@@ -89,9 +89,9 @@ describe("normaliseScores", () => {
       { vaultPath: "wiki/concepts/pg_1.md", title: "Hello", snippet: "snip", score: 0.8 },
     ]
     const result = normaliseScores(hits)
-    expect(result[0]!.vaultPath).toBe("wiki/concepts/pg_1.md")
-    expect(result[0]!.title).toBe("Hello")
-    expect(result[0]!.snippet).toBe("snip")
-    expect(result[0]!.score).toBe(100)
+    expect(result[0]?.vaultPath).toBe("wiki/concepts/pg_1.md")
+    expect(result[0]?.title).toBe("Hello")
+    expect(result[0]?.snippet).toBe("snip")
+    expect(result[0]?.score).toBe(100)
   })
 })

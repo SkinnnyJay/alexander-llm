@@ -11,8 +11,41 @@ import { writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 
 const URL = process.env.LIGHTHOUSE_URL ?? "http://127.0.0.1:3000"
-const LCP_BUDGET_MS = Number(process.env.LIGHTHOUSE_LCP_BUDGET_MS ?? 4000)
+const DEFAULT_LCP_BUDGET_MS = 4000
+const LCP_BUDGET_MS = Number(process.env.LIGHTHOUSE_LCP_BUDGET_MS ?? DEFAULT_LCP_BUDGET_MS)
+const PERCENT = 100
 const OUT = resolve(process.cwd(), "docs/perf-baseline.md")
+
+const NOT_AVAILABLE = "n/a"
+
+function percent(score) {
+  return score == null ? NOT_AVAILABLE : (score * PERCENT).toFixed(0)
+}
+
+function milliseconds(value) {
+  return Number.isFinite(value) ? Math.round(value) : NOT_AVAILABLE
+}
+
+function baselineReport({ perf, a11y, best, lcp, tbt }) {
+  return `# Web perf baseline
+
+Measured: ${new Date().toISOString()}
+URL: \`${URL}\`
+Tool: Lighthouse (desktop, headless)
+
+| Metric | Value |
+|--------|------:|
+| Performance score | ${percent(perf)} |
+| Accessibility score | ${percent(a11y)} |
+| Best-practices score | ${percent(best)} |
+| LCP (ms) | ${milliseconds(lcp)} |
+| TBT (ms) | ${milliseconds(tbt)} |
+
+**Budget:** LCP ≤ ${LCP_BUDGET_MS} ms (override with \`LIGHTHOUSE_LCP_BUDGET_MS\`).
+
+Re-run: \`pnpm lighthouse:baseline\` (server must already be listening).
+`
+}
 
 async function main() {
   let lighthouse
@@ -43,24 +76,7 @@ async function main() {
     const lcp = lhr.audits["largest-contentful-paint"]?.numericValue ?? NaN
     const tbt = lhr.audits["total-blocking-time"]?.numericValue ?? NaN
 
-    const md = `# Web perf baseline
-
-Measured: ${new Date().toISOString()}
-URL: \`${URL}\`
-Tool: Lighthouse (desktop, headless)
-
-| Metric | Value |
-|--------|------:|
-| Performance score | ${perf == null ? "n/a" : (perf * 100).toFixed(0)} |
-| Accessibility score | ${a11y == null ? "n/a" : (a11y * 100).toFixed(0)} |
-| Best-practices score | ${best == null ? "n/a" : (best * 100).toFixed(0)} |
-| LCP (ms) | ${Number.isFinite(lcp) ? Math.round(lcp) : "n/a"} |
-| TBT (ms) | ${Number.isFinite(tbt) ? Math.round(tbt) : "n/a"} |
-
-**Budget:** LCP ≤ ${LCP_BUDGET_MS} ms (override with \`LIGHTHOUSE_LCP_BUDGET_MS\`).
-
-Re-run: \`pnpm lighthouse:baseline\` (server must already be listening).
-`
+    const md = baselineReport({ perf, a11y, best, lcp, tbt })
     writeFileSync(OUT, md)
     console.log(md)
     if (Number.isFinite(lcp) && lcp > LCP_BUDGET_MS) {

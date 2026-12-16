@@ -33,7 +33,7 @@ describe("completeText", () => {
     process.env.ANTHROPIC_API_KEY = "sk-ant-test"
     const config = loadCompendiumConfig(fileURLToPath(new URL(".", import.meta.url)))
     await completeText({ role: "answer", system: "sys", user: "hi", config })
-    const call = vi.mocked(generateText).mock.lastCall![0]
+    const call = vi.mocked(generateText).mock.lastCall?.[0]
     expect((call.model as { modelId: string }).modelId).toMatch(/^claude-/)
     expect(call.temperature).toBeUndefined()
   })
@@ -43,7 +43,7 @@ describe("completeText", () => {
     process.env.COMP_ANSWER_MODEL = "claude-sonnet-4-6"
     await completeText({ role: "answer", system: "sys", user: "hi", config: {} })
     delete process.env.COMP_ANSWER_MODEL
-    expect(vi.mocked(generateText).mock.lastCall![0].temperature).toBe(0.3)
+    expect(vi.mocked(generateText).mock.lastCall?.[0].temperature).toBe(0.3)
   })
 
   it("supports the debate role", async () => {

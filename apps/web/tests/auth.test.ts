@@ -67,14 +67,14 @@ describe("auth", () => {
 
     it("verifies a valid cookie", () => {
       const setCookie = createSessionCookie()
-      const value = setCookie.split(";")[0]!
+      const [value = ""] = setCookie.split(";")
       const cookieHeader = value
       expect(verifySessionCookie(cookieHeader)).toBe(true)
     })
 
     it("rejects tampered cookie", () => {
       const setCookie = createSessionCookie()
-      const value = setCookie.split(";")[0]!
+      const [value = ""] = setCookie.split(";")
       const tampered = `${value.slice(0, -4)}aaaa`
       expect(verifySessionCookie(tampered)).toBe(false)
     })
@@ -90,7 +90,7 @@ describe("auth", () => {
     it("rejects expired cookie", () => {
       vi.useFakeTimers()
       const setCookie = createSessionCookie()
-      const value = setCookie.split(";")[0]!
+      const [value = ""] = setCookie.split(";")
       vi.advanceTimersByTime(8 * 24 * 60 * 60 * 1000)
       expect(verifySessionCookie(value)).toBe(false)
       vi.useRealTimers()

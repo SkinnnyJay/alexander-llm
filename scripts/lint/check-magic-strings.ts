@@ -8,6 +8,7 @@ const SOURCE_PATTERNS = ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.
 const TEST_PATH = /(^|\/)(tests|e2e)\/|\.(test|spec)\.[cm]?[jt]sx?$/
 const WORKSPACE_ROOTS = new Set(["apps", "packages"])
 const ROOT_PACKAGE = "."
+const ENCODING = "utf8"
 
 /** The workspace package (apps/x, packages/x) or top-level folder that owns a file. */
 function packageOf(path: string): string {
@@ -46,7 +47,12 @@ function isExempt(node: ts.Node): boolean {
 }
 
 function collect(path: string, record: (value: string, location: string) => void): void {
-  const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true)
+  const source = ts.createSourceFile(
+    path,
+    readFileSync(path, ENCODING),
+    ts.ScriptTarget.Latest,
+    true,
+  )
   const visit = (node: ts.Node): void => {
     if (ts.isStringLiteralLike(node) && node.text.trim().length >= MIN_LENGTH && !isExempt(node)) {
       const { line } = source.getLineAndCharacterOfPosition(node.getStart(source))
@@ -59,7 +65,7 @@ function collect(path: string, record: (value: string, location: string) => void
 
 function sourceFiles(): string[] {
   const args = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"]
-  const output = execFileSync("git", [...args, ...SOURCE_PATTERNS], { encoding: "utf8" })
+  const output = execFileSync("git", [...args, ...SOURCE_PATTERNS], { encoding: ENCODING })
   return output.split("\0").filter((path) => path !== "" && !TEST_PATH.test(path))
 }
 

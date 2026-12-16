@@ -50,7 +50,7 @@ describe("listWatchlists", () => {
     expect(r.ok).toBe(true)
     if (r.ok) {
       expect(r.data.watchlists).toHaveLength(1)
-      expect(r.data.watchlists[0]!.name).toBe("ML Papers")
+      expect(r.data.watchlists[0]?.name).toBe("ML Papers")
     }
   })
 })
@@ -87,7 +87,7 @@ describe("upsertWatchlist", () => {
       expect(r.data.commitHash).toBe("abc123")
     }
     expect(vault.writePage).toHaveBeenCalledOnce()
-    const write = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    const write = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]
     expect(write.payload.vaultPath).toBe("system/watchlists.json")
     expect(JSON.parse(write.payload.content)).toEqual([
       expect.objectContaining({ name: "AI News", queries: ["GPT", "Claude"] }),
@@ -182,8 +182,8 @@ describe("runWatchlist", () => {
     expect(r.ok).toBe(true)
     if (r.ok) {
       expect(r.data.results).toHaveLength(2)
-      expect(r.data.results[0]!.query).toBe("machine learning")
-      expect(r.data.results[0]!.hitCount).toBe(1)
+      expect(r.data.results[0]?.query).toBe("machine learning")
+      expect(r.data.results[0]?.hitCount).toBe(1)
       expect(r.data.summary).toContain("ML Papers")
     }
     expect(retrieval.search).toHaveBeenCalledTimes(2)

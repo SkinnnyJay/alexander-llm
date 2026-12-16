@@ -97,7 +97,7 @@ describe("ingestBatch", () => {
     if (result.ok) {
       expect(result.data.processed).toBe(1)
       expect(result.data.errors).toHaveLength(1)
-      expect(result.data.errors[0]!.message).toBe("fetch error on file 2")
+      expect(result.data.errors[0]?.message).toBe("fetch error on file 2")
     }
   })
 

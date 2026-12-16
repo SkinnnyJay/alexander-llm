@@ -47,7 +47,7 @@ describe("healVault", () => {
     expect(r.ok).toBe(true)
     if (r.ok) {
       expect(r.data.repairs.length).toBeGreaterThan(0)
-      expect(r.data.repairs[0]!.action).toBe("created")
+      expect(r.data.repairs[0]?.action).toBe("created")
       expect(r.data.alreadyOk).toHaveLength(0)
     }
     expect(vault.writeRaw).toHaveBeenCalled()
@@ -72,7 +72,7 @@ describe("healVault", () => {
     expect(r.ok).toBe(true)
     if (r.ok) {
       expect(r.data.repairs.length).toBeGreaterThan(0)
-      expect(r.data.repairs[0]!.action).toContain("failed")
+      expect(r.data.repairs[0]?.action).toContain("failed")
     }
   })
 })

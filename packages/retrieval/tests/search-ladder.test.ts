@@ -73,7 +73,7 @@ describe("searchVault ladder", () => {
     const rawHit = hits.find((h) => h.vaultPath.startsWith("raw/"))
     expect(wikiHit).toBeDefined()
     expect(rawHit).toBeDefined()
-    expect(wikiHit!.score).toBeGreaterThan(rawHit!.score)
+    expect(wikiHit?.score).toBeGreaterThan(rawHit?.score)
   })
 
   it("finds raw-only content", async () => {

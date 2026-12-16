@@ -2,7 +2,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 
-const roots = ["package.json", "apps", "packages"]
+const MANIFEST = "package.json"
+const WORKSPACE_ROOTS = ["apps", "packages"]
 const missing = []
 
 function checkPkg(file) {
@@ -13,12 +14,12 @@ function checkPkg(file) {
   }
 }
 
-checkPkg("package.json")
-for (const root of ["apps", "packages"]) {
+checkPkg(MANIFEST)
+for (const root of WORKSPACE_ROOTS) {
   for (const name of readdirSync(root)) {
     const dir = join(root, name)
     if (!statSync(dir).isDirectory()) continue
-    const pkg = join(dir, "package.json")
+    const pkg = join(dir, MANIFEST)
     try {
       checkPkg(pkg)
     } catch {

@@ -7,6 +7,8 @@ import { ensureCliTools } from "./ensure-cli-tools"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, "..")
+const ENV_FILE = ".env"
+const ENV_EXAMPLE = ".env.example"
 
 function runPnpm(args: string[], label: string) {
   console.log(`\n→ ${label}`)
@@ -16,9 +18,9 @@ function runPnpm(args: string[], label: string) {
 async function main() {
   console.log("=== Compendium + LabWiki Setup ===\n")
 
-  if (!existsSync(resolve(ROOT, ".env"))) {
-    if (existsSync(resolve(ROOT, ".env.example"))) {
-      copyFileSync(resolve(ROOT, ".env.example"), resolve(ROOT, ".env"))
+  if (!existsSync(resolve(ROOT, ENV_FILE))) {
+    if (existsSync(resolve(ROOT, ENV_EXAMPLE))) {
+      copyFileSync(resolve(ROOT, ENV_EXAMPLE), resolve(ROOT, ENV_FILE))
       console.log("⚠ .env created from .env.example — fill in OPENAI_API_KEY before running")
     } else {
       console.warn("⚠ No .env or .env.example found")

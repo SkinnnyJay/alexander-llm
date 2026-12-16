@@ -48,7 +48,7 @@ describe("answerQuestion", () => {
     if (result.ok) {
       expect(result.data.answer).toContain("No LLM keys configured")
       expect(result.data.hits).toHaveLength(1)
-      expect(result.data.hits[0]!.vaultPath).toBe("wiki/concepts/foo.md")
+      expect(result.data.hits[0]?.vaultPath).toBe("wiki/concepts/foo.md")
     }
   })
 
@@ -122,7 +122,7 @@ describe("answerQuestion", () => {
       expect(result.data.synthesisCommitHash).toBe("abc123")
     }
     expect(vault.writePage).toHaveBeenCalledOnce()
-    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]![0]
+    const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]
     expect(writtenPage.payload.content).toContain(`vaultPath: "${writtenPage.payload.vaultPath}"`)
   })
 })

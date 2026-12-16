@@ -8,8 +8,7 @@ import { ensureVaultReady } from "../packages/vault/src/ensure-vault.ts"
 config({ quiet: true })
 
 const VAULT_PATH = resolve(process.env.VAULT_PATH ?? "./labwiki/vault")
-const VAULT_AUTHOR_NAME = process.env.VAULT_AUTHOR_NAME ?? "Compendium Agent"
-const VAULT_AUTHOR_EMAIL = process.env.VAULT_AUTHOR_EMAIL ?? "agent@compendium.local"
+const SHORT_SHA_CHARS = 8
 
 const FOLDERS = [
   "raw",
@@ -75,7 +74,7 @@ async function main() {
   }
 
   const head = await git.revparse(["HEAD"])
-  console.log(`\n✓ Vault ready at ${VAULT_PATH} (HEAD: ${head.slice(0, 8)})`)
+  console.log(`\n✓ Vault ready at ${VAULT_PATH} (HEAD: ${head.slice(0, SHORT_SHA_CHARS)})`)
 }
 
 main().catch((err) => {

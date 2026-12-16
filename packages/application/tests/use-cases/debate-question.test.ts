@@ -39,8 +39,8 @@ describe("debateQuestion", () => {
     expect(result.ok).toBe(true)
     if (result.ok) {
       expect(result.data.positions).toHaveLength(2)
-      expect(result.data.positions[0]!.stance).toBe("pro")
-      expect(result.data.positions[1]!.stance).toBe("con")
+      expect(result.data.positions[0]?.stance).toBe("pro")
+      expect(result.data.positions[1]?.stance).toBe("con")
       expect(result.data.synthesis).toContain("1 page(s)")
       expect(result.data.hits).toHaveLength(1)
     }
@@ -81,8 +81,8 @@ describe("debateQuestion", () => {
 
     expect(result.ok).toBe(true)
     if (result.ok) {
-      expect(result.data.positions[0]!.summary).toBe("Foo has strong evidence.")
-      expect(result.data.positions[1]!.summary).toBe("Bar has some merits.")
+      expect(result.data.positions[0]?.summary).toBe("Foo has strong evidence.")
+      expect(result.data.positions[1]?.summary).toBe("Bar has some merits.")
       expect(result.data.synthesis).toBe("Overall, Foo is better supported by vault evidence.")
     }
     expect(llm.completeText).toHaveBeenCalledOnce()

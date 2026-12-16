@@ -83,11 +83,11 @@ describe("Processing.compilePage", () => {
     expect(vault.writePage).toHaveBeenCalledTimes(2)
     expect(vault.appendJournal).toHaveBeenCalledOnce()
 
-    const pageWrite = vi.mocked(vault.writePage).mock.calls[0]![0]
-    expect(pageWrite.payload.content).toContain('compileMode: "passthrough"')
-    expect(pageWrite.payload.content).toContain(`vaultPath: "${pageWrite.payload.vaultPath}"`)
+    const pageWrite = vi.mocked(vault.writePage).mock.calls[0]?.[0]
+    expect(pageWrite?.payload.content).toContain('compileMode: "passthrough"')
+    expect(pageWrite?.payload.content).toContain(`vaultPath: "${pageWrite?.payload.vaultPath}"`)
 
-    const journal = vi.mocked(vault.appendJournal).mock.calls[0]![0]
-    expect(journal.payload.entries[0]!.meta).toMatchObject({ compileMode: "passthrough" })
+    const journal = vi.mocked(vault.appendJournal).mock.calls[0]?.[0]
+    expect(journal?.payload.entries[0]?.meta).toMatchObject({ compileMode: "passthrough" })
   })
 })

@@ -36,10 +36,10 @@ describe("searchKnowledge", () => {
     expect(result.ok).toBe(true)
     if (result.ok) {
       expect(result.data.hits).toHaveLength(1)
-      expect(result.data.hits[0]!.vaultPath).toBe("wiki/concepts/foo.md")
-      expect(result.data.hits[0]!.title).toBe("Foo")
-      expect(result.data.hits[0]!.snippet).toBe("relevant snippet")
-      expect("score" in result.data.hits[0]!).toBe(false)
+      expect(result.data.hits[0]?.vaultPath).toBe("wiki/concepts/foo.md")
+      expect(result.data.hits[0]?.title).toBe("Foo")
+      expect(result.data.hits[0]?.snippet).toBe("relevant snippet")
+      expect(result.data.hits[0]).not.toHaveProperty("score")
     }
     expect(retrieval.search).toHaveBeenCalledWith("/tmp/vault", "foo concept", 5)
   })

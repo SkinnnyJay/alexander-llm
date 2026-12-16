@@ -6,11 +6,21 @@ import { execFileSync, spawnSync } from "node:child_process"
 import { appendFileSync, existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 
+const UTF8 = "utf-8"
+const VENV_DIR = ".venv"
+const MARKITDOWN = "markitdown"
+const PYMUPDF = "pymupdf"
+const INSTALL = "install"
+const PYTHON3 = "python3"
+const SCRIPTS_DIR = "Scripts"
+const RISKY_PYTHON_MAJOR = 3
+const FIRST_RISKY_PYTHON_MINOR = 14
+
 export function commandOnPath(cmd: string): boolean {
   const isWin = process.platform === "win32"
   const r = isWin
-    ? spawnSync("where.exe", [cmd], { encoding: "utf-8" })
-    : spawnSync("which", [cmd], { encoding: "utf-8" })
+    ? spawnSync("where.exe", [cmd], { encoding: UTF8 })
+    : spawnSync("which", [cmd], { encoding: UTF8 })
   return r.status === 0
 }
 
@@ -24,7 +34,7 @@ function run(file: string, args: string[], cwd: string, label: string) {
  * (pip falls back to ancient 0.0.2 which has no `[all]` extra).
  */
 function pythonExecutableForVenv(): string | null {
-  const candidates = ["python3.12", "python3.11", "python3.10", "python3", "python"] as const
+  const candidates = ["python3.12", "python3.11", "python3.10", PYTHON3, "python"]
   for (const c of candidates) {
     if (commandOnPath(c)) return c
   }
@@ -38,13 +48,13 @@ function warnIfBleedingEdgeVenvPython(root: string, v: ReturnType<typeof venvPat
       v.python,
       ["-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
       {
-        encoding: "utf-8",
+        encoding: UTF8,
         cwd: root,
       },
     ).trim()
     const minor = Number(ver.split(".")[1])
     const major = Number(ver.split(".")[0])
-    if (major === 3 && minor >= 14) {
+    if (major === RISKY_PYTHON_MAJOR && minor >= FIRST_RISKY_PYTHON_MINOR) {
       console.warn(
         `\n⚠ .venv is Python ${ver}. MarkItDown's \`[all]\` extra often fails to resolve; install Python 3.12 then:\n   rm -rf .venv && pnpm setup:cli-tools\n`,
       )
@@ -55,22 +65,22 @@ function warnIfBleedingEdgeVenvPython(root: string, v: ReturnType<typeof venvPat
 }
 
 function venvPaths(root: string) {
-  const dir = join(root, ".venv")
+  const dir = join(root, VENV_DIR)
   if (process.platform === "win32") {
     return {
       dir,
-      python: join(dir, "Scripts", "python.exe"),
-      pip: join(dir, "Scripts", "pip.exe"),
-      markitdown: join(dir, "Scripts", "markitdown.exe"),
+      python: join(dir, SCRIPTS_DIR, "python.exe"),
+      pip: join(dir, SCRIPTS_DIR, "pip.exe"),
+      markitdown: join(dir, SCRIPTS_DIR, "markitdown.exe"),
     }
   }
   const bin = join(dir, "bin")
-  const python = existsSync(join(bin, "python3")) ? join(bin, "python3") : join(bin, "python")
+  const python = existsSync(join(bin, PYTHON3)) ? join(bin, PYTHON3) : join(bin, "python")
   return {
     dir,
     python,
     pip: join(bin, "pip"),
-    markitdown: join(bin, "markitdown"),
+    markitdown: join(bin, MARKITDOWN),
   }
 }
 
@@ -78,7 +88,7 @@ function appendMarkitdownBinEnv(root: string, binPath: string): void {
   for (const name of [".env", ".env.local"] as const) {
     const p = join(root, name)
     if (!existsSync(p)) continue
-    const c = readFileSync(p, "utf-8")
+    const c = readFileSync(p, UTF8)
     if (/^COMPENDIUM_MARKITDOWN_BIN=/m.test(c)) continue
     appendFileSync(
       p,
@@ -88,8 +98,83 @@ function appendMarkitdownBinEnv(root: string, binPath: string): void {
   }
 }
 
+interface Installer {
+  file: string
+  prefix: string[]
+  pipLabel: string
+  fallbackWarning: string
+  fallbackLabel: string
+}
+
+type Venv = ReturnType<typeof venvPaths>
+
+/** Uses the venv's pip script when present, otherwise `python -m pip`. */
+function installerFor(v: Venv): Installer {
+  if (existsSync(v.pip)) {
+    return {
+      file: v.pip,
+      prefix: [],
+      pipLabel: "Upgrading pip in .venv",
+      fallbackWarning:
+        "⚠ Falling back to unpinned markitdown (avoid — use Python 3.12 .venv if you see 0.0.x) …",
+      fallbackLabel: "Installing markitdown (fallback, no extras pin)",
+    }
+  }
+  return {
+    file: v.python,
+    prefix: ["-m", "pip"],
+    pipLabel: "Bootstrapping pip in .venv",
+    fallbackWarning: "⚠ Falling back to unpinned markitdown …",
+    fallbackLabel: "Installing markitdown (fallback)",
+  }
+}
+
+function pipInstall(installer: Installer, args: string[], root: string, label: string): void {
+  run(installer.file, [...installer.prefix, INSTALL, ...args], root, label)
+}
+
+function installMarkitdown(installer: Installer, root: string): void {
+  const attempt = (version: string) =>
+    pipInstall(
+      installer,
+      [`markitdown[all]>=${version}`],
+      root,
+      `Installing MarkItDown[all] (>=${version}) into .venv`,
+    )
+  try {
+    attempt("0.1.5")
+  } catch {
+    console.warn("⚠ markitdown[all]>=0.1.5 failed — trying markitdown[all]>=0.1.0 …")
+    try {
+      attempt("0.1.0")
+    } catch {
+      console.warn(installer.fallbackWarning)
+      pipInstall(installer, [MARKITDOWN], root, installer.fallbackLabel)
+    }
+  }
+}
+
+/** Creates `.venv` if needed; false when no suitable Python exists. */
+function createVenv(root: string, v: Venv): boolean {
+  const pyExe = pythonExecutableForVenv()
+  if (!pyExe) {
+    console.warn(
+      "✗ No suitable Python on PATH — cannot install MarkItDown. Install Python 3.10+ (recommended: `brew install python@3.12`).",
+    )
+    return false
+  }
+  if (existsSync(v.dir)) return true
+  run(
+    pyExe,
+    ["-m", "venv", VENV_DIR],
+    root,
+    `Creating .venv with ${pyExe} (PEP 668–safe; prefer 3.12 for MarkItDown)`,
+  )
+  return true
+}
+
 export function ensureMarkitdown(root: string): void {
-  if (commandOnPath("markitdown")) {
+  if (commandOnPath(MARKITDOWN)) {
     console.log("✓ markitdown on PATH")
     return
   }
@@ -102,91 +187,13 @@ export function ensureMarkitdown(root: string): void {
     return
   }
 
-  const pyExe = pythonExecutableForVenv()
-  if (!pyExe) {
-    console.warn(
-      "✗ No suitable Python on PATH — cannot install MarkItDown. Install Python 3.10+ (recommended: `brew install python@3.12`).",
-    )
-    return
-  }
-
-  if (!existsSync(v.dir)) {
-    run(
-      pyExe,
-      ["-m", "venv", ".venv"],
-      root,
-      `Creating .venv with ${pyExe} (PEP 668–safe; prefer 3.12 for MarkItDown)`,
-    )
-  }
-
+  if (!createVenv(root, v)) return
   warnIfBleedingEdgeVenvPython(root, v)
 
-  if (existsSync(v.pip)) {
-    run(v.pip, ["install", "-U", "pip"], root, "Upgrading pip in .venv")
-    run(v.pip, ["install", "pymupdf"], root, "Installing PyMuPDF (pymupdf) into .venv")
-    try {
-      run(
-        v.pip,
-        ["install", "markitdown[all]>=0.1.5"],
-        root,
-        "Installing MarkItDown[all] (>=0.1.5) into .venv",
-      )
-    } catch {
-      console.warn("⚠ markitdown[all]>=0.1.5 failed — trying markitdown[all]>=0.1.0 …")
-      try {
-        run(
-          v.pip,
-          ["install", "markitdown[all]>=0.1.0"],
-          root,
-          "Installing MarkItDown[all] (>=0.1.0) into .venv",
-        )
-      } catch {
-        console.warn(
-          "⚠ Falling back to unpinned markitdown (avoid — use Python 3.12 .venv if you see 0.0.x) …",
-        )
-        run(
-          v.pip,
-          ["install", "markitdown"],
-          root,
-          "Installing markitdown (fallback, no extras pin)",
-        )
-      }
-    }
-  } else {
-    run(v.python, ["-m", "pip", "install", "-U", "pip"], root, "Bootstrapping pip in .venv")
-    run(
-      v.python,
-      ["-m", "pip", "install", "pymupdf"],
-      root,
-      "Installing PyMuPDF (pymupdf) into .venv",
-    )
-    try {
-      run(
-        v.python,
-        ["-m", "pip", "install", "markitdown[all]>=0.1.5"],
-        root,
-        "Installing MarkItDown[all] (>=0.1.5) into .venv",
-      )
-    } catch {
-      console.warn("⚠ markitdown[all]>=0.1.5 failed — trying markitdown[all]>=0.1.0 …")
-      try {
-        run(
-          v.python,
-          ["-m", "pip", "install", "markitdown[all]>=0.1.0"],
-          root,
-          "Installing MarkItDown[all] (>=0.1.0) into .venv",
-        )
-      } catch {
-        console.warn("⚠ Falling back to unpinned markitdown …")
-        run(
-          v.python,
-          ["-m", "pip", "install", "markitdown"],
-          root,
-          "Installing markitdown (fallback)",
-        )
-      }
-    }
-  }
+  const installer = installerFor(v)
+  pipInstall(installer, ["-U", "pip"], root, installer.pipLabel)
+  pipInstall(installer, [PYMUPDF], root, "Installing PyMuPDF (pymupdf) into .venv")
+  installMarkitdown(installer, root)
 
   if (!existsSync(v.markitdown)) {
     console.warn("✗ markitdown not found under .venv after install — check errors above.")
@@ -207,16 +214,7 @@ function ensurePymupdfIntoVenv(root: string): void {
     return
   }
   try {
-    if (existsSync(v.pip)) {
-      run(v.pip, ["install", "pymupdf"], root, "Ensuring PyMuPDF (pymupdf) in .venv")
-    } else {
-      run(
-        v.python,
-        ["-m", "pip", "install", "pymupdf"],
-        root,
-        "Ensuring PyMuPDF (pymupdf) in .venv",
-      )
-    }
+    pipInstall(installerFor(v), [PYMUPDF], root, "Ensuring PyMuPDF (pymupdf) in .venv")
   } catch {
     console.warn("⚠ pip install pymupdf failed — PDF ingest may skip the PyMuPDF path.")
   }
@@ -234,7 +232,7 @@ function ensureBrewPackage(formula: string, binary: string, root: string): void 
     return
   }
   try {
-    run("brew", ["install", formula], root, `Installing ${formula} (provides ${binary})`)
+    run("brew", [INSTALL, formula], root, `Installing ${formula} (provides ${binary})`)
   } catch {
     console.warn(`⚠ brew install ${formula} failed — install manually if you need ${binary}.`)
   }

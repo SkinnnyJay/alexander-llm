@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -56,8 +56,8 @@ describe("runDoctorChecks", () => {
     tmpRoot = mkdtempSync(join(tmpdir(), "doctor-test-"))
     const { runDoctorChecks } = await import("../../src/commands/doctor.js")
     const report = await runDoctorChecks(tmpRoot)
-    const node = report.checks.find((c) => c.name === "node")!
-    expect(node.status).toBe("ok")
+    const node = report.checks.find((c) => c.name === "node")
+    expect(node?.status).toBe("ok")
   })
 
   it("vault check fails when VAULT_PATH has no .git", async () => {
@@ -68,9 +68,9 @@ describe("runDoctorChecks", () => {
 
     const { runDoctorChecks } = await import("../../src/commands/doctor.js")
     const report = await runDoctorChecks(tmpRoot)
-    const vaultCheck = report.checks.find((c) => c.name === "vault")!
+    const vaultCheck = report.checks.find((c) => c.name === "vault")
 
-    expect(vaultCheck.status).toBe("fail")
+    expect(vaultCheck?.status).toBe("fail")
     expect(report.critical).toBe(true)
   })
 
@@ -96,10 +96,10 @@ describe("runDoctorChecks", () => {
 
     const { runDoctorChecks } = await import("../../src/commands/doctor.js")
     const report = await runDoctorChecks(tmpRoot)
-    const llm = report.checks.find((c) => c.name === "llm")!
+    const llm = report.checks.find((c) => c.name === "llm")
 
-    expect(llm.status).toBe("warn")
-    expect(llm.message).toMatch(/COMP_LLM_PROVIDER/)
+    expect(llm?.status).toBe("warn")
+    expect(llm?.message).toMatch(/COMP_LLM_PROVIDER/)
   })
 
   it("--json shape: JSON.stringify round-trips cleanly", async () => {
