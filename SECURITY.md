@@ -10,6 +10,7 @@ Compendium + LabWiki default to **local / same-machine** use:
 
 - Web binds to `127.0.0.1` in local scripts (`pnpm dev` / `start:web`)
 - MCP stdio trusts the connecting IDE process. Tools reject file paths outside the server's working directory, except that `ingest_pdf` does not check a relative path that does not start with `./` or `../`
+- `ingest_batch` checks only the directory you pass it. It follows symbolic links inside that directory, so it can read files outside the working directory
 - Vault contents may be sent to LLM providers when keys are configured
 
 **Public mode** (`COMP_PUBLIC_MODE=1`): requires `COMP_WEB_AUTH_PASSWORD`, HMAC-signed session cookies (`Secure` in public/prod), and per-client rate limits. Set `COMP_TRUST_PROXY=1` only behind a reverse proxy that overwrites `X-Forwarded-For`. Restart the process after toggling public mode.

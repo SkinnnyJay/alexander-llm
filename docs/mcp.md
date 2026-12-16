@@ -14,7 +14,7 @@ The server speaks MCP over stdio. Start it with Node directly, because `pnpm` pr
 }
 ```
 
-Keep local files inside the server's working directory: the tools reject paths outside it (the exception is described in [SECURITY.md](../SECURITY.md)). It also reads `.env` and `.env.local` from there, so set the working directory to the repository if your client allows it.
+Keep local files inside the server's working directory: the tools reject paths outside it (the exceptions, including symbolic links under `ingest_batch`, are described in [SECURITY.md](../SECURITY.md)). It also reads `.env` and `.env.local` from there, so set the working directory to the repository if your client allows it.
 
 ## Tools
 
