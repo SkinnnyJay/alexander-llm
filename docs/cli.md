@@ -51,7 +51,7 @@ Run everything from the repository root.
 
 ## Configuration
 
-Environment variables are documented in [`.env.example`](../.env.example). Models and prompts are set in [`compendium.config.yaml`](../compendium.config.yaml). If both API keys are set, set `COMP_LLM_PROVIDER`.
+Environment variables are documented in [`.env.example`](../.env.example). Models and prompts are set in [`compendium.config.yaml`](../compendium.config.yaml). If both API keys are set, set `COMP_LLM_PROVIDER`. A role with no `model` uses `gpt-4o-mini` on OpenAI and `claude-haiku-5-5` on Anthropic. `temperature` applies to OpenAI only, because current Claude models reject it.
 
 ## Background compile worker
 

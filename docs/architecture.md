@@ -52,4 +52,4 @@ The default search reads `system/index.md`, then page frontmatter, then page bod
 
 ## Trust model
 
-The CLI, MCP server and web app are meant for local use. Public web access needs `COMP_PUBLIC_MODE=1`; see [Deploy and operations](ops-slo.md) and [SECURITY.md](../SECURITY.md).
+The CLI, MCP server and web app are meant for local use. Public web access needs `COMP_PUBLIC_MODE=1`; see [Deploy and operations](deploy.md) and [SECURITY.md](../SECURITY.md).

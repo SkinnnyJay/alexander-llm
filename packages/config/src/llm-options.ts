@@ -3,17 +3,23 @@ import { resolve } from "path"
 import type { CompendiumConfig } from "./schema"
 import { parseEnv, type ParsedEnv } from "./schema"
 
-export type LlmRole = "compiler" | "answer" | "judge" | "archivist" | "verify"
+export type LlmRole = "compiler" | "answer" | "judge" | "verify" | "debate"
+export type LlmProvider = "openai" | "anthropic"
 
-const FALLBACK: Record<LlmRole, { model: string; temperature: number; maxTokens: number }> = {
-  compiler: { model: "gpt-4o-mini", temperature: 0.2, maxTokens: 8192 },
-  answer: { model: "gpt-4o-mini", temperature: 0.3, maxTokens: 4096 },
-  judge: { model: "gpt-4o-mini", temperature: 0, maxTokens: 2048 },
-  archivist: { model: "gpt-4o-mini", temperature: 0.4, maxTokens: 4096 },
-  verify: { model: "gpt-4o-mini", temperature: 0, maxTokens: 2048 },
+const DEFAULT_MODELS: Record<LlmProvider, string> = {
+  openai: "gpt-4o-mini",
+  anthropic: "claude-haiku-5-5",
 }
 
-export function resolveLlmProvider(env: ParsedEnv = parseEnv()): "openai" | "anthropic" | null {
+const FALLBACK: Record<LlmRole, { model?: string; temperature: number; maxTokens: number }> = {
+  compiler: { temperature: 0.2, maxTokens: 8192 },
+  answer: { temperature: 0.3, maxTokens: 4096 },
+  judge: { temperature: 0, maxTokens: 2048 },
+  verify: { temperature: 0, maxTokens: 2048 },
+  debate: { temperature: 0.3, maxTokens: 4096 },
+}
+
+export function resolveLlmProvider(env: ParsedEnv = parseEnv()): LlmProvider | null {
   const hasO = Boolean(env.OPENAI_API_KEY)
   const hasA = Boolean(env.ANTHROPIC_API_KEY)
   if (hasO && !hasA) return "openai"
@@ -33,14 +39,11 @@ export function resolveLlmProvider(env: ParsedEnv = parseEnv()): "openai" | "ant
 export function getLlmOptions(
   role: LlmRole,
   config: CompendiumConfig,
-  env: ParsedEnv = parseEnv(),
+  provider: LlmProvider,
 ): { model: string; temperature: number; maxTokens: number } {
-  const fromFile = config.llm?.roles?.[role]
-  const envKey = `COMP_${role.toUpperCase()}_MODEL` as keyof ParsedEnv
-  const envModel = process.env[envKey as string]
-  const base = fromFile ?? FALLBACK[role]
+  const base = config.llm?.roles?.[role] ?? FALLBACK[role]
   return {
-    model: envModel ?? base.model,
+    model: process.env[`COMP_${role.toUpperCase()}_MODEL`] ?? base.model ?? DEFAULT_MODELS[provider],
     temperature: base.temperature,
     maxTokens: base.maxTokens,
   }

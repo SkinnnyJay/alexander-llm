@@ -40,7 +40,7 @@ export async function getPorts(): Promise<Ports> {
 
       const llm: LlmPort = {
         completeText: (params) =>
-          completeText({ role: params.role as never, system: loadPromptFile(getPromptPath(params.role as never, config, repoRoot), params.system), user: params.user, config }),
+          completeText({ role: params.role, system: loadPromptFile(getPromptPath(params.role, config, repoRoot), params.system), user: params.user, config }),
       }
 
       return { vault, intake, processing, retrieval, llm, config, repoRoot, vaultPath: resolvedPath }

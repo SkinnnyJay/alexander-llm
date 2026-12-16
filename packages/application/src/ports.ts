@@ -118,9 +118,11 @@ export interface RetrievalPort {
   ): Promise<string>
 }
 
+export type LlmPortRole = "answer" | "judge" | "verify" | "debate"
+
 export interface LlmPort {
   completeText(params: {
-    role: string
+    role: LlmPortRole
     system: string
     user: string
   }): Promise<string>

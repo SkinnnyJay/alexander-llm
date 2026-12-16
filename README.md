@@ -1,4 +1,4 @@
-# Compendium
+# Compendium (repo: alexander-llm)
 
 Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base that people and AI agents can read.
 
@@ -57,11 +57,11 @@ pnpm compendium answer -q "knowledge"
 
 Without an LLM key, `answer` lists the matching pages and their excerpts instead of writing a reply. Search matches text, so use words that appear in your pages.
 
-The vault is in `labwiki/vault` unless you set `VAULT_PATH`. A longer walkthrough is in [docs/demo.md](docs/demo.md).
+The vault is in `labwiki/vault` unless you set `VAULT_PATH`.
 
 ## Links
 
-- Docs: [CLI and configuration](docs/cli.md), [MCP server](docs/mcp.md), [LabWiki](docs/labwiki.md), [Deploy and operations](docs/ops-slo.md), [Architecture](docs/architecture.md)
+- Docs: [CLI and configuration](docs/cli.md), [MCP server](docs/mcp.md), [LabWiki](docs/labwiki.md), [Deploy and operations](docs/deploy.md), [Architecture](docs/architecture.md)
 - [Contributing](CONTRIBUTING.md) and [Code of conduct](CODE_OF_CONDUCT.md)
 - [Security](SECURITY.md)
 - [Changelog](CHANGELOG.md)

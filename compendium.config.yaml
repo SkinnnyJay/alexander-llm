@@ -1,29 +1,22 @@
 llm:
-  defaultProvider: openai
   roles:
     compiler:
-      model: gpt-4o-mini
       temperature: 0.2
       maxTokens: 8192
     answer:
-      model: gpt-4o-mini
       temperature: 0.3
       maxTokens: 4096
     judge:
-      model: gpt-4o-mini
       temperature: 0
       maxTokens: 2048
-    archivist:
-      model: gpt-4o-mini
-      temperature: 0.4
+    debate:
+      temperature: 0.3
       maxTokens: 4096
 
 prompts:
   compiler: agents/prompts/compiler.md
   answer: agents/prompts/answer.md
   judge: agents/prompts/judge.md
-  archivist: agents/prompts/archivist.md
-  curate: agents/prompts/curate.md
 
 intake:
   enableCrawl: false

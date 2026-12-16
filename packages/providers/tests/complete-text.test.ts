@@ -1,4 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest"
+import { fileURLToPath } from "url"
+import { generateText } from "ai"
+import { loadCompendiumConfig } from "@alexander-llm/config"
 import { completeText } from "../src/complete-text"
 
 vi.mock("ai", () => ({
@@ -24,5 +27,21 @@ describe("completeText", () => {
     process.env["OPENAI_API_KEY"] = "sk-test-key"
     const result = await completeText({ role: "compiler", system: "sys", user: "hi", config: {} })
     expect(result).toBe("mocked response")
+  })
+
+  it("sends a Claude model and no temperature when only ANTHROPIC_API_KEY is set", async () => {
+    process.env["ANTHROPIC_API_KEY"] = "sk-ant-test"
+    const config = loadCompendiumConfig(fileURLToPath(new URL(".", import.meta.url)))
+    await completeText({ role: "answer", system: "sys", user: "hi", config })
+    const call = vi.mocked(generateText).mock.lastCall![0]
+    expect((call.model as { modelId: string }).modelId).toMatch(/^claude-/)
+    expect(call.temperature).toBeUndefined()
+  })
+
+  it("supports the debate role", async () => {
+    process.env["OPENAI_API_KEY"] = "sk-test-key"
+    await expect(completeText({ role: "debate", system: "sys", user: "hi", config: {} })).resolves.toBe(
+      "mocked response",
+    )
   })
 })

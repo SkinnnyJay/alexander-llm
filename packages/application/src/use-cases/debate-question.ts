@@ -86,7 +86,7 @@ export async function debateQuestion(
     const user = `<question>\n${input.payload.question}\n</question>\n\n<vault-context>\n${context || "(no matching pages)"}\n</vault-context>`
     const raw = await ports.llm.completeText({ role: "debate", system: DEBATE_SYSTEM_PROMPT, user })
 
-    const parsed = JSON.parse(raw) as {
+    const parsed = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] ?? raw) as {
       pro: { summary: string; evidence: string[] }
       con: { summary: string; evidence: string[] }
       synthesis: string

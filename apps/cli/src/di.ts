@@ -35,7 +35,7 @@ function buildRetrievalAdapter(): RetrievalPort {
 function buildLlmAdapter(config: CompendiumConfig, repoRoot: string): LlmPort {
   return {
     completeText: (params) =>
-      completeText({ role: params.role as never, system: loadPromptFile(getPromptPath(params.role as never, config, repoRoot), params.system), user: params.user, config }),
+      completeText({ role: params.role, system: loadPromptFile(getPromptPath(params.role, config, repoRoot), params.system), user: params.user, config }),
   }
 }
 

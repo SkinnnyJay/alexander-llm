@@ -17,7 +17,7 @@ export async function completeText(params: CompleteTextParams): Promise<string> 
   if (!provider) {
     throw new Error("No LLM API keys configured")
   }
-  const opts = getLlmOptions(params.role, params.config, env)
+  const opts = getLlmOptions(params.role, params.config, provider)
 
   if (provider === "openai") {
     const key = env.OPENAI_API_KEY
@@ -40,7 +40,6 @@ export async function completeText(params: CompleteTextParams): Promise<string> 
     model: anthropic(opts.model),
     instructions: params.system,
     prompt: params.user,
-    temperature: opts.temperature,
     maxOutputTokens: opts.maxTokens,
   })
   return text

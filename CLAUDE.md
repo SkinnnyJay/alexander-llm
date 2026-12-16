@@ -10,24 +10,23 @@ Dependencies flow **inward only**:
 |------|----------|------|
 | 0 | `domain`, `contracts`, `errors` | No internal cross-imports between `domain` and `contracts` |
 | 1 | `application` | Use cases + port interfaces (`VaultPort`, `IntakePort`, `ProcessingPort`, …). **Never** import Ring 2 |
-| 2 | `vault`, `intake`, `processing`, `retrieval`, `providers`, `config`, `logging` | Implement ports; `intake` / `processing` / `vault` do **not** import each other — only ports |
-| 3 | `apps/cli`, `apps/web`, `apps/mcp` | DI wiring only. Adapters do not import other adapters |
+| 2 | `vault`, `intake`, `processing`, `retrieval`, `providers`, `config`, `logging`, `workers` | Implement ports and support code; `intake` / `processing` / `vault` do **not** import each other — only ports |
+| 3 | `apps/cli`, `apps/web`, `apps/mcp`, `apps/worker` | DI wiring only. Adapters do not import other adapters |
+
+`packages/store` holds the Zustand slices used by the web app.
 
 - Types: Zod schemas + `z.infer<>`. Do not hand-write duplicate interfaces for the same shape.
 - Wire shapes live in `contracts`; domain entities in `domain`; orchestration in `application` use cases.
 - New behavior: extend a use case or port — do not put business logic in CLI/MCP/web route handlers beyond parsing and calling use cases.
 
-## Repo facts agents get wrong
+## Repo facts
 
 - Package manager is **pnpm** (Node ≥ 22). Prefer root scripts (`pnpm test`, `pnpm typecheck`, `pnpm compendium …`, `pnpm lint`) over inventing `npx` / filter one-liners.
 - Vault lives at `VAULT_PATH` (default `./labwiki/vault`). It is a **nested git repo**, not monorepo files. Never commit vault contents into this repo; never "fix" vault data by editing ignored paths as if they were source.
 - `.env` / `.env.local` are secrets — never commit. Document new vars in `.env.example` only.
-- `scratchpad/` is local working notes — do not commit.
 - Commits use `<type>(<scope>): <summary>` (`feat` `fix` `chore` `refactor` `docs` `test`). Present tense, imperative, under 72 characters. Atomic by concern — not one mega-commit.
 
-## Anti-slop (this codebase)
-
-Refuse the default LLM patch pattern:
+## Change discipline
 
 - **No drive-by refactors** of ports, DI (`apps/*/src/di.ts`), or Zod schemas "while you're here."
 - **No new packages, frameworks, or config layers** unless the task requires them. Prefer the existing ring and an existing use case.

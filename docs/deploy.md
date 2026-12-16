@@ -19,16 +19,6 @@ Put it behind a TLS proxy: session cookies are marked `Secure` in public mode.
 
 The Docker Compose `web` service (profile `public`) uses this as its healthcheck.
 
-## Expected uptime
-
-Self-hosted, single-node. No HA guarantees.
-
-| Target | Value | Notes |
-|--------|-------|-------|
-| Availability | Best-effort (~99% during active use) | Single container; the compose file sets no restart policy, so add one or use systemd |
-| Recovery | Manual restart | No orchestrator; downtime = restart time |
-| Data loss | None — vault is git; backup via `scripts/vault-backup.sh` | Image is stateless; vault mounted read-only in public mode |
-
 ## Backup
 
 Run `pnpm backup:vault` (or `scripts/vault-backup.sh`) to create a git bundle. Restore:

@@ -83,6 +83,22 @@ describe("debateQuestion", () => {
     expect(llm.completeText).toHaveBeenCalledOnce()
   })
 
+  it("LLM path: accepts JSON wrapped in a code fence", async () => {
+    const llm: LlmPort = {
+      completeText: vi.fn().mockResolvedValue(
+        '```json\n{"pro":{"summary":"a","evidence":[]},"con":{"summary":"b","evidence":[]},"synthesis":"c"}\n```',
+      ),
+    }
+
+    const result = await debateQuestion(BASE_INPUT, {
+      vaultPath: VAULT_PATH,
+      retrieval: makeRetrievalMock(),
+      llm,
+    })
+
+    expect(result.ok).toBe(true)
+  })
+
   it("LLM failure: returns error envelope", async () => {
     const retrieval = makeRetrievalMock()
     const llm: LlmPort = {

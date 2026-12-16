@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 const LlmRoleOptionsSchema = z.object({
-  model: z.string(),
+  model: z.string().optional(),
   temperature: z.number().min(0).max(2).default(0.2),
   maxTokens: z.number().positive().default(8192),
 })
@@ -9,14 +9,13 @@ const LlmRoleOptionsSchema = z.object({
 export const CompendiumConfigSchema = z.object({
   llm: z
     .object({
-      defaultProvider: z.enum(["openai", "anthropic"]).optional(),
       roles: z
         .object({
           compiler: LlmRoleOptionsSchema.optional(),
           answer: LlmRoleOptionsSchema.optional(),
           judge: LlmRoleOptionsSchema.optional(),
-          archivist: LlmRoleOptionsSchema.optional(),
           verify: LlmRoleOptionsSchema.optional(),
+          debate: LlmRoleOptionsSchema.optional(),
         })
         .optional(),
     })
@@ -26,9 +25,8 @@ export const CompendiumConfigSchema = z.object({
       compiler: z.string().optional(),
       answer: z.string().optional(),
       judge: z.string().optional(),
-      archivist: z.string().optional(),
-      curate: z.string().optional(),
       verify: z.string().optional(),
+      debate: z.string().optional(),
     })
     .optional(),
   intake: z
