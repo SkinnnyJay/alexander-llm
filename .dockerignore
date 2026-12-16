@@ -11,6 +11,7 @@
 .env.local
 .env.*.local
 labwiki/
+compendium/vault/
 /vault/
 scratchpad/
 .tmp

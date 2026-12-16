@@ -33,6 +33,7 @@ scratchpad/
 
 # Nested vault git repos (monorepo holds docs only)
 labwiki/vault/
+compendium/vault/
 # Root-level vault data dir only (not packages/vault)
 /vault/
 
