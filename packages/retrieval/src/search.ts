@@ -1,5 +1,5 @@
-import { readFileSync, existsSync, readdirSync, statSync } from "fs"
-import { join, relative } from "path"
+import { readFileSync, existsSync, readdirSync, statSync, realpathSync } from "fs"
+import { join, relative, sep } from "path"
 
 export interface SearchHit {
   vaultPath: string
@@ -16,6 +16,13 @@ function walkMarkdown(dir: string, base: string, out: string[]): void {
     if (st.isDirectory()) walkMarkdown(full, base, out)
     else if (name.endsWith(".md")) out.push(relative(base, full).replace(/\\/g, "/"))
   }
+}
+
+/** True when `rel` exists and, with symlinks resolved, is still inside the vault. */
+function isInsideVault(vaultPath: string, rel: string): boolean {
+  const full = join(vaultPath, rel)
+  if (!existsSync(full)) return false
+  return realpathSync(full).startsWith(realpathSync(vaultPath) + sep)
 }
 
 function extractBacktickPaths(line: string): string[] {
@@ -73,8 +80,8 @@ export async function searchVault(vaultPath: string, query: string, limit = 12):
       const low = line.toLowerCase()
       if (!low.includes(q)) continue
       for (const vp of extractBacktickPaths(line)) {
+        if (!isInsideVault(vaultPath, vp)) continue
         const abs = join(vaultPath, vp)
-        if (!existsSync(abs)) continue
         const body = readFileSync(abs, "utf-8")
         upsert(byPath, {
           vaultPath: vp,
@@ -89,7 +96,7 @@ export async function searchVault(vaultPath: string, query: string, limit = 12):
   const wikiFiles: string[] = []
   walkMarkdown(join(vaultPath, "wiki"), vaultPath, wikiFiles)
   for (const rel of wikiFiles) {
-    if (byPath.has(rel)) continue
+    if (byPath.has(rel) || !isInsideVault(vaultPath, rel)) continue
     const full = join(vaultPath, rel)
     const content = readFileSync(full, "utf-8")
     const parsed = parseFrontmatter(content)
@@ -105,7 +112,7 @@ export async function searchVault(vaultPath: string, query: string, limit = 12):
   }
 
   for (const rel of wikiFiles) {
-    if (byPath.has(rel)) continue
+    if (byPath.has(rel) || !isInsideVault(vaultPath, rel)) continue
     const full = join(vaultPath, rel)
     const content = readFileSync(full, "utf-8")
     const body = parseFrontmatter(content)?.body ?? content
@@ -121,7 +128,7 @@ export async function searchVault(vaultPath: string, query: string, limit = 12):
   const rawFiles: string[] = []
   walkMarkdown(join(vaultPath, "raw"), vaultPath, rawFiles)
   for (const rel of rawFiles) {
-    if (byPath.has(rel)) continue
+    if (byPath.has(rel) || !isInsideVault(vaultPath, rel)) continue
     const full = join(vaultPath, rel)
     const content = readFileSync(full, "utf-8")
     if (!content.toLowerCase().includes(q)) continue
