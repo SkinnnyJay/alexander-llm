@@ -1,5 +1,6 @@
-import { resolve, relative } from "path"
-import { realpathSync } from "fs"
+import { basename, dirname, join, resolve, relative } from "path"
+import { lstatSync, realpathSync } from "fs"
+import { fileURLToPath } from "url"
 
 const allowedRoots: string[] = []
 
@@ -22,6 +23,22 @@ export function addAllowedRoot(root: string): void {
 }
 
 /**
+ * Real path of `resolved`, which may not exist yet: symlinks in the closest
+ * existing ancestor are still followed. Returns null for a link with no target.
+ */
+function realpathAllowingMissing(resolved: string): string | null {
+  try {
+    return realpathSync(resolved)
+  } catch {
+    if (lstatSync(resolved, { throwIfNoEntry: false })?.isSymbolicLink()) return null
+    const parent = dirname(resolved)
+    if (parent === resolved) return resolved
+    const realParent = realpathAllowingMissing(parent)
+    return realParent === null ? null : join(realParent, basename(resolved))
+  }
+}
+
+/**
  * Assert that `targetPath` resolves to a location inside the CWD subtree
  * (or an explicitly added allowlist root). Throws on escape.
  */
@@ -29,19 +46,25 @@ export function assertPathInSandbox(targetPath: string): string {
   if (targetPath.includes("\0")) {
     throw new Error(`Path contains null byte: "${targetPath}"`)
   }
-  const resolved = resolve(targetPath)
-  let real: string
-  try {
-    real = realpathSync(resolved)
-  } catch {
-    real = resolved
-  }
+  const real = realpathAllowingMissing(resolve(targetPath))
   const roots = getDefaultRoots()
   for (const root of roots) {
+    if (real === null) break
     const rel = relative(root, real)
     if (!rel.startsWith("..") && !rel.startsWith("/")) return real
   }
   throw new Error(
     `Path "${targetPath}" escapes the allowed sandbox. Allowed roots: ${roots.join(", ")}`,
   )
+}
+
+/** Sandbox check for an input that is read as a local path: a plain path or a file:// URI. */
+export function assertLocalInputInSandbox(input: string): void {
+  assertPathInSandbox(input.startsWith("file://") ? fileURLToPath(input) : input)
+}
+
+/** For tools that also take URLs: everything that is not http(s) is read as a local path. */
+export function assertUriSandbox(uri: string): void {
+  if (uri.startsWith("http://") || uri.startsWith("https://")) return
+  assertLocalInputInSandbox(uri)
 }

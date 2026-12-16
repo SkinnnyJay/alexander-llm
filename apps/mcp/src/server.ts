@@ -1,6 +1,6 @@
 import { config as loadDotenv } from "dotenv"
 import { randomUUID } from "crypto"
-import { fileURLToPath } from "url"
+import { readFileSync } from "fs"
 import { z } from "zod"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
@@ -20,20 +20,7 @@ import { createLogger } from "@alexander-llm/logging"
 import { resolveLlmProvider } from "@alexander-llm/config"
 import { buildPorts } from "./di"
 import { SearchKnowledgePayloadSchema } from "@alexander-llm/contracts"
-import { assertPathInSandbox } from "./path-sandbox"
-
-function looksLikeFsUri(uri: string): boolean {
-  if (uri.startsWith("file://")) return true
-  if (uri.startsWith("/") || uri.startsWith("./") || uri.startsWith("../")) return true
-  if (/^[a-zA-Z]:[\\/]/.test(uri)) return true
-  return false
-}
-
-function assertUriSandbox(uri: string): void {
-  if (!looksLikeFsUri(uri)) return
-  const path = uri.startsWith("file://") ? fileURLToPath(uri) : uri
-  assertPathInSandbox(path)
-}
+import { assertPathInSandbox, assertLocalInputInSandbox, assertUriSandbox } from "./path-sandbox"
 
 const SHELL_ENV_KEYS = ["VAULT_PATH", "COMP_LLM_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"] as const
 const shellEnv = new Map<string, string | undefined>()
@@ -50,6 +37,9 @@ for (const [key, v] of shellEnv) {
 }
 
 const logger = createLogger("mcp")
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8")) as {
+  version: string
+}
 
 function textResult(obj: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(obj, null, 2) }] }
@@ -59,10 +49,19 @@ function errResult(message: string) {
   return { isError: true as const, content: [{ type: "text" as const, text: message }] }
 }
 
+function isInSandbox(path: string): boolean {
+  try {
+    assertPathInSandbox(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
 const uriSchema = z.object({ uri: z.string().min(1) })
 
 async function main() {
-  const server = new McpServer({ name: "compendium", version: "0.0.1" })
+  const server = new McpServer({ name: "compendium", version })
   const p = await buildPorts()
 
   server.registerResource(
@@ -213,7 +212,7 @@ async function main() {
       const parsed = uriSchema.safeParse(args)
       if (!parsed.success) return errResult(parsed.error.message)
       try {
-        assertPathInSandbox(parsed.data.uri)
+        assertLocalInputInSandbox(parsed.data.uri)
       } catch (e) {
         return errResult(String(e))
       }
@@ -304,6 +303,8 @@ async function main() {
           payload: { directory: parsed.data.directory },
         },
         { vault: p.vault, intake: p.intake },
+        undefined,
+        { isPathAllowed: isInSandbox },
       )
       if (!r.ok) return errResult(r.error.message)
       return textResult(r.data)
@@ -450,6 +451,8 @@ async function main() {
         })
         .safeParse(args)
       if (!parsed.success) return errResult(parsed.error.message)
+      // The image is a positional `docker run` argument; a leading "-" would be parsed as a flag (e.g. a mount).
+      if (parsed.data.dockerImage?.startsWith("-")) return errResult(`Invalid docker image: ${parsed.data.dockerImage}`)
       try {
         assertPathInSandbox(parsed.data.researchYamlPath)
         assertPathInSandbox(parsed.data.hostWorkspace)

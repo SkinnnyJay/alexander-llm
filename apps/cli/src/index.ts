@@ -1,5 +1,6 @@
 import { config as loadDotenv } from "dotenv"
 import { randomUUID } from "crypto"
+import { readFileSync } from "fs"
 import { basename, dirname, join, resolve } from "path"
 import { fileURLToPath } from "url"
 import { Command } from "commander"
@@ -64,7 +65,11 @@ function emitIngestJson(r: Awaited<ReturnType<typeof ingestSource>>): void {
   )
 }
 
-const program = new Command().name("compendium").description("Compendium / LabWiki CLI").version("0.0.1")
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8")) as {
+  version: string
+}
+
+const program = new Command().name("compendium").description("Compendium / LabWiki CLI").version(version)
 
 program.hook("preAction", async () => {
   try {

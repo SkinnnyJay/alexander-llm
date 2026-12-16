@@ -1,9 +1,15 @@
 import { readdirSync, statSync } from "fs"
-import { join } from "path"
+import { join, resolve } from "path"
 
 const MAX_BATCH_DEPTH = 12
 
-function collectBatchFiles(dir: string, exts: string[], maxDepth: number, depth = 0): string[] {
+function collectBatchFiles(
+  dir: string,
+  exts: string[],
+  maxDepth: number,
+  onPath: (path: string) => boolean,
+  depth = 0,
+): string[] {
   if (depth > maxDepth) return []
   const out: string[] = []
   let entries: string[]
@@ -22,13 +28,13 @@ function collectBatchFiles(dir: string, exts: string[], maxDepth: number, depth 
       continue
     }
     if (st.isDirectory()) {
-      out.push(...collectBatchFiles(full, exts, maxDepth, depth + 1))
+      if (onPath(full)) out.push(...collectBatchFiles(full, exts, maxDepth, onPath, depth + 1))
       continue
     }
     if (!st.isFile()) continue
     const lower = name.toLowerCase()
     if (!exts.some((ext) => lower.endsWith(ext))) continue
-    out.push(full)
+    if (onPath(full)) out.push(full)
   }
   return out
 }
@@ -138,6 +144,14 @@ export type IngestBatchHooks = {
   onPersistManifest?: () => void
 }
 
+export type IngestBatchOptions = {
+  /**
+   * Called for every directory and matching file found, before it is read. A rejected
+   * path is skipped and listed in `errors`. It must resolve symlinks itself.
+   */
+  isPathAllowed?: (path: string) => boolean
+}
+
 function defaultExtensions(): string[] {
   return [".pdf", ".md", ".html", ".htm", ".txt", ".epub", ".docx", ".pptx", ".ppt", ".xlsx", ".xls"]
 }
@@ -146,6 +160,7 @@ export async function ingestBatch(
   input: IngestBatchInput,
   ports: { vault: VaultPort; intake: IntakePort },
   hooks?: IngestBatchHooks,
+  options?: IngestBatchOptions,
 ): Promise<IngestBatchOutput> {
   const start = Date.now()
   assertActor(input.actor)
@@ -172,9 +187,19 @@ export async function ingestBatch(
     }
   }
 
+  const onPath = (path: string): boolean => {
+    if (options?.isPathAllowed?.(path) === false) {
+      errors.push({ file: path, message: "Skipped: resolves outside the allowed sandbox" })
+      return false
+    }
+    return true
+  }
+
+  // Absolute, so that each file is read from the path that was listed and checked.
+  const root = resolve(dir)
   let files: string[]
   try {
-    files = collectBatchFiles(dir, exts, MAX_BATCH_DEPTH)
+    files = collectBatchFiles(root, exts, MAX_BATCH_DEPTH, onPath)
   } catch (e) {
     return {
       ok: false,
@@ -201,7 +226,7 @@ export async function ingestBatch(
           uri: full,
           priority: "normal",
           ingestProfile: "file",
-          cwd: dir,
+          cwd: root,
         },
       },
       ports,

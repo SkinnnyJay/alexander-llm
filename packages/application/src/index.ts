@@ -8,6 +8,7 @@ export {
   IngestBatchInputSchema,
   IngestBatchOutputSchema,
   type IngestBatchHooks,
+  type IngestBatchOptions,
 } from "./use-cases/ingest-batch"
 export {
   compilePage,
