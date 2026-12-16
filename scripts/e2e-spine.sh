@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export VAULT_PATH="${ROOT}/.tmp/e2e-spine-vault"
 # Force deterministic/offline answer path (no LLM) even if repo .env has keys.
-E2E_CLEAN=(env VAULT_PATH="$VAULT_PATH" OPENAI_API_KEY= ANTHROPIC_API_KEY= COMP_LLM_PROVIDER=)
+E2E_CLEAN=(env VAULT_PATH="$VAULT_PATH" OPENAI_API_KEY= ANTHROPIC_API_KEY= COMP_LLM_PROVIDER=) # gitleaks:allow (empty values that clear keys)
 rm -rf "$VAULT_PATH"
 "${E2E_CLEAN[@]}" pnpm exec tsx "$ROOT/scripts/setup-vault.ts"
 STAGE_INBOX="${ROOT}/.tmp/e2e-spine-inbox"
