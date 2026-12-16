@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import ts from "typescript"
 
 const MIN_LENGTH = 4
@@ -66,7 +66,8 @@ function collect(path: string, record: (value: string, location: string) => void
 function sourceFiles(): string[] {
   const args = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"]
   const output = execFileSync("git", [...args, ...SOURCE_PATTERNS], { encoding: ENCODING })
-  return output.split("\0").filter((path) => path !== "" && !TEST_PATH.test(path))
+  // A file deleted but not yet staged is still listed.
+  return output.split("\0").filter((path) => existsSync(path) && !TEST_PATH.test(path))
 }
 
 function findRepeats(): string[] {

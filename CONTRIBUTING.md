@@ -19,7 +19,8 @@ pnpm setup:vault
 ```bash
 pnpm test
 pnpm typecheck
-pnpm lint
+pnpm lint          # Biome, repeated-string check and Ruff (needs uv)
+pnpm format:check
 pnpm test:e2e:cli
 ```
 

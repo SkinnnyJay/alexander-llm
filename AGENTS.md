@@ -39,8 +39,8 @@ Dependencies flow **inward only**:
 
 Run the check that covers what you changed; do not assert green from reading code alone.
 
-| Change                         | Run                                                                                             |
-| ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Any TypeScript                 | `pnpm typecheck` and `pnpm test` (one file: `pnpm test <path>`)                                 |
-| `apps/web`                     | also `pnpm lint` and `pnpm build:web`; `lint` covers only the web app, and `typecheck` skips it |
-| CLI, ingest, compile or answer | also `pnpm test:e2e:cli` (offline)                                                              |
+| Change                         | Run                                                                               |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| Any TypeScript                 | `pnpm typecheck` and `pnpm test` (one file: `pnpm test <path>`), plus `pnpm lint` |
+| `apps/web`                     | also `pnpm build:web`; `typecheck` skips the web app                              |
+| CLI, ingest, compile or answer | also `pnpm test:e2e:cli` (offline)                                                |

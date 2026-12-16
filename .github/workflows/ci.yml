@@ -25,7 +25,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Install uv (runs Ruff)
+        run: pipx install uv==0.9.24
       - run: pnpm lint
+      - run: pnpm format:check
       - run: pnpm test:e2e:cli
       - run: pnpm licenses:check
       - name: Audit (prod high+)

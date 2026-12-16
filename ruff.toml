@@ -1,0 +1,14 @@
+line-length = 100
+target-version = "py310"
+
+[lint]
+# Ruff's defaults (E4, E7, E9, F) plus pycodestyle, isort, bugbear, pyupgrade,
+# simplify, Pylint (magic values and size limits) and McCabe complexity.
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C90", "PL"]
+
+[lint.mccabe]
+max-complexity = 15
+
+[lint.pylint]
+# Flag string and bytes comparisons too, not only numbers.
+allow-magic-value-types = []
