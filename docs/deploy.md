@@ -2,49 +2,39 @@
 
 ## Public deploy
 
-The web dashboard binds to `127.0.0.1` by default. To expose it, set a password and use public mode.
+The web dashboard binds to `127.0.0.1` by default. To expose it, set a password and use public mode. The web app does not read the root `.env` files, so export the variables in the shell that runs it.
 
 ```bash
 export COMP_PUBLIC_MODE=1
 export COMP_WEB_AUTH_PASSWORD="a-long-random-password"
+export VAULT_PATH="/absolute/path/to/vault"   # optional; default is labwiki/vault
 pnpm build:web && pnpm start:web:public
-# or: docker compose --profile public up -d
 ```
 
-Put it behind a TLS proxy: session cookies are marked `Secure` in public mode.
+`start:web:public` listens on `0.0.0.0`, port 3000 (`PORT` changes it). Put it behind a TLS proxy: session cookies are marked `Secure` in public mode. Sessions last 7 days.
 
 ## Health endpoint
 
-`GET /api/health` returns `200 { ok: true }` when the vault is reachable and git-initialized; otherwise `503`.
-
-The Docker Compose `web` service (profile `public`) uses this as its healthcheck.
+`GET /api/health` returns `200` with `ok: true` when the vault directory exists and is a git repository; otherwise `503`. It does not require a session.
 
 ## Backup
 
-Run `pnpm backup:vault` (or `scripts/vault-backup.sh`) to create a git bundle. Restore:
+See [Backup](cli.md#backup). `pnpm compendium doctor` warns when the vault has no git remote.
 
-```bash
-git clone vault-backup-<date>.bundle restored-vault
-```
+## Changing the password
 
-`pnpm compendium doctor` warns when no vault remote is configured.
-
-## Secrets rotation
-
-1. Change `COMP_WEB_AUTH_PASSWORD` in `.env` / environment
-2. Restart the web container — existing sessions expire (cookie HMAC uses the password as key)
-3. No DB migration or state cleanup needed
-
-All secrets live in environment variables only. Never baked into Docker images. `gitleaks` in CI catches accidental commits.
+Set the new `COMP_WEB_AUTH_PASSWORD` and restart the web process. Existing sessions stop working, because the password is the key that signs session cookies.
 
 ## Rate limits (public mode)
 
-When `COMP_PUBLIC_MODE=1`, API routes are rate-limited to **60 requests/minute per client** (in-memory sliding window). Clients are identified by session cookie, or by `X-Forwarded-For` when `COMP_TRUST_PROXY=1`; others share one bucket. Limits reset on process restart.
+When `COMP_PUBLIC_MODE=1`, these routes are limited to 60 requests per minute per client, using an in-memory sliding window that resets on restart:
 
-Affected routes: `/api/search`, `/api/vault-tree`, `/api/vault-file`.
+`/api/auth/login`, `/api/search`, `/api/vault-tree`, `/api/vault-file`, `/api/vault-commits`, `/api/git-activity`
+
+Clients are identified by session cookie, or by `X-Forwarded-For` when `COMP_TRUST_PROXY=1`. All other requests share one bucket. Set `COMP_TRUST_PROXY=1` only behind a proxy that overwrites that header.
 
 ## Monitoring
 
 - Health: `curl http://host:3000/api/health`
-- Logs: `docker compose --profile public logs web -f`
-- Vault integrity: `git -C $VAULT_PATH fsck`
+- Logs: the web process writes to stdout
+- Vault integrity: `git -C "$VAULT_PATH" fsck`

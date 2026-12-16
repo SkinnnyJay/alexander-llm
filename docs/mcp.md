@@ -14,19 +14,22 @@ The server speaks MCP over stdio. Start it with Node directly, because `pnpm` pr
 }
 ```
 
-Local file paths passed to the tools must be inside the server's working directory. It also reads `.env` and `.env.local` from there, so set the working directory to the repository if your client allows it.
+Keep local files inside the server's working directory: the tools reject paths outside it (the exception is described in [SECURITY.md](../SECURITY.md)). It also reads `.env` and `.env.local` from there, so set the working directory to the repository if your client allows it.
 
 ## Tools
 
-| Tool | Purpose |
-|------|---------|
-| `ingest_url`, `ingest_youtube`, `ingest_pdf`, `ingest_file` | Ingest a source |
-| `ingest_article`, `ingest_crawl`, `ingest_batch` | Ingest a web page without gist or PDF detection, or a directory |
-| `compile` | Compile a source into a wiki page |
-| `search`, `answer` | Query the vault |
-| `verify_answer`, `debate` | Check or debate an answer |
-| `heal_vault` | Repair the vault skeleton |
-| `run_research` | Run a LabWiki experiment |
+| Tool | Arguments | Purpose |
+|------|-----------|---------|
+| `ingest_url`, `ingest_youtube`, `ingest_pdf`, `ingest_file` | `uri` | Ingest a source |
+| `ingest_article`, `ingest_crawl` | `uri` | Ingest a web page without gist or PDF detection |
+| `ingest_batch` | `directory` | Ingest every supported file in a directory |
+| `compile` | `sourceId`, `pageKind` (optional) | Compile a source into a wiki page |
+| `search` | `query`, `limit` (optional, up to 50) | Search the vault |
+| `answer` | `question`, `writeSynthesis` (optional) | Answer from the vault |
+| `verify_answer` | `question`, `answer` | Check an answer against the vault |
+| `debate` | `question` | Pro and con positions from the vault |
+| `heal_vault` | none | Repair the vault skeleton |
+| `run_research` | `researchYamlPath`, `hostWorkspace`, `dockerImage` (optional) | Run a [LabWiki](labwiki.md) experiment |
 
 Resources: `vault://system/index.md` and `vault://system/journal.jsonl`.
 

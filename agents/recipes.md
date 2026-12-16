@@ -1,6 +1,6 @@
 # Agent quick reference — CLI / MCP
 
-From the **repo root**, run CLI commands as `pnpm compendium …` (see root `package.json` scripts and `docs/cli.md`). Below, `compendium` means the same subcommands whether you use the global-style binary or `pnpm compendium`.
+From the repo root, run CLI commands as `pnpm compendium …`; `compendium` below means that. Options are in [`docs/cli.md`](../docs/cli.md), MCP arguments in [`docs/mcp.md`](../docs/mcp.md).
 
 | Intent | CLI | MCP tool |
 |--------|-----|----------|
@@ -8,8 +8,7 @@ From the **repo root**, run CLI commands as `pnpm compendium …` (see root `pac
 | YouTube | `compendium ingest youtube <url>` | `ingest_youtube` |
 | PDF | `compendium ingest pdf <path-or-url>` | `ingest_pdf` |
 | Local file | `compendium ingest file <path>` | `ingest_file` |
-| Noisy article | `compendium ingest article <url>` | `ingest_article` |
-| Crawl-style URL | `compendium ingest crawl <url>` | `ingest_crawl` |
+| Web page, no gist or PDF detection | `compendium ingest article <url>` or `ingest crawl <url>` (aliases) | `ingest_article` or `ingest_crawl` |
 | Directory batch | `compendium ingest batch <dir>` | `ingest_batch` |
 | Default inbox folder | `compendium ingest inbox` (optional `-d <dir>`) | `ingest_batch` with `directory` |
 | Compile one source | `compendium compile <sourceId>` | `compile` |
@@ -23,6 +22,7 @@ From the **repo root**, run CLI commands as `pnpm compendium …` (see root `pac
 | LabWiki run | `compendium research -c research.yaml -w <workspace>` | `run_research` |
 | Env / vault doctor | `compendium doctor` / `compendium doctor --fix` | — |
 | Interactive setup | `compendium onboard` | — |
-| Article vs crawl | Same HTML cleanup today — prefer `ingest url` unless you need the alias | `ingest_article` / `ingest_crawl` (aliases) |
 
-**Without LLM keys** (`OPENAI_API_KEY` / `ANTHROPIC_API_KEY`), `compile` is a raw→wiki passthrough (`mode=passthrough`) and `answer` returns vault excerpts. LabWiki `research` still needs Docker.
+**Without LLM keys** (`OPENAI_API_KEY` / `ANTHROPIC_API_KEY`), `compile` copies raw to wiki (`mode=passthrough`), `answer` returns vault excerpts, and `verify` and `debate` use term matching. LabWiki `research` needs Docker.
+
+`search`, `answer`, `verify` and `debate` match the whole query or question as one substring, so pass a word or phrase that appears in the pages.

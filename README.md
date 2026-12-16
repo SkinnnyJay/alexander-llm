@@ -23,7 +23,7 @@ pnpm setup:vault
 pnpm compendium doctor
 ```
 
-For better PDF and Office conversion, `pnpm run bootstrap` also installs MarkItDown and PyMuPDF into `.venv` (needs Python 3.10 to 3.12; on macOS it may install Poppler and Pandoc with Homebrew).
+For better PDF and Office conversion, `pnpm run bootstrap` also installs MarkItDown and PyMuPDF into `.venv` (needs Python 3.10 to 3.12; on macOS it may install Poppler, Tesseract and Pandoc with Homebrew).
 
 ## Commands
 

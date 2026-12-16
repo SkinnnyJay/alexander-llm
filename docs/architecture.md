@@ -35,14 +35,15 @@ The vault is its own git repository, separate from this one (`labwiki/vault` by 
 ```
 raw/       normalized sources (src_<hash>.md)
 wiki/      compiled pages: concepts, entities, syntheses, notebooks, runs
-system/    index.md, log.md, journal.jsonl, sources.json, SCHEMA.md, AGENTS.md
+system/    index.md, log.md, journal.jsonl, sources.json, SCHEMA.md, AGENTS.md,
+           watchlists.json and inbox-manifest.json once used
 ```
 
 Writes are limited to these three directories and are serialized inside one process. Each page write is one commit. `system/journal.jsonl` is an append-only log with one JSON event per line.
 
 ## Retrieval
 
-The default search reads `system/index.md`, then page frontmatter, then page bodies (wiki before raw). A Postgres full-text adapter exists for benchmarking (`pnpm bench:retrieval`, compose profile `fts`); the apps do not use it.
+The default search reads `system/index.md`, then page frontmatter, then page bodies (wiki before raw). It matches the whole query as one case-insensitive substring. A Postgres full-text adapter exists for benchmarking (`pnpm bench:retrieval`, compose profile `fts`); the apps do not use it.
 
 ## Not implemented
 

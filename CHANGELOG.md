@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ingest web pages, PDFs, YouTube transcripts and local files into a git-versioned markdown vault
 - Compile sources into wiki pages, with an OpenAI or Anthropic key or as a plain copy without one
 - Search, answer, verify, debate, watchlists and vault repair from the CLI, most of them also over MCP
-- Web dashboard with search, activity, vault browser and research pages, with an optional password-protected public mode
+- Web dashboard with search, activity, vault browser, with an optional password-protected public mode
 - LabWiki research loop that runs experiments in Docker and records the results in the vault
 - Optional Redis-backed compile worker
 - `doctor` and `onboard` commands, and vault backup to a git bundle
