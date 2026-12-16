@@ -34,7 +34,7 @@ LabWiki `research.yaml` files run commands in Docker with a host directory mount
 
 ## Protections and limits
 
-- URL ingest rejects private, loopback, link-local and metadata addresses, by hostname and DNS lookup. The check applies to the URL you give; HTTP redirects are followed without being re-checked
+- URL ingest rejects private, loopback, link-local and metadata addresses, by hostname and DNS lookup. The check applies to the URL you give; HTTP redirects are followed without being re-checked. IPv4-mapped IPv6 addresses are not recognized as private, and a failed DNS lookup does not block the fetch, so do not rely on this check against hostile URLs
 - Web page and PDF fetches have timeouts
 - Vault writes are limited to `raw/`, `wiki/` and `system/`, and are serialized within one process
 - LLM prompts wrap vault and user content in delimiters; this does not prevent prompt injection
