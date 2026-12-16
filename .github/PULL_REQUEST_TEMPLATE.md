@@ -5,6 +5,6 @@
 - [ ] `pnpm test`
 - [ ] `pnpm typecheck`
 - [ ] `pnpm lint` (if web touched)
-- [ ] `pnpm test:e2e:cli` (if CLI touched)
+- [ ] `pnpm test:e2e:cli` (if CLI, application, processing, retrieval or vault code touched)
 - [ ] No secrets in the diff
 - [ ] Docs/recipes updated if CLI/MCP surface changed

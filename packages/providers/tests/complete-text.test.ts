@@ -38,6 +38,14 @@ describe("completeText", () => {
     expect(call.temperature).toBeUndefined()
   })
 
+  it("keeps temperature for a Claude model override that supports it", async () => {
+    process.env["ANTHROPIC_API_KEY"] = "sk-ant-test"
+    process.env["COMP_ANSWER_MODEL"] = "claude-sonnet-4-6"
+    await completeText({ role: "answer", system: "sys", user: "hi", config: {} })
+    delete process.env["COMP_ANSWER_MODEL"]
+    expect(vi.mocked(generateText).mock.lastCall![0].temperature).toBe(0.3)
+  })
+
   it("supports the debate role", async () => {
     process.env["OPENAI_API_KEY"] = "sk-test-key"
     await expect(completeText({ role: "debate", system: "sys", user: "hi", config: {} })).resolves.toBe(

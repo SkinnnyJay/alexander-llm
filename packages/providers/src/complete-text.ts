@@ -40,6 +40,7 @@ export async function completeText(params: CompleteTextParams): Promise<string> 
     model: anthropic(opts.model),
     instructions: params.system,
     prompt: params.user,
+    ...(opts.model.includes("claude-haiku-5-5") ? {} : { temperature: opts.temperature }),
     maxOutputTokens: opts.maxTokens,
   })
   return text
