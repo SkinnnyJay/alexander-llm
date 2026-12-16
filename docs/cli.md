@@ -94,4 +94,4 @@ pnpm backup:vault /absolute/path/to/backups
 git clone /absolute/path/to/backups/vault-backup-<date>.bundle restored-vault   # restore
 ```
 
-Pass an absolute directory. A relative one, including the default `.`, is resolved inside the vault. The script reads `VAULT_PATH` from the shell only, not from `.env` files.
+The directory must exist and defaults to `.`. A relative one is resolved from the directory the script runs in, which under `pnpm` is the repository root. The script reads `VAULT_PATH` from the shell only, not from `.env` files.

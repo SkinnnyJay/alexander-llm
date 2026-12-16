@@ -9,7 +9,8 @@
 set -euo pipefail
 
 VAULT_PATH="${VAULT_PATH:-./labwiki/vault}"
-OUTPUT_DIR="${1:-.}"
+# Made absolute here, because `git -C` below would resolve a relative path inside the vault.
+OUTPUT_DIR="$(CDPATH='' cd -- "${1:-.}" && pwd)"
 DATE="$(date +%Y%m%d-%H%M%S)"
 BUNDLE_NAME="vault-backup-${DATE}.bundle"
 BUNDLE_PATH="${OUTPUT_DIR}/${BUNDLE_NAME}"
