@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { BYTES_PER_MIB, UTF8 } from "../constants"
+import { withTempDir } from "../helpers/temp-dir"
 
 /**
  * Microsoft MarkItDown is distributed as a **Python** CLI (`pip install 'markitdown[all]'`).
@@ -9,6 +10,9 @@ import { join } from "node:path"
  *
  * @see https://github.com/microsoft/markitdown
  */
+
+export const MARKITDOWN = "markitdown"
+const MAX_OUTPUT_MIB = 128
 
 export function markitdownDisabled(): boolean {
   return process.env.COMPENDIUM_MARKITDOWN === "0"
@@ -31,12 +35,12 @@ export function buildMarkitdownArgs(filePath: string): string[] {
  */
 export function runMarkitdownOnFile(filePath: string): string | null {
   if (markitdownDisabled()) return null
-  const bin = process.env.COMPENDIUM_MARKITDOWN_BIN?.trim() || "markitdown"
+  const bin = process.env.COMPENDIUM_MARKITDOWN_BIN?.trim() || MARKITDOWN
   try {
     const args = buildMarkitdownArgs(filePath)
     const out = execFileSync(bin, args, {
-      encoding: "utf-8",
-      maxBuffer: 128 * 1024 * 1024,
+      encoding: UTF8,
+      maxBuffer: MAX_OUTPUT_MIB * BYTES_PER_MIB,
     })
     return out.trim() || null
   } catch {
@@ -48,16 +52,9 @@ export function runMarkitdownOnFile(filePath: string): string | null {
 export function runMarkitdownOnBuffer(buf: Buffer, extension: string): string | null {
   if (markitdownDisabled()) return null
   const ext = extension.startsWith(".") ? extension : `.${extension}`
-  const dir = mkdtempSync(join(tmpdir(), "compendium-markitdown-"))
-  const inputPath = join(dir, `input${ext}`)
-  try {
+  return withTempDir("compendium-markitdown-", (dir) => {
+    const inputPath = join(dir, `input${ext}`)
     writeFileSync(inputPath, buf)
     return runMarkitdownOnFile(inputPath)
-  } finally {
-    try {
-      rmSync(dir, { recursive: true, force: true })
-    } catch {
-      /* ignore */
-    }
-  }
+  })
 }

@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url"
-import { FETCH_TIMEOUT_MS } from "../constants"
+import { IngestProfileSchema } from "@alexander-llm/contracts"
+import { FETCH_TIMEOUT_MS, PDF_EXTENSION } from "../constants"
 import { normalizeLocalPath } from "./file-local"
 import { toRawGistUrl } from "./gist"
 import { extractPdfToMarkdownBody } from "./pdf-extract"
@@ -35,44 +36,39 @@ async function normalizeRemotePdf(uri: string): Promise<string> {
   return [`# PDF (${uri})`, "", body].join("\n")
 }
 
+const { auto, youtube, pdf, file, url, article, crawl } = IngestProfileSchema.enum
+
+function toLocalPath(uri: string): string {
+  return uri.startsWith("file://") ? fileURLToPath(uri) : uri
+}
+
+function isYouTube(uri: string, profile: IngestProfile): boolean {
+  if (profile === youtube) return true
+  return profile === auto && isHttp(uri) && Boolean(extractYouTubeId(uri))
+}
+
+async function normalizeWebPage(uri: string, profile: IngestProfile): Promise<string> {
+  const target = profile === article || profile === crawl ? uri : toRawGistUrl(uri)
+  const [path = ""] = target.split("?")
+  const mayBePdf = profile === auto || profile === url
+  if (mayBePdf && path.toLowerCase().endsWith(PDF_EXTENSION)) return normalizeRemotePdf(target)
+  return normalizeUrl(target)
+}
+
 export async function normalize(uri: string, options: NormalizeOptions = {}): Promise<string> {
-  const profile = options.profile ?? "auto"
+  const profile = options.profile ?? auto
   const cwd = options.cwd ?? process.cwd()
 
-  if (profile === "youtube" || (profile === "auto" && isHttp(uri) && extractYouTubeId(uri))) {
+  if (isYouTube(uri, profile)) {
     if (isHttp(uri)) await assertSafeRemoteUrlAsync(uri)
     return normalizeYouTube(uri)
   }
+  if (profile === pdf && isHttp(uri)) return normalizeRemotePdf(uri)
+  if (profile === pdf || profile === file) return normalizeLocalPath(toLocalPath(uri), cwd)
+  if (isHttp(uri)) return normalizeWebPage(uri, profile)
 
-  if (profile === "pdf") {
-    if (isHttp(uri)) return normalizeRemotePdf(uri)
-    const p = uri.startsWith("file://") ? fileURLToPath(uri) : uri
-    return normalizeLocalPath(p, cwd)
-  }
-
-  if (profile === "file") {
-    const p = uri.startsWith("file://") ? fileURLToPath(uri) : uri
-    return normalizeLocalPath(p, cwd)
-  }
-
-  if (!isHttp(uri)) {
-    const p = uri.startsWith("file://") ? fileURLToPath(uri) : uri
-    if (looksLikePath(p)) {
-      return normalizeLocalPath(p, cwd)
-    }
-  }
-
-  if (isHttp(uri)) {
-    let u = uri
-    if (profile !== "article" && profile !== "crawl") {
-      u = toRawGistUrl(uri)
-    }
-    const pathPart = u.split("?")[0]!.toLowerCase()
-    if ((profile === "auto" || profile === "url") && pathPart.endsWith(".pdf")) {
-      return normalizeRemotePdf(u)
-    }
-    return normalizeUrl(u)
-  }
+  const path = toLocalPath(uri)
+  if (looksLikePath(path)) return normalizeLocalPath(path, cwd)
 
   throw new Error(`No normalizer for input: ${uri}`)
 }

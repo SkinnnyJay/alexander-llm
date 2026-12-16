@@ -11,9 +11,9 @@ export function extractYouTubeId(input: string): string | null {
       const v = u.searchParams.get("v")
       if (v) return v
       const m = u.pathname.match(/\/shorts\/([^/]+)/)
-      if (m?.[1]) return m[1]!
+      if (m?.[1]) return m[1]
       const e = u.pathname.match(/\/embed\/([^/]+)/)
-      if (e?.[1]) return e[1]!
+      if (e?.[1]) return e[1]
     }
   } catch {
     return null

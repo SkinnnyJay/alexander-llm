@@ -33,7 +33,7 @@ export function buildTsQuery(raw: string): string | null {
  * Uses `ts_rank_cd` (cover density) which rewards proximity. The query is
  * run through `plainto_tsquery` on the Postgres side so we double-sanitise.
  */
-export function buildSearchSql(limit: number): {
+export function buildSearchSql(_limit: number): {
   text: string
   paramIndex: { query: number; limit: number }
 } {
@@ -69,6 +69,8 @@ SET title    = EXCLUDED.title,
 `.trim()
 }
 
+const MAX_SCORE = 100
+
 /**
  * Normalise raw FTS scores into the 0–100 range used by the search ladder,
  * preserving relative ordering.
@@ -79,6 +81,6 @@ export function normaliseScores(hits: FtsHit[]): FtsHit[] {
   if (maxScore === 0) return hits.map((h) => ({ ...h, score: 0 }))
   return hits.map((h) => ({
     ...h,
-    score: Math.round((h.score / maxScore) * 100),
+    score: Math.round((h.score / maxScore) * MAX_SCORE),
   }))
 }

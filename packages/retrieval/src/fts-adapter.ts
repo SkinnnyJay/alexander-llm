@@ -10,24 +10,11 @@
  */
 /// <reference path="./pg.d.ts" />
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
-import { join, relative } from "node:path"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import { DEFAULT_SEARCH_LIMIT, UTF8 } from "./constants"
 import { buildSearchSql, buildUpsertSql, type FtsHit, normaliseScores } from "./fts-helpers"
-
-function walkMarkdown(dir: string, base: string, out: string[]): void {
-  if (!existsSync(dir)) return
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name)
-    const st = statSync(full)
-    if (st.isDirectory()) walkMarkdown(full, base, out)
-    else if (name.endsWith(".md")) out.push(relative(base, full).replace(/\\/g, "/"))
-  }
-}
-
-function titleFromContent(content: string, rel: string): string {
-  const m = content.match(/^#\s+(.+)$/m)
-  return m ? m[1]!.trim() : rel
-}
+import { readSnippetsForHits, titleFromContent, walkMarkdown } from "./vault-markdown"
 
 interface PgPool {
   query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>
@@ -52,7 +39,7 @@ export class PostgresFtsAdapter {
     }
   }
 
-  async search(_vaultPath: string, query: string, limit = 12): Promise<FtsHit[]> {
+  async search(_vaultPath: string, query: string, limit = DEFAULT_SEARCH_LIMIT): Promise<FtsHit[]> {
     const q = query.trim()
     if (!q) return []
     const { text } = buildSearchSql(limit)
@@ -67,15 +54,8 @@ export class PostgresFtsAdapter {
     )
   }
 
-  async readSnippets(vaultPath: string, hits: FtsHit[], maxCharsPerHit = 4000): Promise<string> {
-    const parts: string[] = []
-    for (const h of hits) {
-      const full = join(vaultPath, h.vaultPath)
-      if (!existsSync(full)) continue
-      const body = readFileSync(full, "utf-8").slice(0, maxCharsPerHit)
-      parts.push(`### ${h.title} (${h.vaultPath})\n\n${body}`)
-    }
-    return parts.join("\n\n---\n\n")
+  readSnippets(vaultPath: string, hits: FtsHit[], maxCharsPerHit?: number): Promise<string> {
+    return readSnippetsForHits(vaultPath, hits, maxCharsPerHit)
   }
 
   /**
@@ -90,7 +70,7 @@ export class PostgresFtsAdapter {
     const upsert = buildUpsertSql()
     let count = 0
     for (const rel of files) {
-      const content = readFileSync(join(vaultPath, rel), "utf-8")
+      const content = readFileSync(join(vaultPath, rel), UTF8)
       const title = titleFromContent(content, rel)
       await this.pool.query(upsert, [rel, title, content])
       count++
@@ -105,7 +85,7 @@ export class PostgresFtsAdapter {
       "migrations",
       "001-pages.sql",
     )
-    const sql = readFileSync(migrationPath, "utf-8")
+    const sql = readFileSync(migrationPath, UTF8)
     await this.pool.query(sql)
   }
 

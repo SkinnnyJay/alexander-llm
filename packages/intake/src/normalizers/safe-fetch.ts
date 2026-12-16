@@ -1,7 +1,17 @@
-import { createError } from "@alexander-llm/errors"
-import { assertSafeRemoteUrlAsync } from "./ssrf-guard"
+import { assertSafeRemoteUrlAsync, blockedError } from "./ssrf-guard"
 
-const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
+const MOVED_PERMANENTLY = 301
+const FOUND = 302
+const SEE_OTHER = 303
+const TEMPORARY_REDIRECT = 307
+const PERMANENT_REDIRECT = 308
+const REDIRECT_STATUSES = new Set([
+  MOVED_PERMANENTLY,
+  FOUND,
+  SEE_OTHER,
+  TEMPORARY_REDIRECT,
+  PERMANENT_REDIRECT,
+])
 const MAX_REDIRECTS = 10
 
 /** `fetch` for untrusted URLs: the SSRF check runs on the URL and again on every redirect hop. */
@@ -16,5 +26,5 @@ export async function safeFetch(uri: string, init: { signal: AbortSignal }): Pro
     await res.body?.cancel()
     url = new URL(location, url).href
   }
-  throw createError("SSRF_BLOCKED", "domain", `Too many redirects: ${uri}`)
+  throw blockedError(`Too many redirects: ${uri}`)
 }

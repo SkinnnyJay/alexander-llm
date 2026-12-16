@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto"
-import type { VaultPort } from "@alexander-llm/application"
-import type { ServiceOutput } from "@alexander-llm/contracts"
-import { createError } from "@alexander-llm/errors"
+import { errorResponse, okResponse, type VaultPort } from "@alexander-llm/application"
+import { DEFAULT_BRANCH, type ServiceOutput, VaultPageKindSchema } from "@alexander-llm/contracts"
+import { createError, ErrorCodes, ErrorKinds } from "@alexander-llm/errors"
 import { contentToContentHash, contentToSourceId } from "./helpers/source-id"
 import { normalize } from "./normalizers/index"
-import type { IngestProfile } from "./normalizers/router"
+import type { IngestProfile, NormalizeOptions } from "./normalizers/router"
 
 function describeUri(uri: string): string {
   try {
@@ -37,6 +37,35 @@ export interface NormalizeData {
   suggestedPageKind: "entity" | "concept" | "synthesis" | "notebook"
 }
 
+function normalizeOptions(payload: NormalizeInput["payload"]): NormalizeOptions {
+  const options: NormalizeOptions = {}
+  if (payload.ingestProfile !== undefined) options.profile = payload.ingestProfile
+  if (payload.cwd !== undefined) options.cwd = payload.cwd
+  return options
+}
+
+interface Document {
+  content: string
+  contentHash: string
+  sourceId: string
+}
+
+function normalizedData(
+  document: Document,
+  commitHash: string,
+  isDuplicate: boolean,
+): NormalizeData {
+  const { sourceId, contentHash } = document
+  return {
+    sourceId,
+    contentHash,
+    rawPath: `raw/${sourceId}.md`,
+    commitHash,
+    isDuplicate,
+    suggestedPageKind: VaultPageKindSchema.enum.concept,
+  }
+}
+
 export class Intake {
   private seenHashes = new Set<string>()
 
@@ -46,125 +75,70 @@ export class Intake {
     const start = Date.now()
 
     try {
-      const normalizeOpts: import("./normalizers/router").NormalizeOptions = {}
-      if (input.payload.ingestProfile !== undefined) {
-        normalizeOpts.profile = input.payload.ingestProfile
-      }
-      if (input.payload.cwd !== undefined) {
-        normalizeOpts.cwd = input.payload.cwd
-      }
-      const content = await normalize(input.payload.uri, normalizeOpts)
+      const content = await normalize(input.payload.uri, normalizeOptions(input.payload))
       const contentHash = contentToContentHash(content)
-      const sourceId = contentToSourceId(content)
+      const document = { content, contentHash, sourceId: contentToSourceId(content) }
       const isDuplicate = this.seenHashes.has(contentHash)
       this.seenHashes.add(contentHash)
 
-      const rawPath = `raw/${sourceId}.md`
+      if (isDuplicate) return okResponse(input, start, normalizedData(document, "", true))
 
-      if (isDuplicate) {
-        return {
-          ok: true,
-          data: {
-            sourceId,
-            contentHash,
-            rawPath,
-            commitHash: "",
-            isDuplicate: true,
-            suggestedPageKind: "concept",
-          },
-          requestId: input.requestId,
-          respondedAt: new Date().toISOString(),
-          durationMs: Date.now() - start,
-        }
-      }
-
-      const writeResult = await this.vault.writeRaw({
-        requestId: randomUUID(),
-        requestedAt: new Date().toISOString(),
-        actor: input.actor,
-        payload: {
-          content,
-          contentHash,
-          sourceId,
-          uri: input.payload.uri,
-          message: `intake.normalize(${sourceId}): ${describeUri(input.payload.uri)} → markdown`,
-          branch: "main",
-        },
-      })
-
-      if (!writeResult.ok) {
-        return {
-          ok: false,
-          error: writeResult.error,
-          requestId: input.requestId,
-          respondedAt: new Date().toISOString(),
-          durationMs: Date.now() - start,
-        }
-      }
+      const written = await this.writeRawDocument(input, document)
+      if (!written.ok) return errorResponse(input, start, written.error)
 
       // Cross-run dedup: vault found the same contentHash in sources.json
-      if (writeResult.data.isDuplicate) {
-        this.seenHashes.add(contentHash)
-        return {
-          ok: true,
-          data: {
-            sourceId,
-            contentHash,
-            rawPath,
-            commitHash: "",
-            isDuplicate: true,
-            suggestedPageKind: "concept",
-          },
-          requestId: input.requestId,
-          respondedAt: new Date().toISOString(),
-          durationMs: Date.now() - start,
-        }
+      if (written.data.isDuplicate) {
+        return okResponse(input, start, normalizedData(document, "", true))
       }
 
-      this.seenHashes.add(contentHash)
-
-      await this.vault.appendJournal({
-        requestId: randomUUID(),
-        requestedAt: new Date().toISOString(),
-        actor: input.actor,
-        payload: {
-          entries: [
-            {
-              eventId: randomUUID(),
-              eventKind: "intake.normalize",
-              entityId: sourceId,
-              occurredAt: input.requestedAt,
-              committedAt: new Date().toISOString(),
-              commitHash: writeResult.data.commitHash,
-              summary: `Normalized ${input.payload.uri}`,
-              meta: { uri: input.payload.uri, bytes: content.length },
-            },
-          ],
-        },
-      })
-
-      return {
-        ok: true,
-        data: {
-          sourceId,
-          contentHash,
-          rawPath,
-          commitHash: writeResult.data.commitHash,
-          isDuplicate: false,
-          suggestedPageKind: "concept",
-        },
-        requestId: input.requestId,
-        respondedAt: new Date().toISOString(),
-        durationMs: Date.now() - start,
-      }
+      const { commitHash } = written.data
+      await this.journalIntake(input, document, commitHash)
+      return okResponse(input, start, normalizedData(document, commitHash, false))
     } catch (err) {
-      return {
-        ok: false,
-        error: createError("INTAKE_FETCH_FAILED", "infra", String(err), {}, err),
-        requestId: input.requestId,
-        respondedAt: new Date().toISOString(),
-        durationMs: Date.now() - start,
-      }
+      const code = ErrorCodes.INTAKE_FETCH_FAILED
+      const error = createError(code, ErrorKinds.infra, String(err), {}, err)
+      return errorResponse(input, start, error)
     }
+  }
+
+  private writeRawDocument(input: NormalizeInput, document: Document) {
+    const { content, contentHash, sourceId } = document
+    const { uri } = input.payload
+    return this.vault.writeRaw({
+      requestId: randomUUID(),
+      requestedAt: new Date().toISOString(),
+      actor: input.actor,
+      payload: {
+        content,
+        contentHash,
+        sourceId,
+        uri,
+        message: `intake.normalize(${sourceId}): ${describeUri(uri)} → markdown`,
+        branch: DEFAULT_BRANCH,
+      },
+    })
+  }
+
+  private journalIntake(input: NormalizeInput, document: Document, commitHash: string) {
+    const { uri } = input.payload
+    return this.vault.appendJournal({
+      requestId: randomUUID(),
+      requestedAt: new Date().toISOString(),
+      actor: input.actor,
+      payload: {
+        entries: [
+          {
+            eventId: randomUUID(),
+            eventKind: "intake.normalize",
+            entityId: document.sourceId,
+            occurredAt: input.requestedAt,
+            committedAt: new Date().toISOString(),
+            commitHash,
+            summary: `Normalized ${uri}`,
+            meta: { uri, bytes: document.content.length },
+          },
+        ],
+      },
+    })
   }
 }
