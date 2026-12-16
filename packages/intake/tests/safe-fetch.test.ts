@@ -6,6 +6,7 @@ import {
   assertSafeRemoteUrlAsync,
   isPrivateIp,
 } from "../src/normalizers/ssrf-guard"
+import { type Connection, redirect, stubTransport } from "./fake-transport"
 
 describe("isPrivateIp: other private and reserved forms", () => {
   it.each([
@@ -55,6 +56,11 @@ describe("remote fetches", () => {
       if (host === "empty.example") return []
       return [{ address: host === "internal.example" ? "10.0.0.5" : "93.184.216.34", family: 4 }]
     }) as never)
+    // Nothing here may reach the network: a call to the global fetch fails the test.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("global fetch used"))),
+    )
   })
 
   afterEach(() => {
@@ -62,22 +68,7 @@ describe("remote fetches", () => {
     vi.unstubAllGlobals()
   })
 
-  const redirect = (location: string) => new Response(null, { status: 302, headers: { location } })
-
-  /** Follows redirects the way fetch does unless the caller asks for manual handling. */
-  function stubFetch(routes: Record<string, () => Response>) {
-    const requested: string[] = []
-    const impl = async (input: string | URL, init?: RequestInit): Promise<Response> => {
-      const url = String(input)
-      requested.push(url)
-      const res = (routes[url] ?? (() => new Response("<p>secret</p>")))()
-      const location = res.headers.get("location")
-      if (location && init?.redirect !== "manual") return impl(new URL(location, url), init)
-      return res
-    }
-    vi.stubGlobal("fetch", vi.fn(impl))
-    return requested
-  }
+  const requested = (connections: Connection[]) => connections.map((c) => c.url)
 
   it("blocks when the DNS lookup fails or returns nothing", async () => {
     await expect(assertSafeRemoteUrlAsync("https://nowhere.example/")).rejects.toThrow(
@@ -91,31 +82,31 @@ describe("remote fetches", () => {
   it.each(["article", "pdf"] as const)(
     "re-checks a redirect to a private address (%s)",
     async (profile) => {
-      const requested = stubFetch({
-        "https://public.example/a": () => redirect("http://127.0.0.1/admin"),
+      const connections = stubTransport({
+        "https://public.example/a": redirect("http://127.0.0.1/admin"),
       })
       await expect(normalize("https://public.example/a", { profile })).rejects.toThrow(
         "Blocked private",
       )
-      expect(requested).toEqual(["https://public.example/a"])
+      expect(requested(connections)).toEqual(["https://public.example/a"])
     },
   )
 
   it("re-checks every hop, including DNS", async () => {
-    const requested = stubFetch({
-      "https://public.example/a": () => redirect("/b"),
-      "https://public.example/b": () => redirect("https://internal.example/c"),
+    const connections = stubTransport({
+      "https://public.example/a": redirect("/b"),
+      "https://public.example/b": redirect("https://internal.example/c"),
     })
     await expect(normalize("https://public.example/a", { profile: "article" })).rejects.toThrow(
       "private address",
     )
-    expect(requested).toEqual(["https://public.example/a", "https://public.example/b"])
+    expect(requested(connections)).toEqual(["https://public.example/a", "https://public.example/b"])
   })
 
   it("follows a redirect between public URLs", async () => {
-    stubFetch({
-      "https://public.example/a": () => redirect("https://other.example/b"),
-      "https://other.example/b": () => new Response("<h1>Hello</h1>"),
+    stubTransport({
+      "https://public.example/a": redirect("https://other.example/b"),
+      "https://other.example/b": () => ({ body: "<h1>Hello</h1>" }),
     })
     await expect(normalize("https://public.example/a", { profile: "article" })).resolves.toBe(
       "# Hello",
@@ -123,7 +114,7 @@ describe("remote fetches", () => {
   })
 
   it("stops a redirect loop", async () => {
-    stubFetch({ "https://public.example/a": () => redirect("/a") })
+    stubTransport({ "https://public.example/a": redirect("/a") })
     await expect(normalize("https://public.example/a", { profile: "article" })).rejects.toThrow(
       "Too many redirects",
     )

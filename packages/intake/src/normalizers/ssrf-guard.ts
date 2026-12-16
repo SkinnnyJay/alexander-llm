@@ -59,7 +59,7 @@ export function blockedError(message: string) {
   return createError(ErrorCodes.SSRF_BLOCKED, ErrorKinds.domain, message)
 }
 
-function stripBrackets(host: string): string {
+export function stripBrackets(host: string): string {
   return host.replace(/^\[|\]$/g, "")
 }
 
@@ -121,33 +121,60 @@ export function assertSafeRemoteUrl(uri: string): void {
   }
 }
 
+/** A resolved address, as `dns.promises.lookup(host, { all: true })` returns it. */
+export interface ResolvedAddress {
+  address: string
+  family: number
+}
+
+/** How a hostname is resolved and which addresses may be used; tests replace both. */
+export interface AddressPolicy {
+  resolve?: (hostname: string) => Promise<ResolvedAddress[]>
+  isBlocked?: (address: string) => boolean
+}
+
+function systemResolve(hostname: string): Promise<ResolvedAddress[]> {
+  return dns.promises.lookup(hostname, { all: true })
+}
+
 /**
- * Async SSRF check: runs sync scheme/host checks, then resolves the hostname via DNS
- * and rejects if any resolved address is in a private/reserved range, or if the
- * lookup fails or returns nothing.
+ * Resolves `hostname` once and returns its addresses, or throws when the lookup fails,
+ * returns nothing, or returns any private/reserved address. Connecting to the returned
+ * addresses (and only those) is what closes the DNS rebinding gap.
  */
-export async function assertSafeRemoteUrlAsync(uri: string): Promise<void> {
-  assertSafeRemoteUrl(uri)
-
-  const parsed = new URL(uri)
-  const hostname = parsed.hostname.toLowerCase()
-
-  // A literal address was already checked above; there is nothing to look up.
-  if (isIP(stripBrackets(hostname))) return
-
-  let addresses: { address: string; family: number }[]
+export async function resolvePublicAddresses(
+  hostname: string,
+  uri: string,
+  policy: AddressPolicy = {},
+): Promise<ResolvedAddress[]> {
+  const { resolve = systemResolve, isBlocked = isPrivateIp } = policy
+  let addresses: ResolvedAddress[]
   try {
-    addresses = await dns.promises.lookup(hostname, { all: true })
+    addresses = await resolve(hostname)
   } catch {
     addresses = []
   }
   if (addresses.length === 0) {
     throw blockedError(`DNS lookup failed for "${hostname}": ${uri}`)
   }
-
   for (const entry of addresses) {
-    if (isPrivateIp(entry.address)) {
+    if (isBlocked(entry.address)) {
       throw blockedError(`DNS resolved "${hostname}" to private address ${entry.address}: ${uri}`)
     }
   }
+  return addresses
+}
+
+/**
+ * Async SSRF check: runs sync scheme/host checks, then resolves the hostname via DNS
+ * and rejects if any resolved address is in a private/reserved range, or if the
+ * lookup fails or returns nothing. This only checks: a later connection resolves again,
+ * so fetches go through `safeFetch`, which connects to the address it checked.
+ */
+export async function assertSafeRemoteUrlAsync(uri: string): Promise<void> {
+  assertSafeRemoteUrl(uri)
+  const hostname = stripBrackets(new URL(uri).hostname.toLowerCase())
+  // A literal address was already checked above; there is nothing to look up.
+  if (isIP(hostname)) return
+  await resolvePublicAddresses(hostname, uri)
 }

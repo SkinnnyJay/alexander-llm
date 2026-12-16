@@ -34,9 +34,9 @@ LabWiki `research.yaml` files run commands in Docker with a host directory mount
 
 ## Protections and limits
 
-- Web page and PDF URL ingest rejects private, loopback, link-local, metadata and other reserved addresses (IPv4, and IPv6 outside global unicast except NAT64 addresses that carry a public IPv4 address), by hostname and DNS lookup, and blocks the fetch if the lookup fails. Each HTTP redirect is checked again. The address is looked up separately from the connection, so a hostname whose DNS answer changes between the two (DNS rebinding) can get past the check
+- Web page and PDF URL ingest rejects private, loopback, link-local, metadata and other reserved addresses (IPv4, and IPv6 outside global unicast except NAT64 addresses that carry a public IPv4 address), by hostname and DNS lookup, and blocks the fetch if the lookup fails. Each HTTP redirect is checked again. The check runs inside the connection's own DNS lookup, and the socket connects only to the addresses that passed it, so a hostname whose DNS answer changes after the check (DNS rebinding) cannot reach a private address. The request still carries the hostname, so the Host header, TLS SNI and certificate verification are unchanged.
 - YouTube transcripts are fetched by the `youtube-transcript` library from the video ID. The pasted URL is checked once; the library's own requests and redirects are not
-- Web page and PDF fetches have timeouts
+- Web page and PDF fetches have timeouts. Compressed replies (gzip, deflate, br; at most two stacked encodings) are decoded up to 64 MiB; anything else is refused
 - Vault writes are limited to `raw/`, `wiki/` and `system/`, and are serialized within one process
 - LLM prompts wrap vault and user content in delimiters; this does not prevent prompt injection
 - Web API server errors return a generic message and a `requestId`; details stay in the logs. `/api/health` is the exception: its 503 has no `requestId`
