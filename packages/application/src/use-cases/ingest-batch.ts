@@ -146,8 +146,10 @@ export type IngestBatchHooks = {
 
 export type IngestBatchOptions = {
   /**
-   * Called for every directory and matching file found, before it is read. A rejected
-   * path is skipped and listed in `errors`. It must resolve symlinks itself.
+   * Called for every directory and matching file found, and again for each file just
+   * before it is read. A rejected path is skipped and listed in `errors`. It must
+   * resolve symlinks itself. A concurrent writer can still swap a file between the
+   * last check and the read.
    */
   isPathAllowed?: (path: string) => boolean
 }
@@ -217,6 +219,11 @@ export async function ingestBatch(
     const full = files[i]!
     const index = i + 1
     hooks?.onFileStart?.({ file: full, index, total })
+    // Earlier files can take a long time, so the listing-time check may be stale.
+    if (!onPath(full)) {
+      hooks?.onFileComplete?.({ file: full, index, total, outcome: "error", message: "outside the sandbox" })
+      continue
+    }
     const r = await ingestSource(
       {
         requestId: randomUUID(),

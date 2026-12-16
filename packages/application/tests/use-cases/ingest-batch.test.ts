@@ -93,4 +93,32 @@ describe("ingestBatch", () => {
       expect(result.data.errors[0]!.message).toBe("fetch error on file 2")
     }
   })
+
+  it("checks each path again just before reading it", async () => {
+    const vault = makeVaultMock({
+      readPage: vi.fn().mockResolvedValue(MANIFEST_ERR),
+      writePage: vi.fn().mockResolvedValue(MANIFEST_OK),
+    })
+    // Stands for a file swapped for an outward symlink while an earlier file was being read.
+    let swapped = false
+    const read: string[] = []
+    const intake = makeIntakeMock({
+      normalizeSource: vi.fn().mockImplementation((input: { payload: { uri: string } }) => {
+        read.push(input.payload.uri)
+        swapped = true
+        return Promise.resolve(OK_NORMALIZE)
+      }),
+    })
+
+    const result = await ingestBatch(
+      { ...BASE_INPUT, payload: { directory: tmpDir, extensions: [".md"] } },
+      { vault, intake },
+      undefined,
+      { isPathAllowed: (path) => !(swapped && path.endsWith(".md")) },
+    )
+
+    expect(read).toHaveLength(1)
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.data.errors).toHaveLength(1)
+  })
 })

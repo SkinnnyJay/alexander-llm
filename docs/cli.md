@@ -26,7 +26,7 @@ Run everything from the repository root.
 | `vault diff <from> <to>` | Diff two vault commits |
 | `watchlist list`, `watchlist add -n <name> --queries <q1,q2>`, `watchlist run <id>` | Saved searches. `watchlist add --id <id>` updates one |
 | `heal` | Repair the vault skeleton |
-| `doctor`, `doctor --fix` | Check the environment |
+| `doctor`, `doctor --fix` | Check the environment. `--fix` also copies `.env.example` to `.env` if there is none, and creates the vault and its Git repository if there is no repository |
 | `onboard` | Interactive setup. `--defaults` skips the prompts |
 
 `search`, `answer`, `verify` and `debate` look for the whole query or question as one case-insensitive substring. A full-sentence question finds pages only if they contain that sentence, so use a word or phrase that appears in your pages.
