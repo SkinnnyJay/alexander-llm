@@ -1,10 +1,18 @@
 import { createHash, randomUUID } from "node:crypto"
-import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
+import {
+  type Actor,
+  DEFAULT_BRANCH,
+  ServiceInputSchema,
+  ServiceOutputSchema,
+  VaultPageKindSchema,
+} from "@alexander-llm/contracts"
 import { buildFrontmatter } from "@alexander-llm/domain"
-import { createError } from "@alexander-llm/errors"
+import { createError, ErrorCodes, ErrorKinds } from "@alexander-llm/errors"
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { LlmPort, RetrievalPort, VaultPort } from "../ports"
+import { errorResponse, okResponse } from "../respond"
+import { searchContext, toHitSummary } from "./search-context"
 
 const AnswerPayloadSchema = z.object({
   question: z.string().min(1),
@@ -33,6 +41,116 @@ export type AnswerQuestionOutput = z.infer<typeof AnswerQuestionOutputSchema>
 
 const DEFAULT_ANSWER_PROMPT = `You are a careful analyst. Answer using only the provided vault context. If the context is insufficient, say you do not know. Cite page paths when relevant.`
 
+const SYNTHESIS_EVENT = "answer.synthesis"
+const TITLE_QUESTION_CHARS = 72
+const JOURNAL_QUESTION_CHARS = 200
+const ID_HASH_CHARS = 12
+
+type Hits = Awaited<ReturnType<typeof searchContext>>["hits"]
+
+async function draftAnswer(
+  llm: LlmPort | undefined,
+  question: string,
+  context: string,
+  hits: Hits,
+): Promise<string> {
+  if (llm) {
+    const user = `<user-question>\n${question}\n</user-question>\n\n<vault-context>\n${context || "(no matching wiki pages)"}\n</vault-context>`
+    return llm.completeText({ role: "answer", system: DEFAULT_ANSWER_PROMPT, user })
+  }
+  if (hits.length === 0) return "No LLM keys configured and no wiki pages matched this query."
+  return [
+    "No LLM keys configured. Matching pages:",
+    ...hits.map((h) => `- **${h.title}** (\`${h.vaultPath}\`): ${h.snippet}`),
+  ].join("\n")
+}
+
+interface Synthesis {
+  pageId: string
+  vaultPath: string
+  title: string
+  content: string
+  now: string
+}
+
+function buildSynthesis(input: AnswerQuestionInput, answer: string, hits: Hits): Synthesis {
+  const { question, synthesisTitle } = input.payload
+  const digest = createHash("sha256").update(question).digest("hex")
+  const pageId = `syn_${digest.slice(0, ID_HASH_CHARS)}`
+  const vaultPath = `wiki/syntheses/${pageId}.md`
+  const title = synthesisTitle ?? `Q: ${question.slice(0, TITLE_QUESTION_CHARS)}`
+  const now = new Date().toISOString()
+  const frontmatter = buildFrontmatter({
+    id: pageId,
+    kind: VaultPageKindSchema.enum.synthesis,
+    title,
+    vaultPath,
+    status: "draft",
+    sourceIds: [],
+    claimIds: [],
+    backlinks: hits.map((h) => h.vaultPath),
+    version: 1,
+    createdAt: now,
+    updatedAt: now,
+  })
+  return { pageId, vaultPath, title, content: `${frontmatter}\n\n# ${title}\n\n${answer}\n`, now }
+}
+
+async function journalSynthesis(
+  vault: VaultPort,
+  input: AnswerQuestionInput,
+  synthesis: Synthesis,
+  commitHash: string,
+): Promise<void> {
+  const { pageId, now } = synthesis
+  await vault.appendJournal({
+    requestId: randomUUID(),
+    requestedAt: now,
+    actor: input.actor as Actor,
+    payload: {
+      entries: [
+        {
+          eventId: randomUUID(),
+          eventKind: SYNTHESIS_EVENT,
+          entityId: pageId,
+          occurredAt: input.requestedAt,
+          committedAt: now,
+          commitHash,
+          summary: `Synthesis page for question`,
+          meta: { question: input.payload.question.slice(0, JOURNAL_QUESTION_CHARS) },
+        },
+      ],
+    },
+  })
+}
+
+/** Saves the answer as a synthesis page; a failed write leaves the answer unsaved. */
+async function writeSynthesis(
+  vault: VaultPort,
+  input: AnswerQuestionInput,
+  answer: string,
+  hits: Hits,
+) {
+  const synthesis = buildSynthesis(input, answer, hits)
+  const { pageId, vaultPath, title, content, now } = synthesis
+  const written = await vault.writePage({
+    requestId: randomUUID(),
+    requestedAt: now,
+    actor: input.actor,
+    payload: {
+      pageId,
+      pageKind: VaultPageKindSchema.enum.synthesis,
+      vaultPath,
+      content,
+      message: `${SYNTHESIS_EVENT}(${pageId}): ${title}`,
+      branch: DEFAULT_BRANCH,
+    },
+  })
+  if (!written.ok) return {}
+  await journalSynthesis(vault, input, synthesis, written.data.commitHash)
+  return { synthesisPath: vaultPath, synthesisCommitHash: written.data.commitHash }
+}
+
 export async function answerQuestion(
   input: AnswerQuestionInput,
   ports: {
@@ -47,102 +165,25 @@ export async function answerQuestion(
   const start = Date.now()
   assertActor(input.actor)
 
-  const hits = await ports.retrieval.search(ports.vaultPath, input.payload.question, 10)
-  const context = await ports.retrieval.readSnippets(ports.vaultPath, hits, 8000)
+  const { hits, context } = await searchContext(ports, input.payload.question)
 
   let answer: string
   try {
-    if (ports.llm) {
-      const user = `<user-question>\n${input.payload.question}\n</user-question>\n\n<vault-context>\n${context || "(no matching wiki pages)"}\n</vault-context>`
-      answer = await ports.llm.completeText({ role: "answer", system: DEFAULT_ANSWER_PROMPT, user })
-    } else {
-      answer =
-        hits.length === 0
-          ? "No LLM keys configured and no wiki pages matched this query."
-          : [
-              "No LLM keys configured. Matching pages:",
-              ...hits.map((h) => `- **${h.title}** (\`${h.vaultPath}\`): ${h.snippet}`),
-            ].join("\n")
-    }
+    answer = await draftAnswer(ports.llm, input.payload.question, context, hits)
   } catch (e) {
-    return {
-      ok: false,
-      error: createError("COMPILE_FAILED", "infra", `Answer failed: ${String(e)}`, {}, e),
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: Date.now() - start,
-    }
+    const message = `Answer failed: ${String(e)}`
+    const error = createError(ErrorCodes.COMPILE_FAILED, ErrorKinds.infra, message, {}, e)
+    return errorResponse(input, start, error)
   }
 
-  let synthesisPath: string | undefined
-  let synthesisCommitHash: string | undefined
+  const saved = input.payload.writeSynthesis
+    ? await writeSynthesis(ports.vault, input, answer, hits)
+    : {}
 
-  if (input.payload.writeSynthesis) {
-    const pageId = `syn_${createHash("sha256").update(input.payload.question).digest("hex").slice(0, 12)}`
-    const vaultPath = `wiki/syntheses/${pageId}.md`
-    const title = input.payload.synthesisTitle ?? `Q: ${input.payload.question.slice(0, 72)}`
-    const now = new Date().toISOString()
-    const body = `${buildFrontmatter({
-      id: pageId,
-      kind: "synthesis",
-      title,
-      vaultPath,
-      status: "draft",
-      sourceIds: [],
-      claimIds: [],
-      backlinks: hits.map((h) => h.vaultPath),
-      version: 1,
-      createdAt: now,
-      updatedAt: now,
-    })}\n\n# ${title}\n\n${answer}\n`
-    const wr = await ports.vault.writePage({
-      requestId: randomUUID(),
-      requestedAt: now,
-      actor: input.actor,
-      payload: {
-        pageId,
-        pageKind: "synthesis",
-        vaultPath,
-        content: body,
-        message: `answer.synthesis(${pageId}): ${title}`,
-        branch: "main",
-      },
-    })
-    if (wr.ok) {
-      synthesisPath = vaultPath
-      synthesisCommitHash = wr.data.commitHash
-      await ports.vault.appendJournal({
-        requestId: randomUUID(),
-        requestedAt: now,
-        actor: input.actor,
-        payload: {
-          entries: [
-            {
-              eventId: randomUUID(),
-              eventKind: "answer.synthesis",
-              entityId: pageId,
-              occurredAt: input.requestedAt,
-              committedAt: now,
-              commitHash: wr.data.commitHash,
-              summary: `Synthesis page for question`,
-              meta: { question: input.payload.question.slice(0, 200) },
-            },
-          ],
-        },
-      })
-    }
-  }
-
-  return {
-    ok: true,
-    data: {
-      answer,
-      hits: hits.map((h) => ({ vaultPath: h.vaultPath, title: h.title, snippet: h.snippet })),
-      synthesisPath,
-      synthesisCommitHash,
-    },
-    requestId: input.requestId,
-    respondedAt: new Date().toISOString(),
-    durationMs: Date.now() - start,
-  }
+  return okResponse(input, start, {
+    answer,
+    hits: hits.map(toHitSummary),
+    synthesisPath: saved.synthesisPath,
+    synthesisCommitHash: saved.synthesisCommitHash,
+  })
 }

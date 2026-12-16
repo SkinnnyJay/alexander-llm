@@ -1,5 +1,5 @@
 export { type ErrorCode, ErrorCodes } from "./codes"
-export { type AppError, AppErrorSchema } from "./schema"
+export { type AppError, AppErrorSchema, ErrorKinds } from "./schema"
 
 import { type AppError, AppErrorSchema } from "./schema"
 

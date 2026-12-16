@@ -6,6 +6,10 @@ import {
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { RetrievalPort } from "../ports"
+import { okResponse } from "../respond"
+import { toHitSummary } from "./search-context"
+
+const DEFAULT_SEARCH_LIMIT = 12
 
 export const SearchKnowledgeInputSchema = ServiceInputSchema(SearchKnowledgePayloadSchema)
 export const SearchKnowledgeOutputSchema = ServiceOutputSchema(
@@ -30,19 +34,10 @@ export async function searchKnowledge(
   const start = Date.now()
   assertActor(input.actor)
 
-  const hits = await ports.retrieval.search(
-    ports.vaultPath,
-    input.payload.query,
-    input.payload.limit ?? 12,
-  )
+  const limit = input.payload.limit ?? DEFAULT_SEARCH_LIMIT
+  const hits = await ports.retrieval.search(ports.vaultPath, input.payload.query, limit)
 
-  return {
-    ok: true,
-    data: {
-      hits: hits.map((h) => ({ vaultPath: h.vaultPath, title: h.title, snippet: h.snippet })),
-    },
-    requestId: input.requestId,
-    respondedAt: new Date().toISOString(),
-    durationMs: Date.now() - start,
-  }
+  return okResponse(input, start, {
+    hits: hits.map(toHitSummary),
+  })
 }

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { DEFAULT_BRANCH, VaultPageKindSchema } from "./constants"
 import { ServiceInputSchema, ServiceOutputSchema } from "./envelope"
 import { JournalEntrySchema } from "./journal"
 
@@ -22,18 +23,18 @@ export const WriteRawInputSchema = ServiceInputSchema(
     sourceId: z.string(),
     uri: z.string(),
     message: z.string(),
-    branch: z.string().default("main"),
+    branch: z.string().default(DEFAULT_BRANCH),
   }),
 )
 
 export const WritePageInputSchema = ServiceInputSchema(
   z.object({
     pageId: z.string(),
-    pageKind: z.enum(["entity", "concept", "synthesis", "notebook", "run"]),
+    pageKind: VaultPageKindSchema,
     vaultPath: z.string(),
     content: z.string(),
     message: z.string(),
-    branch: z.string().default("main"),
+    branch: z.string().default(DEFAULT_BRANCH),
   }),
 )
 
@@ -47,7 +48,7 @@ export const AppendJournalInputSchema = ServiceInputSchema(
 export const BranchInputSchema = ServiceInputSchema(
   z.object({
     name: z.string(),
-    from: z.string().default("main"),
+    from: z.string().default(DEFAULT_BRANCH),
   }),
 )
 

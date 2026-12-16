@@ -1,16 +1,18 @@
 import {
   IngestProfileSchema,
+  PrioritySchema,
   ServiceInputSchema,
   ServiceOutputSchema,
 } from "@alexander-llm/contracts"
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { IntakePort, VaultPort } from "../ports"
+import { errorResponse, okResponse } from "../respond"
 
 const IngestSourcePayloadSchema = z.object({
   uri: z.string().min(1),
   tags: z.array(z.string()).optional(),
-  priority: z.enum(["high", "normal", "low"]).default("normal"),
+  priority: PrioritySchema.default(PrioritySchema.enum.normal),
   ingestProfile: IngestProfileSchema.optional(),
   cwd: z.string().optional(),
 })
@@ -39,26 +41,14 @@ export async function ingestSource(
   const result = await ports.intake.normalizeSource(input)
 
   if (!result.ok) {
-    return {
-      ok: false,
-      error: result.error,
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: Date.now() - start,
-    }
+    return errorResponse(input, start, result.error)
   }
 
-  return {
-    ok: true,
-    data: {
-      sourceId: result.data.sourceId,
-      rawPath: result.data.rawPath,
-      commitHash: result.data.commitHash,
-      isDuplicate: result.data.isDuplicate,
-      suggestedPageKind: result.data.suggestedPageKind,
-    },
-    requestId: input.requestId,
-    respondedAt: new Date().toISOString(),
-    durationMs: Date.now() - start,
-  }
+  return okResponse(input, start, {
+    sourceId: result.data.sourceId,
+    rawPath: result.data.rawPath,
+    commitHash: result.data.commitHash,
+    isDuplicate: result.data.isDuplicate,
+    suggestedPageKind: result.data.suggestedPageKind,
+  })
 }

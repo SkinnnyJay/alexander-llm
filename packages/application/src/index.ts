@@ -10,6 +10,7 @@ export type {
   VaultCommit,
   VaultPort,
 } from "./ports"
+export { errorResponse, okResponse, type ResponseMeta } from "./respond"
 export {
   AnswerQuestionInputSchema,
   AnswerQuestionOutputSchema,

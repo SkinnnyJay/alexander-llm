@@ -1,27 +1,31 @@
-import { execFile } from "node:child_process"
 import { randomUUID } from "node:crypto"
-import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { promisify } from "node:util"
 import {
-  ResearchConfigSchema,
+  type Actor,
+  DEFAULT_BRANCH,
+  type ResearchConfig,
   ServiceInputSchema,
   ServiceOutputSchema,
+  VaultPageKindSchema,
 } from "@alexander-llm/contracts"
-import { buildFrontmatter, buildPageVaultPath, generatePageId } from "@alexander-llm/domain"
-import { createError } from "@alexander-llm/errors"
-import { parse as parseYaml } from "yaml"
+import type { AppError } from "@alexander-llm/errors"
 import { z } from "zod"
-import { RUNNER_DEFAULT_TIMEOUT_MS } from "../constants"
 import { assertActor } from "../policy"
 import type { LlmPort, RunnerPort, VaultPort } from "../ports"
+import { errorResponse, okResponse } from "../respond"
+import { loadResearchConfig } from "./research/config"
+import { dockerCommand, dockerFailure, execDocker, type Workspace } from "./research/docker"
+import { extractMetric, JudgeDecisionSchema, judgeRun } from "./research/judge"
+import { buildRunPage, journalRun, type RunPage, type RunRecord } from "./research/record"
 
-const execFileAsync = promisify(execFile)
+const DEFAULT_IMAGE = "node:24-bookworm"
+const RUN_ID_CHARS = 8
+const STDOUT_TAIL_CHARS = 4000
 
 const RunResearchPayloadSchema = z.object({
   researchYamlPath: z.string().min(1),
   hostWorkspace: z.string().min(1),
-  dockerImage: z.string().default("node:24-bookworm"),
+  dockerImage: z.string().default(DEFAULT_IMAGE),
 })
 
 export const RunResearchInputSchema = ServiceInputSchema(RunResearchPayloadSchema)
@@ -30,7 +34,7 @@ export const RunResearchOutputSchema = ServiceOutputSchema(
     runId: z.string(),
     branch: z.string(),
     metric: z.number().nullable(),
-    judgeDecision: z.enum(["keep", "discard"]),
+    judgeDecision: JudgeDecisionSchema,
     judgeRationale: z.string(),
     runPagePath: z.string(),
     stdoutTail: z.string(),
@@ -40,321 +44,154 @@ export const RunResearchOutputSchema = ServiceOutputSchema(
 export type RunResearchInput = z.infer<typeof RunResearchInputSchema>
 export type RunResearchOutput = z.infer<typeof RunResearchOutputSchema>
 
-const DEFAULT_JUDGE = `You are a research judge. Given metric, baseline, and direction (lower|higher is better), reply with JSON only: {"decision":"keep"|"discard","rationale":"one sentence"}`
+type Ports = {
+  vault: VaultPort
+  config?: unknown
+  repoRoot?: string
+  runner?: RunnerPort
+  llm?: LlmPort
+}
 
-function deterministicJudge(
-  metric: number,
-  baseline: number | undefined,
-  better: "lower" | "higher",
-): "keep" | "discard" {
-  if (baseline === undefined) return "keep"
-  if (better === "lower") return metric <= baseline ? "keep" : "discard"
-  return metric >= baseline ? "keep" : "discard"
+type Failure = { error: AppError }
+
+function isFailure(result: object): result is Failure {
+  return "error" in result
+}
+
+function createBranch(vault: VaultPort, actor: Actor, name: string) {
+  return vault.branch({
+    requestId: randomUUID(),
+    requestedAt: new Date().toISOString(),
+    actor,
+    payload: { name, from: DEFAULT_BRANCH },
+  })
+}
+
+async function runExperiment(
+  workspace: Omit<Workspace, "writable">,
+  config: ResearchConfig,
+  runner: RunnerPort | undefined,
+): Promise<{ output: string } | Failure> {
+  const writable = Boolean(config.patchCommand)
+  const command = dockerCommand({ ...workspace, writable }, config.runCommand)
+  try {
+    const { stdout, stderr } = await execDocker(command, runner)
+    return { output: `${stdout}\n${stderr}` }
+  } catch (e: unknown) {
+    return { error: dockerFailure(e) }
+  }
+}
+
+/** Returns the patch command when it ran; a failed patch does not fail the run. */
+async function applyPatch(
+  workspace: Omit<Workspace, "writable">,
+  record: RunRecord,
+  runner: RunnerPort | undefined,
+): Promise<string[] | null> {
+  const patch = record.config.patchCommand
+  if (record.judgement.decision !== JudgeDecisionSchema.enum.keep || !patch) return null
+  try {
+    await execDocker(dockerCommand({ ...workspace, writable: true }, patch), runner)
+    return patch
+  } catch {
+    return null
+  }
+}
+
+function writeRunPage(vault: VaultPort, actor: Actor, record: RunRecord, page: RunPage) {
+  return vault.writePage({
+    requestId: randomUUID(),
+    requestedAt: page.now,
+    actor,
+    payload: {
+      pageId: page.pageId,
+      pageKind: VaultPageKindSchema.enum.run,
+      vaultPath: page.vaultPath,
+      content: page.content,
+      message: `labwiki.run(${record.runId}): ${record.judgement.decision}`,
+      branch: record.branch,
+    },
+  })
+}
+
+function mergeRun(vault: VaultPort, actor: Actor, record: RunRecord) {
+  return vault.merge({
+    requestId: randomUUID(),
+    requestedAt: new Date().toISOString(),
+    actor,
+    payload: {
+      from: record.branch,
+      into: DEFAULT_BRANCH,
+      message: `labwiki.run(${record.runId}): accept`,
+    },
+  })
+}
+
+async function evaluateRun(
+  run: { runId: string; branch: string; config: ResearchConfig; output: string },
+  llm: LlmPort | undefined,
+): Promise<RunRecord> {
+  const metric = extractMetric(run.output, run.config.metricRegex)
+  const judgement = await judgeRun({ metric, output: run.output, config: run.config }, llm)
+  const accepted = metric !== null && judgement.decision === JudgeDecisionSchema.enum.keep
+  return { ...run, metric, judgement, accepted }
+}
+
+/** Patches, writes the run page and journal, and merges an accepted run. */
+async function publishRun(
+  input: RunResearchInput,
+  ports: Ports,
+  record: RunRecord,
+  workspace: Omit<Workspace, "writable">,
+): Promise<{ page: RunPage } | Failure> {
+  const actor = input.actor
+  const appliedPatch = await applyPatch(workspace, record, ports.runner)
+  const page = buildRunPage(record)
+  const written = await writeRunPage(ports.vault, actor, record, page)
+  if (!written.ok) return { error: written.error }
+
+  const { commitHash } = written.data
+  await journalRun(ports.vault, input, record, { page, commitHash, appliedPatch })
+
+  if (!record.accepted) return { page }
+  const merged = await mergeRun(ports.vault, actor, record)
+  return merged.ok ? { page } : { error: merged.error }
 }
 
 export async function runResearch(
   input: RunResearchInput,
-  ports: {
-    vault: VaultPort
-    config?: unknown
-    repoRoot?: string
-    runner?: RunnerPort
-    llm?: LlmPort
-  },
+  ports: Ports,
 ): Promise<RunResearchOutput> {
   const start = Date.now()
   assertActor(input.actor)
 
-  const yamlPath = resolve(input.payload.researchYamlPath)
-  let cfgRaw: unknown
-  try {
-    cfgRaw = parseYaml(readFileSync(yamlPath, "utf-8"))
-  } catch (e) {
-    return {
-      ok: false,
-      error: createError("INVALID_INPUT", "domain", `Invalid research.yaml: ${String(e)}`, {}, e),
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: Date.now() - start,
-    }
-  }
+  const loaded = loadResearchConfig(input.payload.researchYamlPath)
+  if (isFailure(loaded)) return errorResponse(input, start, loaded.error)
+  const { config } = loaded
 
-  const parsedCfg = ResearchConfigSchema.safeParse(cfgRaw)
-  if (!parsedCfg.success) {
-    return {
-      ok: false,
-      error: createError("INVALID_INPUT", "domain", parsedCfg.error.message),
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: Date.now() - start,
-    }
-  }
-  const cfg = parsedCfg.data
-
-  const runId = randomUUID().slice(0, 8)
+  const runId = randomUUID().slice(0, RUN_ID_CHARS)
   const branch = `research/run-${runId}`
-  const br = await ports.vault.branch({
-    requestId: randomUUID(),
-    requestedAt: new Date().toISOString(),
-    actor: input.actor,
-    payload: { name: branch, from: "main" },
+  const branched = await createBranch(ports.vault, input.actor, branch)
+  if (!branched.ok) return errorResponse(input, start, branched.error)
+
+  const workspace = {
+    host: resolve(input.payload.hostWorkspace),
+    image: input.payload.dockerImage,
+  }
+  const run = await runExperiment(workspace, config, ports.runner)
+  if (isFailure(run)) return errorResponse(input, start, run.error)
+
+  const record = await evaluateRun({ runId, branch, config, output: run.output }, ports.llm)
+  const published = await publishRun(input, ports, record, workspace)
+  if (isFailure(published)) return errorResponse(input, start, published.error)
+
+  return okResponse(input, start, {
+    runId,
+    branch,
+    metric: record.metric,
+    judgeDecision: record.judgement.decision,
+    judgeRationale: record.judgement.rationale,
+    runPagePath: published.page.vaultPath,
+    stdoutTail: run.output.slice(-STDOUT_TAIL_CHARS),
   })
-  if (!br.ok) {
-    return {
-      ok: false,
-      error: br.error,
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: Date.now() - start,
-    }
-  }
-
-  const hostWs = resolve(input.payload.hostWorkspace)
-  const image = input.payload.dockerImage
-  const mountFlag = cfg.patchCommand ? `${hostWs}:/work` : `${hostWs}:/work:ro`
-  const cmd = ["docker", "run", "--rm", "-v", mountFlag, "-w", "/work", image, ...cfg.runCommand]
-
-  const dockerTimeoutMs = RUNNER_DEFAULT_TIMEOUT_MS
-
-  let stdout = ""
-  let stderr = ""
-  try {
-    if (ports.runner) {
-      const res = await ports.runner.exec(cmd, dockerTimeoutMs)
-      stdout = res.stdout
-      stderr = res.stderr
-    } else {
-      const res = await execFileAsync(cmd[0]!, cmd.slice(1), {
-        maxBuffer: 32 * 1024 * 1024,
-        timeout: dockerTimeoutMs,
-        env: { ...process.env, CI: process.env.CI ?? "" },
-      })
-      stdout = res.stdout?.toString() ?? ""
-      stderr = res.stderr?.toString() ?? ""
-    }
-  } catch (e: unknown) {
-    const err = e as { stdout?: Buffer; stderr?: Buffer; message?: string; killed?: boolean }
-    stdout = err.stdout?.toString() ?? ""
-    stderr = err.stderr?.toString() ?? ""
-    const msg = err.killed
-      ? `Docker run timed out after ${dockerTimeoutMs / 1000}s`
-      : `Docker run failed: ${err.message ?? String(e)}\n${stderr.slice(0, 2000)}`
-    return {
-      ok: false,
-      error: createError("COMPILE_FAILED", "infra", msg, { stdout: stdout.slice(0, 4000) }, e),
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: Date.now() - start,
-    }
-  }
-
-  const combined = `${stdout}\n${stderr}`
-  const re = new RegExp(cfg.metricRegex, "m")
-  const m = combined.match(re)
-  let metric: number | null = null
-  if (m?.[1]) {
-    const n = Number(m[1])
-    if (Number.isFinite(n)) metric = n
-  }
-
-  const baseline = cfg.baselineMetric
-  let judgeDecision = metric !== null ? deterministicJudge(metric, baseline, cfg.better) : "keep"
-  let judgeRationale =
-    metric === null
-      ? "No metric matched metricRegex; default keep, left unverified on its branch."
-      : `Deterministic: metric ${metric} vs baseline ${baseline ?? "n/a"} (${cfg.better} is better) → ${judgeDecision}`
-
-  try {
-    const userContent = `<run-output>\n${JSON.stringify({
-      metric,
-      baseline: baseline ?? null,
-      better: cfg.better,
-      stdoutTail: combined.slice(-6000),
-    })}\n</run-output>`
-
-    if (metric !== null && ports.llm) {
-      const raw = await ports.llm.completeText({
-        role: "judge",
-        system: DEFAULT_JUDGE,
-        user: userContent,
-      })
-      const jsonMatch = raw.match(/\{[\s\S]*\}/)
-      if (jsonMatch) {
-        const j = JSON.parse(jsonMatch[0]!) as { decision?: string; rationale?: string }
-        if (j.decision === "keep" || j.decision === "discard") {
-          judgeDecision = j.decision
-          judgeRationale = j.rationale ?? judgeRationale
-        }
-      }
-    }
-  } catch {
-    /* keep deterministic */
-  }
-
-  let patchApplied = false
-  if (judgeDecision === "keep" && cfg.patchCommand) {
-    const patchCmd = [
-      "docker",
-      "run",
-      "--rm",
-      "-v",
-      `${hostWs}:/work`,
-      "-w",
-      "/work",
-      image,
-      ...cfg.patchCommand,
-    ]
-    try {
-      if (ports.runner) {
-        await ports.runner.exec(patchCmd, dockerTimeoutMs)
-      } else {
-        await execFileAsync(patchCmd[0]!, patchCmd.slice(1), {
-          maxBuffer: 32 * 1024 * 1024,
-          timeout: dockerTimeoutMs,
-          env: { ...process.env, CI: process.env.CI ?? "" },
-        })
-      }
-      patchApplied = true
-    } catch {
-      /* patch failed — continue without it, journal records the attempt */
-    }
-  }
-
-  const accepted = metric !== null && judgeDecision === "keep"
-  const title = `Research run ${runId}`
-  const pageId = generatePageId("run", title, [runId])
-  const vaultPath = buildPageVaultPath("run", pageId)
-  const now = new Date().toISOString()
-  const pageBody = `${buildFrontmatter({
-    id: pageId,
-    kind: "run",
-    title,
-    vaultPath,
-    status: accepted ? "verified" : metric === null ? "draft" : "stale",
-    sourceIds: [],
-    claimIds: [],
-    backlinks: cfg.targetFiles,
-    version: 1,
-    createdAt: now,
-    updatedAt: now,
-  })}
-
-# ${title}
-
-- **Branch:** \`${branch}\`
-- **Metric:** ${metric === null ? "(none)" : String(metric)}
-- **Decision:** ${judgeDecision}
-- **Rationale:** ${judgeRationale}
-
-## Command
-
-\`${cfg.runCommand.join(" ")}\`
-
-## Log tail
-
-\`\`\`
-${combined.slice(-8000)}
-\`\`\`
-`
-
-  const wr = await ports.vault.writePage({
-    requestId: randomUUID(),
-    requestedAt: now,
-    actor: input.actor,
-    payload: {
-      pageId,
-      pageKind: "run",
-      vaultPath,
-      content: pageBody,
-      message: `labwiki.run(${runId}): ${judgeDecision}`,
-      branch,
-    },
-  })
-  if (!wr.ok) {
-    return {
-      ok: false,
-      error: wr.error,
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: Date.now() - start,
-    }
-  }
-
-  const journalEntries: Array<{
-    eventId: string
-    eventKind: string
-    entityId: string
-    occurredAt: string
-    committedAt: string
-    commitHash: string
-    summary: string
-    meta: Record<string, unknown>
-  }> = [
-    {
-      eventId: randomUUID(),
-      eventKind: "labwiki.run",
-      entityId: pageId,
-      occurredAt: input.requestedAt,
-      committedAt: now,
-      commitHash: wr.data.commitHash,
-      summary: `Research run ${runId}: ${judgeDecision}`,
-      meta: { metric, branch },
-    },
-  ]
-  if (patchApplied) {
-    journalEntries.push({
-      eventId: randomUUID(),
-      eventKind: "labwiki.patch",
-      entityId: pageId,
-      occurredAt: now,
-      committedAt: now,
-      commitHash: wr.data.commitHash,
-      summary: `Patch applied for run ${runId}`,
-      meta: { patchCommand: cfg.patchCommand!.join(" ") },
-    })
-  }
-  await ports.vault.appendJournal({
-    requestId: randomUUID(),
-    requestedAt: now,
-    actor: input.actor,
-    payload: { entries: journalEntries },
-  })
-
-  if (accepted) {
-    const mergeResult = await ports.vault.merge({
-      requestId: randomUUID(),
-      requestedAt: new Date().toISOString(),
-      actor: input.actor,
-      payload: {
-        from: branch,
-        into: "main",
-        message: `labwiki.run(${runId}): accept`,
-      },
-    })
-    if (!mergeResult.ok) {
-      return {
-        ok: false,
-        error: mergeResult.error,
-        requestId: input.requestId,
-        respondedAt: new Date().toISOString(),
-        durationMs: Date.now() - start,
-      }
-    }
-  }
-
-  return {
-    ok: true,
-    data: {
-      runId,
-      branch,
-      metric,
-      judgeDecision,
-      judgeRationale,
-      runPagePath: vaultPath,
-      stdoutTail: combined.slice(-4000),
-    },
-    requestId: input.requestId,
-    respondedAt: new Date().toISOString(),
-    durationMs: Date.now() - start,
-  }
 }

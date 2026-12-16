@@ -1,4 +1,6 @@
 import { z } from "zod"
+import { DEFAULT_BRANCH, PrioritySchema, VaultPageKindSchema } from "./constants"
+import { ActorSchema } from "./envelope"
 
 export const JobMessageSchema = <T extends z.ZodTypeAny>(payload: T) =>
   z.object({
@@ -8,21 +10,21 @@ export const JobMessageSchema = <T extends z.ZodTypeAny>(payload: T) =>
     enqueuedAt: z.string().datetime(),
     startedAt: z.string().datetime().optional(),
     completedAt: z.string().datetime().optional(),
-    actor: z.enum(["cli", "mcp", "web", "worker", "agent"]),
+    actor: ActorSchema,
     payload,
   })
 
 export const IngestJobPayloadSchema = z.object({
   uri: z.string(),
-  priority: z.enum(["high", "normal", "low"]).default("normal"),
+  priority: PrioritySchema.default(PrioritySchema.enum.normal),
   ingestProfile: z.string().optional(),
   cwd: z.string().optional(),
 })
 
 export const CompileJobPayloadSchema = z.object({
   sourceId: z.string(),
-  pageKind: z.enum(["entity", "concept", "synthesis", "notebook", "run"]).default("concept"),
-  branch: z.string().default("main"),
+  pageKind: VaultPageKindSchema.default(VaultPageKindSchema.enum.concept),
+  branch: z.string().default(DEFAULT_BRANCH),
 })
 
 export const IngestJobMessageSchema = JobMessageSchema(IngestJobPayloadSchema)

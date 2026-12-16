@@ -1,10 +1,11 @@
+export { DEFAULT_BRANCH, PrioritySchema, VaultPageKindSchema } from "./constants"
 export {
   type DebatePayload,
   DebatePayloadSchema,
   type DebatePosition,
   DebatePositionSchema,
 } from "./debate"
-export { type Actor, ServiceInputSchema, ServiceOutputSchema } from "./envelope"
+export { type Actor, ActorSchema, ServiceInputSchema, ServiceOutputSchema } from "./envelope"
 export { type IngestProfile, IngestProfileSchema } from "./ingest-profiles"
 export { type JournalEntry, JournalEntrySchema } from "./journal"
 export {

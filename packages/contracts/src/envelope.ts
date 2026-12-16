@@ -1,7 +1,7 @@
 import { AppErrorSchema } from "@alexander-llm/errors"
 import { z } from "zod"
 
-const ActorSchema = z.enum(["cli", "mcp", "web", "worker", "agent"])
+export const ActorSchema = z.enum(["cli", "mcp", "web", "worker", "agent"])
 
 export const ServiceInputSchema = <T extends z.ZodTypeAny>(payload: T) =>
   z.object({

@@ -1,8 +1,14 @@
 import { randomUUID } from "node:crypto"
-import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
+import {
+  type Actor,
+  DEFAULT_BRANCH,
+  ServiceInputSchema,
+  ServiceOutputSchema,
+} from "@alexander-llm/contracts"
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { VaultPort } from "../ports"
+import { okResponse } from "../respond"
 
 export const HealVaultInputSchema = ServiceInputSchema(z.object({}))
 export const HealVaultOutputSchema = ServiceOutputSchema(
@@ -27,6 +33,24 @@ const SKELETON_FILES: SkeletonFile[] = [
   { vaultPath: "system/sources.json", defaultContent: "{}" },
 ]
 
+/** Creates the skeleton file and reports what happened. */
+async function restore(vault: VaultPort, actor: Actor, file: SkeletonFile): Promise<string> {
+  const written = await vault.writeRaw({
+    requestId: randomUUID(),
+    requestedAt: new Date().toISOString(),
+    actor,
+    payload: {
+      content: file.defaultContent,
+      contentHash: `heal_${file.vaultPath}`,
+      sourceId: file.vaultPath.replace(/\//g, "_"),
+      uri: `system://heal/${file.vaultPath}`,
+      message: `system.heal: restore ${file.vaultPath}`,
+      branch: DEFAULT_BRANCH,
+    },
+  })
+  return written.ok ? "created" : `failed: ${written.error.message}`
+}
+
 export async function healVault(
   input: HealVaultInput,
   ports: { vault: VaultPort },
@@ -38,44 +62,21 @@ export async function healVault(
   const alreadyOk: string[] = []
 
   for (const file of SKELETON_FILES) {
-    const res = await ports.vault.readPage({
+    const existing = await ports.vault.readPage({
       requestId: randomUUID(),
       requestedAt: new Date().toISOString(),
       actor: input.actor,
       payload: { pageId: file.vaultPath, vaultPath: file.vaultPath },
     })
 
-    if (res.ok) {
+    if (existing.ok) {
       alreadyOk.push(file.vaultPath)
       continue
     }
 
-    const wr = await ports.vault.writeRaw({
-      requestId: randomUUID(),
-      requestedAt: new Date().toISOString(),
-      actor: input.actor,
-      payload: {
-        content: file.defaultContent,
-        contentHash: `heal_${file.vaultPath}`,
-        sourceId: file.vaultPath.replace(/\//g, "_"),
-        uri: `system://heal/${file.vaultPath}`,
-        message: `system.heal: restore ${file.vaultPath}`,
-        branch: "main",
-      },
-    })
-
-    if (wr.ok) {
-      repairs.push({ file: file.vaultPath, action: "created" })
-    } else {
-      repairs.push({ file: file.vaultPath, action: `failed: ${wr.error.message}` })
-    }
+    const action = await restore(ports.vault, input.actor, file)
+    repairs.push({ file: file.vaultPath, action })
   }
 
-  return {
-    ok: true,
-    data: { repairs, alreadyOk },
-    requestId: input.requestId,
-    respondedAt: new Date().toISOString(),
-    durationMs: Date.now() - start,
-  }
+  return okResponse(input, start, { repairs, alreadyOk })
 }

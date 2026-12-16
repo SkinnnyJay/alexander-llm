@@ -1,12 +1,25 @@
 import { randomUUID } from "node:crypto"
-import type { Watchlist } from "@alexander-llm/contracts"
-import { ServiceInputSchema, ServiceOutputSchema, WatchlistSchema } from "@alexander-llm/contracts"
-import { createError } from "@alexander-llm/errors"
+import {
+  type Actor,
+  ActorSchema,
+  DEFAULT_BRANCH,
+  ServiceInputSchema,
+  ServiceOutputSchema,
+  VaultPageKindSchema,
+  type Watchlist,
+  WatchlistSchema,
+} from "@alexander-llm/contracts"
+import { createError, ErrorCodes, ErrorKinds } from "@alexander-llm/errors"
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { RetrievalPort, VaultPort } from "../ports"
+import { errorResponse, okResponse } from "../respond"
+import { toHitSummary } from "./search-context"
 
 const WATCHLISTS_PATH = "system/watchlists.json"
+const WATCHLISTS_PAGE_ID = "watchlists"
+const WATCHLIST_HIT_LIMIT = 5
+const WATCHLIST_ID_CHARS = 12
 
 export const ListWatchlistsInputSchema = ServiceInputSchema(z.object({}))
 export const ListWatchlistsOutputSchema = ServiceOutputSchema(
@@ -20,8 +33,8 @@ async function readWatchlistsFile(vault: VaultPort): Promise<Watchlist[]> {
   const res = await vault.readPage({
     requestId: randomUUID(),
     requestedAt: new Date().toISOString(),
-    actor: "cli",
-    payload: { pageId: "watchlists", vaultPath: WATCHLISTS_PATH },
+    actor: ActorSchema.enum.cli,
+    payload: { pageId: WATCHLISTS_PAGE_ID, vaultPath: WATCHLISTS_PATH },
   })
   if (!res.ok) return []
   try {
@@ -39,13 +52,46 @@ export async function listWatchlists(
   const start = Date.now()
   assertActor(input.actor)
   const watchlists = await readWatchlistsFile(ports.vault)
-  return {
-    ok: true,
-    data: { watchlists },
-    requestId: input.requestId,
-    respondedAt: new Date().toISOString(),
-    durationMs: Date.now() - start,
+  return okResponse(input, start, { watchlists })
+}
+
+function upsertEntry(
+  watchlists: Watchlist[],
+  change: { id: string; now: string; name: string; queries: string[] },
+): Watchlist {
+  const index = watchlists.findIndex((w) => w.id === change.id)
+  const previous = watchlists[index]
+  const entry: Watchlist = {
+    id: change.id,
+    name: change.name,
+    queries: change.queries,
+    createdAt: previous?.createdAt ?? change.now,
   }
+  if (previous) watchlists[index] = entry
+  else watchlists.push(entry)
+  return entry
+}
+
+function writeWatchlists(
+  vault: VaultPort,
+  actor: Actor,
+  watchlists: Watchlist[],
+  entry: Watchlist,
+  now: string,
+) {
+  return vault.writePage({
+    requestId: randomUUID(),
+    requestedAt: now,
+    actor,
+    payload: {
+      pageId: WATCHLISTS_PAGE_ID,
+      pageKind: VaultPageKindSchema.enum.notebook,
+      vaultPath: WATCHLISTS_PATH,
+      content: JSON.stringify(watchlists, null, 2),
+      message: `system.watchlist(${entry.id}): upsert "${entry.name}"`,
+      branch: DEFAULT_BRANCH,
+    },
+  })
 }
 
 const UpsertPayloadSchema = z.object({
@@ -70,58 +116,48 @@ export async function upsertWatchlist(
   assertActor(input.actor)
 
   const existing = await readWatchlistsFile(ports.vault)
-  const id = input.payload.id ?? `wl_${randomUUID().slice(0, 12)}`
+  const id = input.payload.id ?? `wl_${randomUUID().slice(0, WATCHLIST_ID_CHARS)}`
   const now = new Date().toISOString()
-
-  const idx = existing.findIndex((w) => w.id === id)
-  const entry: Watchlist = {
+  const entry = upsertEntry(existing, {
     id,
+    now,
     name: input.payload.name,
     queries: input.payload.queries,
-    createdAt: idx >= 0 ? existing[idx]!.createdAt : now,
-  }
-
-  if (idx >= 0) {
-    existing[idx] = entry
-  } else {
-    existing.push(entry)
-  }
-
-  const wr = await ports.vault.writePage({
-    requestId: randomUUID(),
-    requestedAt: now,
-    actor: input.actor,
-    payload: {
-      pageId: "watchlists",
-      pageKind: "notebook",
-      vaultPath: WATCHLISTS_PATH,
-      content: JSON.stringify(existing, null, 2),
-      message: `system.watchlist(${id}): upsert "${entry.name}"`,
-      branch: "main",
-    },
   })
+  const wr = await writeWatchlists(ports.vault, input.actor, existing, entry, now)
 
   if (!wr.ok) {
-    return {
-      ok: false,
-      error: createError(
-        "VAULT_WRITE_FAILED",
-        "infra",
+    return errorResponse(
+      input,
+      start,
+      createError(
+        ErrorCodes.VAULT_WRITE_FAILED,
+        ErrorKinds.infra,
         `Failed to write watchlists: ${wr.error.message}`,
       ),
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: Date.now() - start,
-    }
+    )
   }
 
-  return {
-    ok: true,
-    data: { watchlist: entry, commitHash: wr.data.commitHash },
-    requestId: input.requestId,
-    respondedAt: new Date().toISOString(),
-    durationMs: Date.now() - start,
+  return okResponse(input, start, { watchlist: entry, commitHash: wr.data.commitHash })
+}
+
+async function runQueries(
+  ports: { vaultPath: string; retrieval: RetrievalPort },
+  queries: string[],
+) {
+  const results: Array<{
+    query: string
+    hitCount: number
+    topHits: Array<{ vaultPath: string; title: string; snippet: string }>
+  }> = []
+
+  let totalHits = 0
+  for (const query of queries) {
+    const hits = await ports.retrieval.search(ports.vaultPath, query, WATCHLIST_HIT_LIMIT)
+    totalHits += hits.length
+    results.push({ query, hitCount: hits.length, topHits: hits.map(toHitSummary) })
   }
+  return { results, totalHits }
 }
 
 const RunWatchlistPayloadSchema = z.object({
@@ -158,41 +194,20 @@ export async function runWatchlist(
   const all = await readWatchlistsFile(ports.vault)
   const wl = all.find((w) => w.id === input.payload.id)
   if (!wl) {
-    return {
-      ok: false,
-      error: createError("INVALID_INPUT", "domain", `Watchlist not found: ${input.payload.id}`),
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: Date.now() - start,
-    }
+    return errorResponse(
+      input,
+      start,
+      createError(
+        ErrorCodes.INVALID_INPUT,
+        ErrorKinds.domain,
+        `Watchlist not found: ${input.payload.id}`,
+      ),
+    )
   }
 
-  const searchFn = (q: string) => ports.retrieval.search(ports.vaultPath, q, 5)
-
-  const results: Array<{
-    query: string
-    hitCount: number
-    topHits: Array<{ vaultPath: string; title: string; snippet: string }>
-  }> = []
-
-  let totalHits = 0
-  for (const query of wl.queries) {
-    const hits = await searchFn(query)
-    totalHits += hits.length
-    results.push({
-      query,
-      hitCount: hits.length,
-      topHits: hits.map((h) => ({ vaultPath: h.vaultPath, title: h.title, snippet: h.snippet })),
-    })
-  }
+  const { results, totalHits } = await runQueries(ports, wl.queries)
 
   const summary = `Watchlist "${wl.name}": ${wl.queries.length} queries, ${totalHits} total hits.`
 
-  return {
-    ok: true,
-    data: { watchlistId: wl.id, results, summary },
-    requestId: input.requestId,
-    respondedAt: new Date().toISOString(),
-    durationMs: Date.now() - start,
-  }
+  return okResponse(input, start, { watchlistId: wl.id, results, summary })
 }

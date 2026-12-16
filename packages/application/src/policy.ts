@@ -1,10 +1,8 @@
-import type { Actor } from "@alexander-llm/contracts"
-import { createError } from "@alexander-llm/errors"
-
-const ACTORS: Actor[] = ["cli", "mcp", "web", "worker", "agent"]
+import { type Actor, ActorSchema } from "@alexander-llm/contracts"
+import { createError, ErrorCodes, ErrorKinds } from "@alexander-llm/errors"
 
 export function assertActor(actor: string): asserts actor is Actor {
-  if (!ACTORS.includes(actor as Actor)) {
-    throw createError("POLICY_DENIED", "domain", `Unknown actor: ${actor}`)
+  if (!ActorSchema.options.includes(actor as Actor)) {
+    throw createError(ErrorCodes.POLICY_DENIED, ErrorKinds.domain, `Unknown actor: ${actor}`)
   }
 }

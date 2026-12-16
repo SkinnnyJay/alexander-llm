@@ -1,12 +1,18 @@
-import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
+import {
+  DEFAULT_BRANCH,
+  ServiceInputSchema,
+  ServiceOutputSchema,
+  VaultPageKindSchema,
+} from "@alexander-llm/contracts"
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { ProcessingPort, VaultPort } from "../ports"
+import { errorResponse, okResponse } from "../respond"
 
 const CompilePagePayloadSchema = z.object({
   sourceId: z.string(),
-  pageKind: z.enum(["entity", "concept", "synthesis", "notebook", "run"]),
-  branch: z.string().default("main"),
+  pageKind: VaultPageKindSchema,
+  branch: z.string().default(DEFAULT_BRANCH),
 })
 
 export const CompilePageInputSchema = ServiceInputSchema(CompilePagePayloadSchema)
@@ -37,20 +43,8 @@ export async function compilePage(
   const result = await ports.processing.compilePage(input)
 
   if (!result.ok) {
-    return {
-      ok: false,
-      error: result.error,
-      requestId: input.requestId,
-      respondedAt: new Date().toISOString(),
-      durationMs: Date.now() - start,
-    }
+    return errorResponse(input, start, result.error)
   }
 
-  return {
-    ok: true,
-    data: result.data,
-    requestId: input.requestId,
-    respondedAt: new Date().toISOString(),
-    durationMs: Date.now() - start,
-  }
+  return okResponse(input, start, result.data)
 }
