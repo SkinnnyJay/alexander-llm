@@ -20,7 +20,7 @@ export async function ensureVaultReady(vaultPath: string): Promise<string> {
 
   if (!hasOwnGitMetadata(resolved)) {
     const git = simpleGit(resolved)
-    await git.init()
+    await git.init(["--initial-branch=main"])
     const name = process.env["VAULT_AUTHOR_NAME"] ?? "Compendium Agent"
     const email = process.env["VAULT_AUTHOR_EMAIL"] ?? "agent@compendium.local"
     await git.addConfig("user.name", name)

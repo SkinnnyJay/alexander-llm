@@ -15,7 +15,7 @@ export interface TempGitRepo {
 export async function makeTempGitRepo(prefix = "vault-test-"): Promise<TempGitRepo> {
   const dir = mkdtempSync(join(tmpdir(), prefix))
   const git = simpleGit(dir)
-  await git.init()
+  await git.init(["--initial-branch=main"])
   await git.addConfig("user.name", "Test")
   await git.addConfig("user.email", "test@test.com")
   return {

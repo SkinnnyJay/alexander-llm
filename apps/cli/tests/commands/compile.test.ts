@@ -9,7 +9,7 @@ let tmpDir: string
 beforeEach(async () => {
   tmpDir = mkdtempSync(join(tmpdir(), "cli-compile-test-"))
   const git = simpleGit(tmpDir)
-  await git.init()
+  await git.init(["--initial-branch=main"])
   await git.addConfig("user.name", "Test")
   await git.addConfig("user.email", "test@test.com")
   process.env["VAULT_PATH"] = tmpDir

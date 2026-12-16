@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- New vaults always use the `main` branch; with git's `master` default, page writes failed
+
 ### Changed
 - `pnpm setup` script renamed to `pnpm run bootstrap` (`pnpm setup` is a built-in pnpm command)
 - Removed the `dev:web` and `lint:web` script aliases; use `dev` and `lint`
