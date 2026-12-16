@@ -1,6 +1,6 @@
 /**
  * Contract smoke test: verifies the expected MCP tool names are registered.
- * If you rename or remove a tool from server.ts, update EXPECTED_TOOLS here.
+ * If you rename or remove a tool in src/tools, update EXPECTED_TOOLS here.
  *
  * The server cannot be imported directly (it runs main() on load and connects
  * to stdio), so the expected list is kept in sync manually. This test catches
