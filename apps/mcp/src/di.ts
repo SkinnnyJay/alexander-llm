@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process"
 import { dirname } from "node:path"
-import { promisify } from "node:util"
 import type { LlmPort, RetrievalPort, RunnerPort } from "@alexander-llm/application"
-import { RUNNER_DEFAULT_TIMEOUT_MS } from "@alexander-llm/application"
+import { execRunner } from "@alexander-llm/application"
 import type { CompendiumConfig } from "@alexander-llm/config"
 import {
   findConfigPath,
@@ -17,8 +15,6 @@ import { completeText } from "@alexander-llm/providers"
 import { readSnippetsForHits, searchVault } from "@alexander-llm/retrieval"
 import { ensureVaultReady, GitVault } from "@alexander-llm/vault"
 
-const execFileAsync = promisify(execFile)
-
 export interface Ports {
   vault: GitVault
   intake: Intake
@@ -31,6 +27,25 @@ export interface Ports {
   vaultPath: string
 }
 
+function buildRetrievalAdapter(): RetrievalPort {
+  return {
+    search: (vaultPath, query, limit) => searchVault(vaultPath, query, limit),
+    readSnippets: (vaultPath, hits, maxChars) => readSnippetsForHits(vaultPath, hits, maxChars),
+  }
+}
+
+function buildLlmAdapter(config: CompendiumConfig, repoRoot: string): LlmPort {
+  return {
+    completeText: (params) =>
+      completeText({
+        role: params.role,
+        system: loadPromptFile(getPromptPath(params.role, config, repoRoot), params.system),
+        user: params.user,
+        config,
+      }),
+  }
+}
+
 export async function buildPorts(): Promise<Ports> {
   const resolvedPath = await ensureVaultReady(resolveVaultPath())
   const cfgFile = findConfigPath(dirname(resolvedPath)) ?? findConfigPath(process.cwd())
@@ -41,31 +56,9 @@ export async function buildPorts(): Promise<Ports> {
   const compileCtx: CompileContext = { config, repoRoot }
   const processing = new Processing(vault, compileCtx)
 
-  const retrieval: RetrievalPort = {
-    search: (vaultPath, query, limit) => searchVault(vaultPath, query, limit),
-    readSnippets: (vaultPath, hits, maxChars) => readSnippetsForHits(vaultPath, hits, maxChars),
-  }
-
-  const llm: LlmPort = {
-    completeText: (params) =>
-      completeText({
-        role: params.role,
-        system: loadPromptFile(getPromptPath(params.role, config, repoRoot), params.system),
-        user: params.user,
-        config,
-      }),
-  }
-
-  const runner: RunnerPort = {
-    exec: async (cmd, timeoutMs = RUNNER_DEFAULT_TIMEOUT_MS) => {
-      const res = await execFileAsync(cmd[0]!, cmd.slice(1), {
-        maxBuffer: 32 * 1024 * 1024,
-        timeout: timeoutMs,
-        env: { ...process.env, CI: process.env.CI ?? "" },
-      })
-      return { stdout: res.stdout?.toString() ?? "", stderr: res.stderr?.toString() ?? "" }
-    },
-  }
+  const retrieval = buildRetrievalAdapter()
+  const llm = buildLlmAdapter(config, repoRoot)
+  const runner = execRunner
 
   return {
     vault,

@@ -1,10 +1,8 @@
-import { randomUUID } from "node:crypto"
-import { compilePage } from "@alexander-llm/application"
-import { CompileJobMessageSchema } from "@alexander-llm/contracts"
 import { createLogger } from "@alexander-llm/logging"
-import { QUEUE_NAMES, redactRedisUrl } from "@alexander-llm/workers"
+import { QUEUE_NAMES, redactRedisUrl, redisConnection } from "@alexander-llm/workers"
 import { Worker } from "bullmq"
 import { config as loadDotenv } from "dotenv"
+import { runCompileJob } from "./compile-job"
 import { buildPorts } from "./di"
 
 loadDotenv({ quiet: true })
@@ -19,55 +17,19 @@ async function main() {
     process.exit(1)
   }
 
-  const url = new URL(redisUrl)
-  const connection = {
-    host: url.hostname,
-    port: Number(url.port) || 6379,
-    ...(url.password ? { password: url.password } : {}),
-  }
+  const connection = redisConnection(redisUrl)
+  const context = { logger, ports: await buildPorts() }
 
-  const ports = await buildPorts()
+  const compileWorker = new Worker(QUEUE_NAMES.compile, (job) => runCompileJob(job, context), {
+    connection,
+    concurrency: 1,
+  })
 
-  const compileWorker = new Worker(
-    QUEUE_NAMES.compile,
-    async (job) => {
-      const parsed = CompileJobMessageSchema.safeParse(job.data)
-      if (!parsed.success) {
-        logger.error({ jobId: job.id, errors: parsed.error.issues }, "Invalid compile job payload")
-        throw new Error(`Invalid job payload: ${parsed.error.message}`)
-      }
+  reportAndShutdownOnSignal(compileWorker)
+  logger.info({ queue: QUEUE_NAMES.compile, redis: redactRedisUrl(redisUrl) }, "Worker started")
+}
 
-      const msg = parsed.data
-      logger.info({ jobId: msg.jobId, sourceId: msg.payload.sourceId }, "Processing compile job")
-
-      const result = await compilePage(
-        {
-          requestId: randomUUID(),
-          requestedAt: new Date().toISOString(),
-          actor: "worker",
-          payload: {
-            sourceId: msg.payload.sourceId,
-            pageKind: msg.payload.pageKind,
-            branch: msg.payload.branch,
-          },
-        },
-        { vault: ports.vault, processing: ports.processing },
-      )
-
-      if (!result.ok) {
-        logger.error({ jobId: msg.jobId, error: result.error.message }, "Compile job failed")
-        throw new Error(result.error.message)
-      }
-
-      logger.info(
-        { jobId: msg.jobId, pageId: result.data.pageId, vaultPath: result.data.vaultPath },
-        "Compile job completed",
-      )
-      return result.data
-    },
-    { connection, concurrency: 1 },
-  )
-
+function reportAndShutdownOnSignal(compileWorker: Worker): void {
   compileWorker.on("failed", (job, err) => {
     logger.error({ jobId: job?.id, err: err.message, attempts: job?.attemptsMade }, "Job failed")
   })
@@ -75,8 +37,6 @@ async function main() {
   compileWorker.on("error", (err) => {
     logger.error({ err: err.message }, "Worker error")
   })
-
-  logger.info({ queue: QUEUE_NAMES.compile, redis: redactRedisUrl(redisUrl) }, "Worker started")
 
   const shutdown = async () => {
     logger.info("Shutting down worker…")

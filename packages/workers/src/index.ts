@@ -5,4 +5,5 @@ export {
   DEFAULT_JOB_OPTIONS,
   QUEUE_NAMES,
   redactRedisUrl,
+  redisConnection,
 } from "./queues"

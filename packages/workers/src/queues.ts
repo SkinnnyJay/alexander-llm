@@ -24,16 +24,17 @@ export function redactRedisUrl(redisUrl: string): string {
 
 const DEFAULT_REDIS_PORT = 6379
 
-function queueOptions(redisUrl: string) {
+export function redisConnection(redisUrl: string) {
   const url = new URL(redisUrl)
   return {
-    connection: {
-      host: url.hostname,
-      port: Number(url.port) || DEFAULT_REDIS_PORT,
-      ...(url.password ? { password: url.password } : {}),
-    },
-    defaultJobOptions: DEFAULT_JOB_OPTIONS,
+    host: url.hostname,
+    port: Number(url.port) || DEFAULT_REDIS_PORT,
+    ...(url.password ? { password: url.password } : {}),
   }
+}
+
+function queueOptions(redisUrl: string) {
+  return { connection: redisConnection(redisUrl), defaultJobOptions: DEFAULT_JOB_OPTIONS }
 }
 
 export function createIngestQueue(redisUrl: string) {
