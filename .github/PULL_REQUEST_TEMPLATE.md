@@ -1,7 +1,9 @@
 ## Summary
+
 <!-- What changed and why -->
 
 ## Checklist
+
 - [ ] `pnpm test`
 - [ ] `pnpm typecheck`
 - [ ] `pnpm lint` (if web touched)

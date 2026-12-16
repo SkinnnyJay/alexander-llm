@@ -5,7 +5,5 @@
     "rootDir": "."
   },
   "include": ["src", "tests"],
-  "references": [
-    { "path": "../contracts/tsconfig.json" }
-  ]
+  "references": [{ "path": "../contracts/tsconfig.json" }]
 }

@@ -1,13 +1,13 @@
-import { writeFileSync, mkdirSync, renameSync } from "fs"
-import { join, dirname } from "path"
-import type { SimpleGit } from "simple-git"
+import type { ServiceOutput, WritePageInput, WriteRawInput } from "@alexander-llm/contracts"
 import { createError, isAppError } from "@alexander-llm/errors"
+import { mkdirSync, renameSync, writeFileSync } from "fs"
+import { dirname, join } from "path"
+import type { SimpleGit } from "simple-git"
 import { assertAllowedVaultWritePath, assertInsideVault } from "../helpers/allowed-write-path"
-import { appendPolicyAuditLine } from "../helpers/policy-audit"
-import { sourceIdToRawPath } from "../helpers/paths"
-import { readSourcesJson, writeSourcesJson } from "../helpers/sources-json"
 import { formatCommitMessage } from "../helpers/commit-message"
-import type { ServiceOutput, WriteRawInput, WritePageInput } from "@alexander-llm/contracts"
+import { sourceIdToRawPath } from "../helpers/paths"
+import { appendPolicyAuditLine } from "../helpers/policy-audit"
+import { readSourcesJson, writeSourcesJson } from "../helpers/sources-json"
 
 export async function writeRaw(
   vaultPath: string,

@@ -1,9 +1,9 @@
-import { readFileSync, existsSync } from "fs"
-import { basename, resolve } from "path"
 import { execFileSync } from "child_process"
+import { existsSync, readFileSync } from "fs"
+import { basename, resolve } from "path"
 import TurndownService from "turndown"
-import { extractPdfToMarkdownBody } from "./pdf-extract"
 import { runMarkitdownOnFile } from "./markitdown-cli"
+import { extractPdfToMarkdownBody } from "./pdf-extract"
 
 const turndown = new TurndownService({ headingStyle: "atx" })
 

@@ -1,8 +1,11 @@
+import {
+  IngestProfileSchema,
+  ServiceInputSchema,
+  ServiceOutputSchema,
+} from "@alexander-llm/contracts"
 import { z } from "zod"
-import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
-import type { VaultPort, IntakePort } from "../ports"
 import { assertActor } from "../policy"
-import { IngestProfileSchema } from "@alexander-llm/contracts"
+import type { IntakePort, VaultPort } from "../ports"
 
 const IngestSourcePayloadSchema = z.object({
   uri: z.string().min(1),

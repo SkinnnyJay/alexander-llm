@@ -1,5 +1,5 @@
-export { normalize, type IngestProfile, type NormalizeOptions } from "./router"
-export { normalizeUrl } from "./url"
 export { toRawGistUrl } from "./gist"
-export { extractYouTubeId, normalizeYouTube } from "./youtube"
+export { type IngestProfile, type NormalizeOptions, normalize } from "./router"
 export { assertSafeRemoteUrl } from "./ssrf-guard"
+export { normalizeUrl } from "./url"
+export { extractYouTubeId, normalizeYouTube } from "./youtube"

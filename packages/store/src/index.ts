@@ -1,1 +1,1 @@
-export { useVaultStore, type VaultSlice, type PageSummary } from "./vault-slice"
+export { type PageSummary, useVaultStore, type VaultSlice } from "./vault-slice"

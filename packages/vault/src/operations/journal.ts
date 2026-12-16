@@ -1,9 +1,9 @@
-import { appendFileSync, mkdirSync, writeFileSync, existsSync } from "fs"
+import type { AppendJournalInput, ServiceOutput } from "@alexander-llm/contracts"
+import { createError } from "@alexander-llm/errors"
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "fs"
 import { join } from "path"
 import type { SimpleGit } from "simple-git"
-import { createError } from "@alexander-llm/errors"
 import { formatCommitMessage } from "../helpers/commit-message"
-import type { ServiceOutput, AppendJournalInput } from "@alexander-llm/contracts"
 
 export async function appendJournal(
   vaultPath: string,
@@ -18,13 +18,13 @@ export async function appendJournal(
     mkdirSync(systemDir, { recursive: true })
 
     const flushAt = new Date().toISOString()
-    const lines = input.payload.entries.map(e => JSON.stringify({ ...e, committedAt: flushAt }))
+    const lines = input.payload.entries.map((e) => JSON.stringify({ ...e, committedAt: flushAt }))
 
     if (!existsSync(jsonlPath)) writeFileSync(jsonlPath, "")
     appendFileSync(jsonlPath, lines.join("\n") + "\n", "utf-8")
 
     const logLines = input.payload.entries.map(
-      e => `- **${e.eventKind}** \`${e.entityId}\` — ${e.summary} _(${e.occurredAt})_`,
+      (e) => `- **${e.eventKind}** \`${e.entityId}\` — ${e.summary} _(${e.occurredAt})_`,
     )
     if (!existsSync(logPath)) writeFileSync(logPath, "# Log\n\n")
     appendFileSync(logPath, logLines.join("\n") + "\n", "utf-8")

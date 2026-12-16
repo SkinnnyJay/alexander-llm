@@ -38,12 +38,13 @@ function collectBatchFiles(
   }
   return out
 }
-import { z } from "zod"
-import { randomUUID } from "crypto"
-import { ServiceInputSchema, ServiceOutputSchema, type Actor } from "@alexander-llm/contracts"
-import type { VaultPort, IntakePort } from "../ports"
+
+import { type Actor, ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
+import { randomUUID } from "crypto"
+import { z } from "zod"
 import { assertActor } from "../policy"
+import type { IntakePort, VaultPort } from "../ports"
 import { ingestSource } from "./ingest-source"
 
 export const INBOX_MANIFEST_PATH = "system/inbox-manifest.json"
@@ -155,7 +156,19 @@ export type IngestBatchOptions = {
 }
 
 function defaultExtensions(): string[] {
-  return [".pdf", ".md", ".html", ".htm", ".txt", ".epub", ".docx", ".pptx", ".ppt", ".xlsx", ".xls"]
+  return [
+    ".pdf",
+    ".md",
+    ".html",
+    ".htm",
+    ".txt",
+    ".epub",
+    ".docx",
+    ".pptx",
+    ".ppt",
+    ".xlsx",
+    ".xls",
+  ]
 }
 
 export async function ingestBatch(
@@ -205,7 +218,13 @@ export async function ingestBatch(
   } catch (e) {
     return {
       ok: false,
-      error: createError("INTAKE_FETCH_FAILED", "infra", `Cannot read batch directory: ${String(e)}`, {}, e),
+      error: createError(
+        "INTAKE_FETCH_FAILED",
+        "infra",
+        `Cannot read batch directory: ${String(e)}`,
+        {},
+        e,
+      ),
       requestId: input.requestId,
       respondedAt: new Date().toISOString(),
       durationMs: Date.now() - start,
@@ -221,7 +240,13 @@ export async function ingestBatch(
     hooks?.onFileStart?.({ file: full, index, total })
     // Earlier files can take a long time, so the listing-time check may be stale.
     if (!onPath(full)) {
-      hooks?.onFileComplete?.({ file: full, index, total, outcome: "error", message: "outside the sandbox" })
+      hooks?.onFileComplete?.({
+        file: full,
+        index,
+        total,
+        outcome: "error",
+        message: "outside the sandbox",
+      })
       continue
     }
     const r = await ingestSource(

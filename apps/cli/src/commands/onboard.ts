@@ -1,7 +1,7 @@
-import { existsSync, appendFileSync, readFileSync, writeFileSync } from "fs"
-import { join, resolve } from "path"
 import chalk from "chalk"
-import { runDoctorChecks, runDoctorFix, printDoctorReport } from "./doctor.js"
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "fs"
+import { join, resolve } from "path"
+import { printDoctorReport, runDoctorChecks, runDoctorFix } from "./doctor.js"
 
 export interface OnboardOptions {
   defaults: boolean
@@ -149,9 +149,15 @@ export async function runOnboard(opts: OnboardOptions): Promise<void> {
   printDoctorReport(report)
 
   if (report.critical) {
-    console.log(chalk.yellow("  Some checks need attention. Review the output above and re-run onboard or doctor --fix.\n"))
+    console.log(
+      chalk.yellow(
+        "  Some checks need attention. Review the output above and re-run onboard or doctor --fix.\n",
+      ),
+    )
     process.exit(1)
   } else {
-    console.log(chalk.green("  Onboard complete! Run: pnpm compendium ingest url <url>  to get started.\n"))
+    console.log(
+      chalk.green("  Onboard complete! Run: pnpm compendium ingest url <url>  to get started.\n"),
+    )
   }
 }

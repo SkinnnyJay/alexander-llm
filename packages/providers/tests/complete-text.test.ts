@@ -1,7 +1,7 @@
-import { describe, it, expect, afterEach, vi } from "vitest"
-import { fileURLToPath } from "url"
-import { generateText } from "ai"
 import { loadCompendiumConfig } from "@alexander-llm/config"
+import { generateText } from "ai"
+import { fileURLToPath } from "url"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { completeText } from "../src/complete-text"
 
 vi.mock("ai", () => ({
@@ -48,8 +48,8 @@ describe("completeText", () => {
 
   it("supports the debate role", async () => {
     process.env["OPENAI_API_KEY"] = "sk-test-key"
-    await expect(completeText({ role: "debate", system: "sys", user: "hi", config: {} })).resolves.toBe(
-      "mocked response",
-    )
+    await expect(
+      completeText({ role: "debate", system: "sys", user: "hi", config: {} }),
+    ).resolves.toBe("mocked response")
   })
 })

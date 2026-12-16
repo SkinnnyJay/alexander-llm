@@ -1,7 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import dns from "dns"
-import { assertSafeRemoteUrl, assertSafeRemoteUrlAsync, isPrivateIp } from "../src/normalizers/ssrf-guard"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { normalize } from "../src/normalizers/router"
+import {
+  assertSafeRemoteUrl,
+  assertSafeRemoteUrlAsync,
+  isPrivateIp,
+} from "../src/normalizers/ssrf-guard"
 
 describe("isPrivateIp: other private and reserved forms", () => {
   it.each([
@@ -76,22 +80,35 @@ describe("remote fetches", () => {
   }
 
   it("blocks when the DNS lookup fails or returns nothing", async () => {
-    await expect(assertSafeRemoteUrlAsync("https://nowhere.example/")).rejects.toThrow("DNS lookup failed")
-    await expect(assertSafeRemoteUrlAsync("https://empty.example/")).rejects.toThrow("DNS lookup failed")
+    await expect(assertSafeRemoteUrlAsync("https://nowhere.example/")).rejects.toThrow(
+      "DNS lookup failed",
+    )
+    await expect(assertSafeRemoteUrlAsync("https://empty.example/")).rejects.toThrow(
+      "DNS lookup failed",
+    )
   })
 
-  it.each(["article", "pdf"] as const)("re-checks a redirect to a private address (%s)", async (profile) => {
-    const requested = stubFetch({ "https://public.example/a": () => redirect("http://127.0.0.1/admin") })
-    await expect(normalize("https://public.example/a", { profile })).rejects.toThrow("Blocked private")
-    expect(requested).toEqual(["https://public.example/a"])
-  })
+  it.each(["article", "pdf"] as const)(
+    "re-checks a redirect to a private address (%s)",
+    async (profile) => {
+      const requested = stubFetch({
+        "https://public.example/a": () => redirect("http://127.0.0.1/admin"),
+      })
+      await expect(normalize("https://public.example/a", { profile })).rejects.toThrow(
+        "Blocked private",
+      )
+      expect(requested).toEqual(["https://public.example/a"])
+    },
+  )
 
   it("re-checks every hop, including DNS", async () => {
     const requested = stubFetch({
       "https://public.example/a": () => redirect("/b"),
       "https://public.example/b": () => redirect("https://internal.example/c"),
     })
-    await expect(normalize("https://public.example/a", { profile: "article" })).rejects.toThrow("private address")
+    await expect(normalize("https://public.example/a", { profile: "article" })).rejects.toThrow(
+      "private address",
+    )
     expect(requested).toEqual(["https://public.example/a", "https://public.example/b"])
   })
 
@@ -100,11 +117,15 @@ describe("remote fetches", () => {
       "https://public.example/a": () => redirect("https://other.example/b"),
       "https://other.example/b": () => new Response("<h1>Hello</h1>"),
     })
-    await expect(normalize("https://public.example/a", { profile: "article" })).resolves.toBe("# Hello")
+    await expect(normalize("https://public.example/a", { profile: "article" })).resolves.toBe(
+      "# Hello",
+    )
   })
 
   it("stops a redirect loop", async () => {
     stubFetch({ "https://public.example/a": () => redirect("/a") })
-    await expect(normalize("https://public.example/a", { profile: "article" })).rejects.toThrow("Too many redirects")
+    await expect(normalize("https://public.example/a", { profile: "article" })).rejects.toThrow(
+      "Too many redirects",
+    )
   })
 })

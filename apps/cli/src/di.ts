@@ -1,15 +1,21 @@
-import { dirname } from "path"
-import { execFile } from "child_process"
-import { promisify } from "util"
-import { GitVault, ensureVaultReady } from "@alexander-llm/vault"
-import { Intake } from "@alexander-llm/intake"
-import { Processing, type CompileContext } from "@alexander-llm/processing"
-import { searchVault, readSnippetsForHits } from "@alexander-llm/retrieval"
-import { completeText } from "@alexander-llm/providers"
-import { loadCompendiumConfig, findConfigPath, getPromptPath, loadPromptFile, resolveVaultPath } from "@alexander-llm/config"
-import type { CompendiumConfig } from "@alexander-llm/config"
-import type { RetrievalPort, LlmPort, RunnerPort } from "@alexander-llm/application"
+import type { LlmPort, RetrievalPort, RunnerPort } from "@alexander-llm/application"
 import { RUNNER_DEFAULT_TIMEOUT_MS } from "@alexander-llm/application"
+import type { CompendiumConfig } from "@alexander-llm/config"
+import {
+  findConfigPath,
+  getPromptPath,
+  loadCompendiumConfig,
+  loadPromptFile,
+  resolveVaultPath,
+} from "@alexander-llm/config"
+import { Intake } from "@alexander-llm/intake"
+import { type CompileContext, Processing } from "@alexander-llm/processing"
+import { completeText } from "@alexander-llm/providers"
+import { readSnippetsForHits, searchVault } from "@alexander-llm/retrieval"
+import { ensureVaultReady, GitVault } from "@alexander-llm/vault"
+import { execFile } from "child_process"
+import { dirname } from "path"
+import { promisify } from "util"
 
 const execFileAsync = promisify(execFile)
 
@@ -35,7 +41,12 @@ function buildRetrievalAdapter(): RetrievalPort {
 function buildLlmAdapter(config: CompendiumConfig, repoRoot: string): LlmPort {
   return {
     completeText: (params) =>
-      completeText({ role: params.role, system: loadPromptFile(getPromptPath(params.role, config, repoRoot), params.system), user: params.user, config }),
+      completeText({
+        role: params.role,
+        system: loadPromptFile(getPromptPath(params.role, config, repoRoot), params.system),
+        user: params.user,
+        config,
+      }),
   }
 }
 
@@ -66,5 +77,15 @@ export async function buildPorts(): Promise<Ports> {
   const llm = buildLlmAdapter(config, repoRoot)
   const runner = buildRunnerAdapter()
 
-  return { vault, intake, processing, retrieval, llm, runner, config, repoRoot, vaultPath: resolvedPath }
+  return {
+    vault,
+    intake,
+    processing,
+    retrieval,
+    llm,
+    runner,
+    config,
+    repoRoot,
+    vaultPath: resolvedPath,
+  }
 }

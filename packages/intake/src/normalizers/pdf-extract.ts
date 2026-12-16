@@ -1,7 +1,7 @@
-import { writeFileSync, readdirSync, mkdtempSync, rmSync } from "fs"
-import { join } from "path"
-import { tmpdir } from "os"
 import { execFileSync, spawnSync } from "child_process"
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "fs"
+import { tmpdir } from "os"
+import { join } from "path"
 import { runMarkitdownOnBuffer, runMarkitdownOnFile } from "./markitdown-cli"
 import { runPyMuPdfExtractBuffer, runPyMuPdfExtractFile } from "./pymupdf-cli"
 
@@ -21,7 +21,10 @@ export function meaningfulAlphanumericCount(text: string): number {
 export function stripPageLabelNoise(text: string): string {
   const lines = text.split(/\r?\n/)
   const kept = lines.filter((line) => !PAGE_LABEL_LINE.test(line.trim()))
-  return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim()
+  return kept
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
 }
 
 function scoreForPicking(text: string): number {
@@ -53,9 +56,13 @@ export function tryTesseractOcrFromPdfBuffer(buf: Buffer): string | null {
   const prefix = join(dir, "page")
   try {
     writeFileSync(pdfPath, buf)
-    execFileSync("pdftoppm", ["-png", "-r", "200", "-f", "1", "-l", String(maxPages), pdfPath, prefix], {
-      stdio: "pipe",
-    })
+    execFileSync(
+      "pdftoppm",
+      ["-png", "-r", "200", "-f", "1", "-l", String(maxPages), pdfPath, prefix],
+      {
+        stdio: "pipe",
+      },
+    )
 
     const pngs = readdirSync(dir)
       .filter((f) => f.endsWith(".png") && f.startsWith("page-"))
@@ -131,9 +138,11 @@ export type ExtractPdfOptions = {
 
 type PdfCandidateSource = "markitdown" | "pymupdf" | "pdf-parse" | "pdftotext" | "tesseract"
 
-function pickBestPdfCandidate(
-  candidates: { text: string; source: PdfCandidateSource }[],
-): { text: string; source: PdfCandidateSource; score: number } {
+function pickBestPdfCandidate(candidates: { text: string; source: PdfCandidateSource }[]): {
+  text: string
+  source: PdfCandidateSource
+  score: number
+} {
   let best = candidates[0] ?? { text: "", source: "pdf-parse" as const }
   let bestScore = scoreForPicking(best.text)
   for (let i = 1; i < candidates.length; i++) {
@@ -151,7 +160,10 @@ function pickBestPdfCandidate(
  * Markdown body for a PDF (no leading `#` title). Tries **Microsoft MarkItDown**, **PyMuPDF**,
  * **pdf-parse**, Poppler **pdftotext**, then optional Tesseract OCR; picks the richest result.
  */
-export async function extractPdfToMarkdownBody(buf: Buffer, options?: ExtractPdfOptions): Promise<string> {
+export async function extractPdfToMarkdownBody(
+  buf: Buffer,
+  options?: ExtractPdfOptions,
+): Promise<string> {
   const candidates: { text: string; source: PdfCandidateSource }[] = []
 
   const md =
@@ -221,9 +233,7 @@ export async function extractPdfToMarkdownBody(buf: Buffer, options?: ExtractPdf
   }
 
   if (!text.trim()) {
-    blocks.push(
-      "_No extractable text from MarkItDown, PyMuPDF, pdf-parse, pdftotext, or OCR._",
-    )
+    blocks.push("_No extractable text from MarkItDown, PyMuPDF, pdf-parse, pdftotext, or OCR._")
     return blocks.join("\n")
   }
 

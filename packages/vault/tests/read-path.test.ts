@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest"
-import { mkdirSync, writeFileSync, rmSync } from "fs"
-import { join } from "path"
-import { tmpdir } from "os"
 import { randomUUID } from "crypto"
-import { readRaw, readPage } from "../src/operations/read"
+import { mkdirSync, rmSync, writeFileSync } from "fs"
+import { tmpdir } from "os"
+import { join } from "path"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { readPage, readRaw } from "../src/operations/read"
 
 describe("readPage path validation", () => {
   const base = join(tmpdir(), `vault-read-test-${randomUUID().slice(0, 8)}`)

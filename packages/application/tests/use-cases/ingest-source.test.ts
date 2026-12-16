@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from "vitest"
-import { ingestSource } from "../../src/use-cases/ingest-source"
-import { makeVaultMock } from "../../src/test-utils"
+import { describe, expect, it, vi } from "vitest"
 import type { IntakePort } from "../../src/ports"
+import { makeVaultMock } from "../../src/test-utils"
+import { ingestSource } from "../../src/use-cases/ingest-source"
 
 const mockIntakePort = (overrides?: Partial<IntakePort>): IntakePort => ({
   normalizeSource: vi.fn().mockResolvedValue({

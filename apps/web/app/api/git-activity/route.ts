@@ -1,7 +1,7 @@
-import { NextRequest } from "next/server"
-import { getPorts } from "@/lib/server/ports"
-import { applyRateLimit } from "@/lib/server/api-rate-limit"
+import type { NextRequest } from "next/server"
 import { apiServerError } from "@/lib/server/api-error"
+import { applyRateLimit } from "@/lib/server/api-rate-limit"
+import { getPorts } from "@/lib/server/ports"
 
 export async function GET(req: NextRequest) {
   const limited = applyRateLimit(req)

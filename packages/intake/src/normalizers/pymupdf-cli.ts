@@ -1,7 +1,7 @@
 import { execFileSync } from "child_process"
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "fs"
-import { join } from "path"
 import { tmpdir } from "os"
+import { join } from "path"
 
 /**
  * PyMuPDF (`pip install pymupdf`) — often stronger text/layout extraction than pdf.js alone.

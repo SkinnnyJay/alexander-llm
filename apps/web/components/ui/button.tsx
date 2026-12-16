@@ -16,7 +16,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         "disabled:pointer-events-none disabled:opacity-50",
         variant === "default" && "bg-amber-600 text-white hover:bg-amber-500 px-4 py-2",
         variant === "secondary" && "bg-zinc-800 text-zinc-100 hover:bg-zinc-700 px-4 py-2",
-        variant === "outline" && "border border-zinc-700 bg-transparent hover:bg-zinc-800/80 px-4 py-2",
+        variant === "outline" &&
+          "border border-zinc-700 bg-transparent hover:bg-zinc-800/80 px-4 py-2",
         variant === "ghost" && "hover:bg-zinc-800/60 px-3 py-1.5",
         className,
       )}

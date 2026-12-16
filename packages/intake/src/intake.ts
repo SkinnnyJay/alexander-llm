@@ -1,10 +1,10 @@
-import { createError } from "@alexander-llm/errors"
 import type { VaultPort } from "@alexander-llm/application"
+import type { ServiceOutput } from "@alexander-llm/contracts"
+import { createError } from "@alexander-llm/errors"
+import { randomUUID } from "crypto"
+import { contentToContentHash, contentToSourceId } from "./helpers/source-id"
 import { normalize } from "./normalizers/index"
 import type { IngestProfile } from "./normalizers/router"
-import { contentToSourceId, contentToContentHash } from "./helpers/source-id"
-import type { ServiceOutput } from "@alexander-llm/contracts"
-import { randomUUID } from "crypto"
 
 function describeUri(uri: string): string {
   try {

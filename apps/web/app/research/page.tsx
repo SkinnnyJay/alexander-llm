@@ -8,7 +8,8 @@ export default function ResearchPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">LabWiki</h1>
           <p className="text-zinc-400 text-sm mt-1">
-            Hypothesis → experiment → measure → judge → knowledge. Runs live in Docker; results land in the vault.
+            Hypothesis → experiment → measure → judge → knowledge. Runs live in Docker; results land
+            in the vault.
           </p>
         </div>
         <SiteNav current="research" />
@@ -17,8 +18,9 @@ export default function ResearchPage() {
       <main className="max-w-3xl mx-auto space-y-8">
         <section className="space-y-3 text-sm text-zinc-300">
           <p>
-            LabWiki is Compendium&rsquo;s research loop. Each run executes on its own git branch; the judge decides
-            whether results merge into the main vault. Failed runs stay in history.
+            LabWiki is Compendium&rsquo;s research loop. Each run executes on its own git branch;
+            the judge decides whether results merge into the main vault. Failed runs stay in
+            history.
           </p>
           <pre className="rounded-lg border border-zinc-800 bg-zinc-900/80 p-4 font-mono text-xs text-amber-200/90 overflow-x-auto">
             {`Hypothesis → Experiment → Measure → Judge → Knowledge
@@ -29,7 +31,9 @@ export default function ResearchPage() {
 
         <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 space-y-3">
           <h2 className="text-sm font-medium text-zinc-200">Run from the CLI</h2>
-          <p className="text-sm text-zinc-400">Requires Docker. Config + workspace must be local paths you own.</p>
+          <p className="text-sm text-zinc-400">
+            Requires Docker. Config + workspace must be local paths you own.
+          </p>
           <code className="block rounded bg-zinc-800 px-3 py-2 text-sm font-mono text-amber-200/90">
             pnpm compendium research -c research.yaml -w /path/to/workspace
           </code>
@@ -43,8 +47,8 @@ export default function ResearchPage() {
         </section>
 
         <section className="text-sm text-zinc-500">
-          Agent recipes: <code className="text-zinc-400">agents/recipes.md</code> · LabWiki guide: docs/labwiki.md
-          section.
+          Agent recipes: <code className="text-zinc-400">agents/recipes.md</code> · LabWiki guide:
+          docs/labwiki.md section.
         </section>
       </main>
     </div>

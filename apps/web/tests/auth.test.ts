@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
-  createSessionCookie,
-  clearSessionCookie,
-  verifySessionCookie,
-  verifyPassword,
-  isPublicMode,
   COOKIE_NAME,
+  clearSessionCookie,
+  createSessionCookie,
+  isPublicMode,
+  verifyPassword,
+  verifySessionCookie,
 } from "../lib/server/auth"
 
 describe("auth", () => {

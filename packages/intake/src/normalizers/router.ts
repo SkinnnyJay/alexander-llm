@@ -1,23 +1,15 @@
 import { fileURLToPath } from "url"
-import { normalizeUrl } from "./url"
-import { toRawGistUrl } from "./gist"
-import { extractYouTubeId, normalizeYouTube } from "./youtube"
-import { normalizeLocalPath } from "./file-local"
-import { extractPdfToMarkdownBody } from "./pdf-extract"
-import { assertSafeRemoteUrlAsync } from "./ssrf-guard"
-import { safeFetch } from "./safe-fetch"
-
 import { FETCH_TIMEOUT_MS } from "../constants"
+import { normalizeLocalPath } from "./file-local"
+import { toRawGistUrl } from "./gist"
+import { extractPdfToMarkdownBody } from "./pdf-extract"
+import { safeFetch } from "./safe-fetch"
+import { assertSafeRemoteUrlAsync } from "./ssrf-guard"
+import { normalizeUrl } from "./url"
+import { extractYouTubeId, normalizeYouTube } from "./youtube"
 
 export type IngestProfile =
-  | "auto"
-  | "url"
-  | "youtube"
-  | "pdf"
-  | "file"
-  | "article"
-  | "crawl"
-  | "batch"
+  "auto" | "url" | "youtube" | "pdf" | "file" | "article" | "crawl" | "batch"
 
 export interface NormalizeOptions {
   profile?: IngestProfile | undefined

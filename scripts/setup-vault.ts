@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
+import { config } from "dotenv"
 import { existsSync, mkdirSync, writeFileSync } from "fs"
 import { join, resolve } from "path"
 import { simpleGit } from "simple-git"
-import { config } from "dotenv"
 import { ensureVaultReady } from "../packages/vault/src/ensure-vault.ts"
 
 config({ quiet: true })
@@ -78,7 +78,7 @@ async function main() {
   console.log(`\n✓ Vault ready at ${VAULT_PATH} (HEAD: ${head.slice(0, 8)})`)
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err)
   process.exit(1)
 })

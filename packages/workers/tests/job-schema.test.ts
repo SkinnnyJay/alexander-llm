@@ -1,11 +1,11 @@
-import { describe, it, expect } from "vitest"
 import {
-  IngestJobMessageSchema,
   CompileJobMessageSchema,
+  IngestJobMessageSchema,
   JobMessageSchema,
 } from "@alexander-llm/contracts"
-import { buildIngestJobData, buildCompileJobData } from "../src/job-builder"
+import { describe, expect, it } from "vitest"
 import { z } from "zod"
+import { buildCompileJobData, buildIngestJobData } from "../src/job-builder"
 
 describe("JobMessageSchema", () => {
   it("requires schemaVersion field", () => {
@@ -96,7 +96,11 @@ describe("CompileJobMessageSchema", () => {
 
 describe("buildCompileJobData", () => {
   it("produces a valid CompileJobMessage", () => {
-    const data = buildCompileJobData({ sourceId: "src_test123", pageKind: "concept", branch: "main" })
+    const data = buildCompileJobData({
+      sourceId: "src_test123",
+      pageKind: "concept",
+      branch: "main",
+    })
     const result = CompileJobMessageSchema.safeParse(data)
     expect(result.success).toBe(true)
     if (result.success) {

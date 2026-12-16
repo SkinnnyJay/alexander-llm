@@ -1,7 +1,7 @@
-import { z } from "zod"
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
-import type { VaultPort, ProcessingPort } from "../ports"
+import { z } from "zod"
 import { assertActor } from "../policy"
+import type { ProcessingPort, VaultPort } from "../ports"
 
 const CompilePagePayloadSchema = z.object({
   sourceId: z.string(),

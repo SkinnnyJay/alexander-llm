@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { buildMarkitdownArgs, markitdownDisabled } from "../src/normalizers/markitdown-cli"
 
 describe("buildMarkitdownArgs", () => {
@@ -15,7 +15,8 @@ describe("buildMarkitdownArgs", () => {
   })
 
   it("adds -d -e when COMPENDIUM_MARKITDOWN_DOC_INTEL_ENDPOINT is set", () => {
-    process.env["COMPENDIUM_MARKITDOWN_DOC_INTEL_ENDPOINT"] = "https://example.cognitiveservices.azure.com/"
+    process.env["COMPENDIUM_MARKITDOWN_DOC_INTEL_ENDPOINT"] =
+      "https://example.cognitiveservices.azure.com/"
     expect(buildMarkitdownArgs("test.pdf")).toEqual([
       "-d",
       "-e",

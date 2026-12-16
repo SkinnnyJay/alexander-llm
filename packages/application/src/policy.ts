@@ -1,5 +1,5 @@
-import { createError } from "@alexander-llm/errors"
 import type { Actor } from "@alexander-llm/contracts"
+import { createError } from "@alexander-llm/errors"
 
 const ACTORS: Actor[] = ["cli", "mcp", "web", "worker", "agent"]
 

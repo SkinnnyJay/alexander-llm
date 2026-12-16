@@ -1,15 +1,15 @@
-import { randomUUID } from "crypto"
-import { z } from "zod"
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
-import type { VaultPort, ProcessingPort } from "../ports"
+import { randomUUID } from "crypto"
+import { z } from "zod"
 import { assertActor } from "../policy"
+import type { ProcessingPort, VaultPort } from "../ports"
 import { compilePage } from "./compile-page"
 import {
-  INBOX_MANIFEST_PATH,
   INBOX_MANIFEST_PAGE_ID,
-  parseInboxManifestContent,
+  INBOX_MANIFEST_PATH,
   type InboxManifest,
+  parseInboxManifestContent,
 } from "./ingest-batch"
 
 const PayloadSchema = z.object({

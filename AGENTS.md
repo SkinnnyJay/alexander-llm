@@ -6,12 +6,12 @@ Compendium + LabWiki monorepo. **Markdown + git is the canonical truth.** Databa
 
 Dependencies flow **inward only**:
 
-| Ring | Packages | Rule |
-|------|----------|------|
-| 0 | `domain`, `contracts`, `errors` | No internal cross-imports between `domain` and `contracts` |
-| 1 | `application` | Use cases + port interfaces (`VaultPort`, `IntakePort`, `ProcessingPort`, …). **Never** import Ring 2 |
-| 2 | `vault`, `intake`, `processing`, `retrieval`, `providers`, `config`, `logging`, `workers` | Implement ports and support code; `intake` / `processing` / `vault` do **not** import each other — only ports |
-| 3 | `apps/cli`, `apps/web`, `apps/mcp`, `apps/worker` | DI wiring only. Adapters do not import other adapters |
+| Ring | Packages                                                                                  | Rule                                                                                                          |
+| ---- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 0    | `domain`, `contracts`, `errors`                                                           | No internal cross-imports between `domain` and `contracts`                                                    |
+| 1    | `application`                                                                             | Use cases + port interfaces (`VaultPort`, `IntakePort`, `ProcessingPort`, …). **Never** import Ring 2         |
+| 2    | `vault`, `intake`, `processing`, `retrieval`, `providers`, `config`, `logging`, `workers` | Implement ports and support code; `intake` / `processing` / `vault` do **not** import each other — only ports |
+| 3    | `apps/cli`, `apps/web`, `apps/mcp`, `apps/worker`                                         | DI wiring only. Adapters do not import other adapters                                                         |
 
 - Types: Zod schemas + `z.infer<>`. Do not hand-write duplicate interfaces for the same shape.
 - Wire shapes live in `contracts`; domain entities in `domain`; orchestration in `application` use cases.
@@ -39,8 +39,8 @@ Dependencies flow **inward only**:
 
 Run the check that covers what you changed; do not assert green from reading code alone.
 
-| Change | Run |
-|--------|-----|
-| Any TypeScript | `pnpm typecheck` and `pnpm test` (one file: `pnpm test <path>`) |
-| `apps/web` | also `pnpm lint` and `pnpm build:web`; `lint` covers only the web app, and `typecheck` skips it |
-| CLI, ingest, compile or answer | also `pnpm test:e2e:cli` (offline) |
+| Change                         | Run                                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Any TypeScript                 | `pnpm typecheck` and `pnpm test` (one file: `pnpm test <path>`)                                 |
+| `apps/web`                     | also `pnpm lint` and `pnpm build:web`; `lint` covers only the web app, and `typecheck` skips it |
+| CLI, ingest, compile or answer | also `pnpm test:e2e:cli` (offline)                                                              |

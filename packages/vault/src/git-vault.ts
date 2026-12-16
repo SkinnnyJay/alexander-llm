@@ -1,22 +1,22 @@
-import { simpleGit } from "simple-git"
-import type { VaultPort, VaultCommit, VaultBranchHead } from "@alexander-llm/application"
+import type { VaultBranchHead, VaultCommit, VaultPort } from "@alexander-llm/application"
 import type {
-  ReadRawInput,
-  ReadPageInput,
-  WriteRawInput,
-  WritePageInput,
   AppendJournalInput,
   BranchInput,
-  MergeInput,
   DiffInput,
   FileDiff,
+  MergeInput,
+  ReadPageInput,
+  ReadRawInput,
+  ServiceOutput,
+  WritePageInput,
+  WriteRawInput,
 } from "@alexander-llm/contracts"
-import type { ServiceOutput } from "@alexander-llm/contracts"
-import { readRaw, readPage } from "./operations/read"
-import { writeRaw, writePage } from "./operations/write"
-import { appendJournal } from "./operations/journal"
-import { branch, merge, diff } from "./operations/git-ops"
+import { simpleGit } from "simple-git"
 import { AsyncMutex } from "./mutex"
+import { branch, diff, merge } from "./operations/git-ops"
+import { appendJournal } from "./operations/journal"
+import { readPage, readRaw } from "./operations/read"
+import { writePage, writeRaw } from "./operations/write"
 
 export class GitVault implements VaultPort {
   private readonly git: ReturnType<typeof simpleGit>
@@ -79,9 +79,7 @@ export class GitVault implements VaultPort {
     }
   }
 
-  diff(
-    input: DiffInput,
-  ): Promise<
+  diff(input: DiffInput): Promise<
     ServiceOutput<{
       fromCommit: string
       toCommit: string
@@ -104,7 +102,10 @@ export class GitVault implements VaultPort {
     const lines = raw.split("\n")
     let i = 0
     while (i < lines.length) {
-      if (lines[i] !== "COMMIT") { i++; continue }
+      if (lines[i] !== "COMMIT") {
+        i++
+        continue
+      }
       i++
       const sha = lines[i++]?.trim() ?? ""
       const parentsLine = lines[i++]?.trim() ?? ""

@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
-import { verifyPassword, createSessionCookie } from "@/lib/server/auth"
+import { type NextRequest, NextResponse } from "next/server"
 import { applyRateLimit } from "@/lib/server/api-rate-limit"
+import { createSessionCookie, verifyPassword } from "@/lib/server/auth"
 
 export async function POST(req: NextRequest) {
   const limited = applyRateLimit(req)

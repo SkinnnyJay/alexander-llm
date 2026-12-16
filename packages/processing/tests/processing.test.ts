@@ -1,13 +1,16 @@
-import { describe, it, expect, vi } from "vitest"
-import { Processing } from "../src/processing"
 import type { VaultPort } from "@alexander-llm/application"
-import { randomUUID } from "crypto"
 import { createError } from "@alexander-llm/errors"
+import { randomUUID } from "crypto"
+import { describe, expect, it, vi } from "vitest"
+import { Processing } from "../src/processing"
 
 const mockVault = (): VaultPort => ({
   readRaw: vi.fn().mockResolvedValue({
     ok: true,
-    data: { content: "# Hello World\n\nThis is a test article about LLM wikis.", rawPath: "raw/src_test.md" },
+    data: {
+      content: "# Hello World\n\nThis is a test article about LLM wikis.",
+      rawPath: "raw/src_test.md",
+    },
     requestId: randomUUID(),
     respondedAt: "2026-04-05T00:00:00Z",
     durationMs: 1,

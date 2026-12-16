@@ -1,7 +1,7 @@
-import { readFileSync, existsSync } from "fs"
+import { existsSync, readFileSync } from "fs"
 import { resolve } from "path"
 import type { CompendiumConfig } from "./schema"
-import { parseEnv, type ParsedEnv } from "./schema"
+import { type ParsedEnv, parseEnv } from "./schema"
 
 export type LlmRole = "compiler" | "answer" | "judge" | "verify" | "debate"
 export type LlmProvider = "openai" | "anthropic"
@@ -43,7 +43,8 @@ export function getLlmOptions(
 ): { model: string; temperature: number; maxTokens: number } {
   const base = config.llm?.roles?.[role] ?? FALLBACK[role]
   return {
-    model: process.env[`COMP_${role.toUpperCase()}_MODEL`] ?? base.model ?? DEFAULT_MODELS[provider],
+    model:
+      process.env[`COMP_${role.toUpperCase()}_MODEL`] ?? base.model ?? DEFAULT_MODELS[provider],
     temperature: base.temperature,
     maxTokens: base.maxTokens,
   }

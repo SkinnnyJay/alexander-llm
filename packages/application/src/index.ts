@@ -1,80 +1,80 @@
+export { RUNNER_DEFAULT_TIMEOUT_MS } from "./constants"
+export { assertActor } from "./policy"
+export type {
+  IntakePort,
+  LlmPort,
+  ProcessingPort,
+  RetrievalPort,
+  RunnerPort,
+  VaultBranchHead,
+  VaultCommit,
+  VaultPort,
+} from "./ports"
 export {
-  ingestSource,
-  IngestSourceInputSchema,
-  IngestSourceOutputSchema,
-} from "./use-cases/ingest-source"
-export {
-  ingestBatch,
-  IngestBatchInputSchema,
-  IngestBatchOutputSchema,
-  type IngestBatchHooks,
-  type IngestBatchOptions,
-} from "./use-cases/ingest-batch"
-export {
-  compilePage,
-  CompilePageInputSchema,
-  CompilePageOutputSchema,
-} from "./use-cases/compile-page"
-export {
-  compileInboxBatch,
-  CompileInboxBatchInputSchema,
-  CompileInboxBatchOutputSchema,
-  type CompileInboxBatchHooks,
-} from "./use-cases/compile-inbox-batch"
-export {
-  answerQuestion,
   AnswerQuestionInputSchema,
   AnswerQuestionOutputSchema,
+  answerQuestion,
 } from "./use-cases/answer-question"
 export {
-  searchKnowledge,
-  SearchKnowledgeInputSchema,
-  SearchKnowledgeOutputSchema,
-} from "./use-cases/search-knowledge"
+  type CompileInboxBatchHooks,
+  CompileInboxBatchInputSchema,
+  CompileInboxBatchOutputSchema,
+  compileInboxBatch,
+} from "./use-cases/compile-inbox-batch"
 export {
-  runResearch,
+  CompilePageInputSchema,
+  CompilePageOutputSchema,
+  compilePage,
+} from "./use-cases/compile-page"
+export {
+  DebateQuestionInputSchema,
+  DebateQuestionOutputSchema,
+  debateQuestion,
+} from "./use-cases/debate-question"
+export {
+  HealVaultInputSchema,
+  HealVaultOutputSchema,
+  healVault,
+} from "./use-cases/heal-vault"
+export {
+  type IngestBatchHooks,
+  IngestBatchInputSchema,
+  type IngestBatchOptions,
+  IngestBatchOutputSchema,
+  ingestBatch,
+} from "./use-cases/ingest-batch"
+export {
+  IngestSourceInputSchema,
+  IngestSourceOutputSchema,
+  ingestSource,
+} from "./use-cases/ingest-source"
+export {
   RunResearchInputSchema,
   RunResearchOutputSchema,
+  runResearch,
 } from "./use-cases/run-research"
 export {
-  verifyAnswer,
+  SearchKnowledgeInputSchema,
+  SearchKnowledgeOutputSchema,
+  searchKnowledge,
+} from "./use-cases/search-knowledge"
+export {
+  computeOverlap,
+  deterministicVerdict,
+  extractTerms,
   VerifyAnswerInputSchema,
   VerifyAnswerOutputSchema,
   VerifyVerdictSchema,
-  extractTerms,
-  computeOverlap,
-  deterministicVerdict,
+  verifyAnswer,
 } from "./use-cases/verify-answer"
 export {
-  debateQuestion,
-  DebateQuestionInputSchema,
-  DebateQuestionOutputSchema,
-} from "./use-cases/debate-question"
-export {
-  listWatchlists,
   ListWatchlistsInputSchema,
   ListWatchlistsOutputSchema,
-  upsertWatchlist,
-  UpsertWatchlistInputSchema,
-  UpsertWatchlistOutputSchema,
-  runWatchlist,
+  listWatchlists,
   RunWatchlistInputSchema,
   RunWatchlistOutputSchema,
+  runWatchlist,
+  UpsertWatchlistInputSchema,
+  UpsertWatchlistOutputSchema,
+  upsertWatchlist,
 } from "./use-cases/watchlist"
-export {
-  healVault,
-  HealVaultInputSchema,
-  HealVaultOutputSchema,
-} from "./use-cases/heal-vault"
-export { assertActor } from "./policy"
-export { RUNNER_DEFAULT_TIMEOUT_MS } from "./constants"
-export type {
-  VaultPort,
-  VaultCommit,
-  VaultBranchHead,
-  IntakePort,
-  ProcessingPort,
-  RetrievalPort,
-  LlmPort,
-  RunnerPort,
-} from "./ports"

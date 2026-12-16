@@ -1,43 +1,48 @@
-import { config as loadDotenv } from "dotenv"
+import {
+  answerQuestion,
+  compileInboxBatch,
+  compilePage,
+  debateQuestion,
+  healVault,
+  type IngestBatchHooks,
+  ingestBatch,
+  ingestSource,
+  listWatchlists,
+  runResearch,
+  runWatchlist,
+  searchKnowledge,
+  upsertWatchlist,
+  verifyAnswer,
+} from "@alexander-llm/application"
+import { parseEnv, resolveLlmProvider } from "@alexander-llm/config"
+import { IngestProfileSchema, SearchKnowledgePayloadSchema } from "@alexander-llm/contracts"
+import { PageKindSchema } from "@alexander-llm/domain"
+import { createLogger } from "@alexander-llm/logging"
+import chalk from "chalk"
+import { Command } from "commander"
 import { randomUUID } from "crypto"
+import { config as loadDotenv } from "dotenv"
 import { readFileSync } from "fs"
 import { basename, dirname, join, resolve } from "path"
 import { fileURLToPath } from "url"
-import { Command } from "commander"
-import chalk from "chalk"
 import { z } from "zod"
-import { createLogger } from "@alexander-llm/logging"
-import { PageKindSchema } from "@alexander-llm/domain"
-import {
-  ingestSource,
-  ingestBatch,
-  compilePage,
-  compileInboxBatch,
-  answerQuestion,
-  searchKnowledge,
-  runResearch,
-  verifyAnswer,
-  debateQuestion,
-  listWatchlists,
-  upsertWatchlist,
-  runWatchlist,
-  healVault,
-  type IngestBatchHooks,
-} from "@alexander-llm/application"
-import { IngestProfileSchema, SearchKnowledgePayloadSchema } from "@alexander-llm/contracts"
-import { parseEnv, resolveLlmProvider } from "@alexander-llm/config"
-import { buildPorts } from "./di"
-import { runDoctorChecks, runDoctorFix, printDoctorReport } from "./commands/doctor.js"
+import { printDoctorReport, runDoctorChecks, runDoctorFix } from "./commands/doctor.js"
 import { runOnboard } from "./commands/onboard.js"
+import { buildPorts } from "./di"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 const REPO_ROOT = resolve(__dirname, "../../..")
 
-const SHELL_ENV_KEYS = ["VAULT_PATH", "COMP_LLM_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"] as const
+const SHELL_ENV_KEYS = [
+  "VAULT_PATH",
+  "COMP_LLM_PROVIDER",
+  "OPENAI_API_KEY",
+  "ANTHROPIC_API_KEY",
+] as const
 const shellEnv = new Map<string, string | undefined>()
 for (const key of SHELL_ENV_KEYS) {
-  if (Object.prototype.hasOwnProperty.call(process.env, key)) {
+  if (Object.hasOwn(process.env, key)) {
     shellEnv.set(key, process.env[key])
   }
 }
@@ -65,11 +70,16 @@ function emitIngestJson(r: Awaited<ReturnType<typeof ingestSource>>): void {
   )
 }
 
-const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8")) as {
+const { version } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf-8"),
+) as {
   version: string
 }
 
-const program = new Command().name("compendium").description("Compendium / LabWiki CLI").version(version)
+const program = new Command()
+  .name("compendium")
+  .description("Compendium / LabWiki CLI")
+  .version(version)
 
 program.hook("preAction", async () => {
   try {
@@ -87,7 +97,9 @@ program.hook("preAction", async () => {
   }
 })
 
-async function withPorts<T>(fn: (p: Awaited<ReturnType<typeof buildPorts>>) => Promise<T>): Promise<T> {
+async function withPorts<T>(
+  fn: (p: Awaited<ReturnType<typeof buildPorts>>) => Promise<T>,
+): Promise<T> {
   const p = await buildPorts()
   return fn(p)
 }
@@ -101,7 +113,9 @@ function createIngestBatchCliHooks(title: string): IngestBatchHooks {
       console.log(chalk.dim(`  matched:    ${fileCount} file(s)`))
       console.log(chalk.dim(`  extensions: ${extensions.join(", ")}`))
       if (fileCount === 0) {
-        console.log(chalk.yellow("  Nothing matched — add supported files under this path and retry."))
+        console.log(
+          chalk.yellow("  Nothing matched — add supported files under this path and retry."),
+        )
       }
     },
     onFileStart: ({ file, index, total }) => {
@@ -111,9 +125,14 @@ function createIngestBatchCliHooks(title: string): IngestBatchHooks {
     },
     onFileComplete: ({ outcome, sourceId, message }) => {
       if (outcome === "processed") {
-        console.log(chalk.green(`             ✓ wrote raw`) + chalk.dim(sourceId ? ` → ${sourceId}` : ""))
+        console.log(
+          chalk.green(`             ✓ wrote raw`) + chalk.dim(sourceId ? ` → ${sourceId}` : ""),
+        )
       } else if (outcome === "skipped") {
-        console.log(chalk.yellow(`             ○ duplicate (skipped)`) + chalk.dim(sourceId ? ` — ${sourceId}` : ""))
+        console.log(
+          chalk.yellow(`             ○ duplicate (skipped)`) +
+            chalk.dim(sourceId ? ` — ${sourceId}` : ""),
+        )
       } else {
         console.log(chalk.red(`             ✗ ${message ?? "error"}`))
       }
@@ -144,7 +163,12 @@ ingest
           requestId: randomUUID(),
           requestedAt: new Date().toISOString(),
           actor: "cli",
-          payload: { uri: parsed.data.uri, priority: "normal", ingestProfile: "auto", cwd: process.cwd() },
+          payload: {
+            uri: parsed.data.uri,
+            priority: "normal",
+            ingestProfile: "auto",
+            cwd: process.cwd(),
+          },
         },
         { vault: p.vault, intake: p.intake },
       ),
@@ -347,7 +371,9 @@ ingest
     for (const e of r.data.errors) console.error(chalk.red(`  ${e.file}: ${e.message}`))
     if (r.data.processed > 0) {
       console.log(
-        chalk.dim("  Next: pnpm compendium compile-batch  (or compile each sourceId with compendium compile <id>)"),
+        chalk.dim(
+          "  Next: pnpm compendium compile-batch  (or compile each sourceId with compendium compile <id>)",
+        ),
       )
     }
   })
@@ -383,7 +409,9 @@ ingest
     for (const e of r.data.errors) console.error(chalk.red(`  ${e.file}: ${e.message}`))
     if (r.data.processed > 0) {
       console.log(
-        chalk.dim("  Next: pnpm compendium compile-batch  (or compile each sourceId with compendium compile <id>)"),
+        chalk.dim(
+          "  Next: pnpm compendium compile-batch  (or compile each sourceId with compendium compile <id>)",
+        ),
       )
     }
   })
@@ -412,7 +440,9 @@ program
     }
     console.log(chalk.green(`✓ ${r.data.pageId} — ${r.data.title}`))
     console.log(
-      chalk.dim(`  ${r.data.vaultPath} mode=${r.data.mode} indexUpdated=${r.data.indexUpdated} (${r.durationMs}ms)`),
+      chalk.dim(
+        `  ${r.data.vaultPath} mode=${r.data.mode} indexUpdated=${r.data.indexUpdated} (${r.durationMs}ms)`,
+      ),
     )
     if (r.data.mode === "passthrough") {
       console.warn(
@@ -425,18 +455,28 @@ program
 
 program
   .command("compile-batch")
-  .description("Compile every sourceId from system/inbox-manifest.json into wiki/ (concept pages by default)")
+  .description(
+    "Compile every sourceId from system/inbox-manifest.json into wiki/ (concept pages by default)",
+  )
   .option(
     "--skip-skipped",
     "Only compile manifest rows with status done (exclude skipped/duplicate rows)",
     false,
   )
-  .option("-k, --page-kind <kind>", "Page kind: concept | entity | synthesis | notebook | run", "concept")
+  .option(
+    "-k, --page-kind <kind>",
+    "Page kind: concept | entity | synthesis | notebook | run",
+    "concept",
+  )
   .action(async (opts: { skipSkipped?: boolean; pageKind?: string }) => {
     const pk = PageKindSchema.safeParse(opts.pageKind ?? "concept")
     const pageKind = pk.success ? pk.data : "concept"
     const includeSkipped = !opts.skipSkipped
-    console.log(chalk.dim(`Compile batch from inbox manifest (pageKind=${pageKind}, includeSkipped=${includeSkipped})…`))
+    console.log(
+      chalk.dim(
+        `Compile batch from inbox manifest (pageKind=${pageKind}, includeSkipped=${includeSkipped})…`,
+      ),
+    )
     const r = await withPorts(async (p) =>
       compileInboxBatch(
         {
@@ -514,7 +554,12 @@ program
           actor: "cli",
           payload: { question: opts.question, writeSynthesis: Boolean(opts.synthesis) },
         },
-        { vaultPath: p.vaultPath, vault: p.vault, retrieval: p.retrieval, ...(resolveLlmProvider() ? { llm: p.llm } : {}) },
+        {
+          vaultPath: p.vaultPath,
+          vault: p.vault,
+          retrieval: p.retrieval,
+          ...(resolveLlmProvider() ? { llm: p.llm } : {}),
+        },
       ),
     )
     if (!r.ok) {
@@ -546,9 +591,16 @@ program
       console.error(chalk.red(r.error.message))
       process.exit(1)
     }
-    const color = r.data.verdict === "keep" ? chalk.green : r.data.verdict === "revise" ? chalk.yellow : chalk.red
+    const color =
+      r.data.verdict === "keep"
+        ? chalk.green
+        : r.data.verdict === "revise"
+          ? chalk.yellow
+          : chalk.red
     console.log(color(`Verdict: ${r.data.verdict}`))
-    console.log(chalk.dim(`Overlap: ${Math.round(r.data.overlapScore * 100)}% | Hits: ${r.data.hitCount}`))
+    console.log(
+      chalk.dim(`Overlap: ${Math.round(r.data.overlapScore * 100)}% | Hits: ${r.data.hitCount}`),
+    )
     console.log(r.data.rationale)
   })
 
@@ -588,7 +640,11 @@ program
   .action(async (sourceId: string, pageKindArg = "concept") => {
     const redisUrl = process.env["REDIS_URL"]
     if (!redisUrl) {
-      console.error(chalk.red("REDIS_URL not set. Use `compendium compile` for sync compile, or set REDIS_URL to enqueue."))
+      console.error(
+        chalk.red(
+          "REDIS_URL not set. Use `compendium compile` for sync compile, or set REDIS_URL to enqueue.",
+        ),
+      )
       process.exit(1)
     }
     const pk = PageKindSchema.safeParse(pageKindArg)
@@ -629,7 +685,9 @@ vaultCmd
 
 program
   .command("doctor")
-  .description("Check environment health (Node, pnpm, git, vault, .env, LLM keys, MarkItDown, Docker)")
+  .description(
+    "Check environment health (Node, pnpm, git, vault, .env, LLM keys, MarkItDown, Docker)",
+  )
   .option("--fix", "Apply non-destructive auto-fixes (create .env, init vault)")
   .option("--json", "Output machine-readable JSON report")
   .action(async (opts: { fix?: boolean; json?: boolean }) => {
@@ -666,7 +724,11 @@ program
           actor: "cli",
           payload: { question: opts.question },
         },
-        { vaultPath: p.vaultPath, retrieval: p.retrieval, ...(resolveLlmProvider() ? { llm: p.llm } : {}) },
+        {
+          vaultPath: p.vaultPath,
+          retrieval: p.retrieval,
+          ...(resolveLlmProvider() ? { llm: p.llm } : {}),
+        },
       ),
     )
     if (!r.ok) {
@@ -707,7 +769,11 @@ watchlistCmd
       process.exit(1)
     }
     if (r.data.watchlists.length === 0) {
-      console.log(chalk.dim("No watchlists. Create one with: compendium watchlist add --name <name> --queries <q1,q2>"))
+      console.log(
+        chalk.dim(
+          "No watchlists. Create one with: compendium watchlist add --name <name> --queries <q1,q2>",
+        ),
+      )
       return
     }
     for (const wl of r.data.watchlists) {
@@ -723,7 +789,10 @@ watchlistCmd
   .requiredOption("--queries <queries>", "Comma-separated search queries")
   .option("--id <id>", "Watchlist id (for updates)")
   .action(async (opts: { name: string; queries: string; id?: string }) => {
-    const queries = opts.queries.split(",").map((q) => q.trim()).filter(Boolean)
+    const queries = opts.queries
+      .split(",")
+      .map((q) => q.trim())
+      .filter(Boolean)
     if (queries.length === 0) {
       console.error(chalk.red("At least one query is required."))
       process.exit(1)
@@ -777,7 +846,9 @@ watchlistCmd
 
 program
   .command("heal")
-  .description("Repair vault skeleton: restore missing system files (index.md, journal.jsonl, etc.)")
+  .description(
+    "Repair vault skeleton: restore missing system files (index.md, journal.jsonl, etc.)",
+  )
   .action(async () => {
     const r = await withPorts(async (p) =>
       healVault(

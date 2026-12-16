@@ -1,7 +1,7 @@
-import { z } from "zod"
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
-import type { RetrievalPort, LlmPort } from "../ports"
+import { z } from "zod"
 import { assertActor } from "../policy"
+import type { LlmPort, RetrievalPort } from "../ports"
 
 export const VerifyVerdictSchema = z.enum(["keep", "revise", "reject"])
 export type VerifyVerdict = z.infer<typeof VerifyVerdictSchema>
@@ -32,11 +32,45 @@ const DEFAULT_VERIFY_PROMPT = `You are a fact-checker. Given the user's question
  */
 export function extractTerms(text: string): Set<string> {
   const STOP = new Set([
-    "this", "that", "with", "from", "have", "been", "were", "will",
-    "would", "could", "should", "about", "which", "their", "there",
-    "what", "when", "where", "your", "they", "them", "than", "then",
-    "also", "each", "other", "into", "more", "some", "such", "only",
-    "very", "does", "just", "most", "over", "much", "many", "well",
+    "this",
+    "that",
+    "with",
+    "from",
+    "have",
+    "been",
+    "were",
+    "will",
+    "would",
+    "could",
+    "should",
+    "about",
+    "which",
+    "their",
+    "there",
+    "what",
+    "when",
+    "where",
+    "your",
+    "they",
+    "them",
+    "than",
+    "then",
+    "also",
+    "each",
+    "other",
+    "into",
+    "more",
+    "some",
+    "such",
+    "only",
+    "very",
+    "does",
+    "just",
+    "most",
+    "over",
+    "much",
+    "many",
+    "well",
   ])
   const tokens = text.toLowerCase().match(/[a-z]{4,}/g) ?? []
   return new Set(tokens.filter((t) => !STOP.has(t)))
@@ -64,15 +98,27 @@ export function deterministicVerdict(
   overlapScore: number,
 ): { verdict: VerifyVerdict; rationale: string } {
   if (hitCount === 0) {
-    return { verdict: "reject", rationale: "No vault pages matched the query — answer cannot be verified." }
+    return {
+      verdict: "reject",
+      rationale: "No vault pages matched the query — answer cannot be verified.",
+    }
   }
   if (overlapScore >= 0.4) {
-    return { verdict: "keep", rationale: `Good coverage: ${Math.round(overlapScore * 100)}% of answer terms found in vault context.` }
+    return {
+      verdict: "keep",
+      rationale: `Good coverage: ${Math.round(overlapScore * 100)}% of answer terms found in vault context.`,
+    }
   }
   if (overlapScore >= 0.15) {
-    return { verdict: "revise", rationale: `Partial coverage: ${Math.round(overlapScore * 100)}% of answer terms found in vault context — consider revising unsupported claims.` }
+    return {
+      verdict: "revise",
+      rationale: `Partial coverage: ${Math.round(overlapScore * 100)}% of answer terms found in vault context — consider revising unsupported claims.`,
+    }
   }
-  return { verdict: "reject", rationale: `Low coverage: ${Math.round(overlapScore * 100)}% of answer terms found in vault context — answer appears unsupported.` }
+  return {
+    verdict: "reject",
+    rationale: `Low coverage: ${Math.round(overlapScore * 100)}% of answer terms found in vault context — answer appears unsupported.`,
+  }
 }
 
 export async function verifyAnswer(
@@ -101,7 +147,11 @@ export async function verifyAnswer(
   try {
     if (ports.llm) {
       const user = `<question>\n${input.payload.question}\n</question>\n\n<answer>\n${input.payload.answer}\n</answer>\n\n<vault-context>\n${context || "(no matching vault pages)"}\n</vault-context>`
-      const raw = await ports.llm.completeText({ role: "verify", system: DEFAULT_VERIFY_PROMPT, user })
+      const raw = await ports.llm.completeText({
+        role: "verify",
+        system: DEFAULT_VERIFY_PROMPT,
+        user,
+      })
       const parsed = parseJudgeResponse(raw)
       verdict = parsed.verdict
       rationale = parsed.rationale

@@ -1,7 +1,7 @@
 import { execFileSync } from "child_process"
-import { writeFileSync, mkdtempSync, rmSync } from "fs"
-import { join } from "path"
+import { mkdtempSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
+import { join } from "path"
 
 /**
  * Microsoft MarkItDown is distributed as a **Python** CLI (`pip install 'markitdown[all]'`).

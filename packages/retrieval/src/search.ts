@@ -1,4 +1,4 @@
-import { readFileSync, existsSync, readdirSync, statSync, realpathSync } from "fs"
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "fs"
 import { join, relative, sep } from "path"
 
 export interface SearchHit {
@@ -52,7 +52,10 @@ function snippetAround(content: string, q: string): string {
   const idx = lower.indexOf(q)
   if (idx === -1) return content.slice(0, 200).replace(/\s+/g, " ").trim()
   const start = Math.max(0, idx - 80)
-  return content.slice(start, start + 240).replace(/\s+/g, " ").trim()
+  return content
+    .slice(start, start + 240)
+    .replace(/\s+/g, " ")
+    .trim()
 }
 
 type Agg = { vaultPath: string; title: string; snippet: string; score: number }
@@ -67,7 +70,11 @@ function upsert(map: Map<string, Agg>, hit: Agg): void {
 /**
  * Search ladder: **system/index.md** row match → **YAML frontmatter** match → **body** substring (wiki, then raw).
  */
-export async function searchVault(vaultPath: string, query: string, limit = 12): Promise<SearchHit[]> {
+export async function searchVault(
+  vaultPath: string,
+  query: string,
+  limit = 12,
+): Promise<SearchHit[]> {
   const q = query.trim().toLowerCase()
   if (!q) return []
 
@@ -140,7 +147,9 @@ export async function searchVault(vaultPath: string, query: string, limit = 12):
     })
   }
 
-  const hits = [...byPath.values()].sort((a, b) => b.score - a.score || a.vaultPath.localeCompare(b.vaultPath))
+  const hits = [...byPath.values()].sort(
+    (a, b) => b.score - a.score || a.vaultPath.localeCompare(b.vaultPath),
+  )
   return hits.slice(0, limit)
 }
 

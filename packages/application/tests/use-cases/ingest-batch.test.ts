@@ -1,10 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { mkdtempSync, writeFileSync, rmSync } from "fs"
-import { join } from "path"
+import { mkdtempSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
-import { ingestBatch } from "../../src/use-cases/ingest-batch"
-import { makeVaultMock, makeOkEnvelope, makeErrEnvelope } from "../../src/test-utils"
+import { join } from "path"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { IntakePort } from "../../src/ports"
+import { makeErrEnvelope, makeOkEnvelope, makeVaultMock } from "../../src/test-utils"
+import { ingestBatch } from "../../src/use-cases/ingest-batch"
 
 const OK_NORMALIZE = makeOkEnvelope({
   sourceId: "src_aabbccdd",
@@ -16,7 +16,10 @@ const OK_NORMALIZE = makeOkEnvelope({
 })
 
 const MANIFEST_ERR = makeErrEnvelope({ code: "NOT_FOUND", kind: "domain", message: "no manifest" })
-const MANIFEST_OK = makeOkEnvelope({ commitHash: "abc123", vaultPath: "system/inbox-manifest.json" })
+const MANIFEST_OK = makeOkEnvelope({
+  commitHash: "abc123",
+  vaultPath: "system/inbox-manifest.json",
+})
 
 function makeIntakeMock(overrides?: Partial<IntakePort>): IntakePort {
   return {
@@ -76,7 +79,11 @@ describe("ingestBatch", () => {
         callCount++
         if (callCount === 1) return Promise.resolve(OK_NORMALIZE)
         return Promise.resolve(
-          makeErrEnvelope({ code: "INTAKE_FETCH_FAILED", kind: "infra", message: "fetch error on file 2" }),
+          makeErrEnvelope({
+            code: "INTAKE_FETCH_FAILED",
+            kind: "infra",
+            message: "fetch error on file 2",
+          }),
         )
       }),
     }

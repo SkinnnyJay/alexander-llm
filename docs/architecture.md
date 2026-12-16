@@ -6,12 +6,12 @@ Markdown and git are the source of truth. Any database is a derived read model.
 
 Dependencies point inward only.
 
-| Ring | Packages | Role |
-|------|----------|------|
-| 0 | `domain`, `contracts`, `errors` | Zod schemas, wire shapes, error codes |
-| 1 | `application` | Use cases and port interfaces |
-| 2 | `vault`, `intake`, `processing`, `retrieval`, `providers`, `config`, `logging`, `workers` | Implementations of the ports, plus support code |
-| 3 | `apps/cli`, `apps/mcp`, `apps/web`, `apps/worker` | Wiring and transport |
+| Ring | Packages                                                                                  | Role                                            |
+| ---- | ----------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 0    | `domain`, `contracts`, `errors`                                                           | Zod schemas, wire shapes, error codes           |
+| 1    | `application`                                                                             | Use cases and port interfaces                   |
+| 2    | `vault`, `intake`, `processing`, `retrieval`, `providers`, `config`, `logging`, `workers` | Implementations of the ports, plus support code |
+| 3    | `apps/cli`, `apps/mcp`, `apps/web`, `apps/worker`                                         | Wiring and transport                            |
 
 `packages/store` holds the Zustand slices used by the web app.
 

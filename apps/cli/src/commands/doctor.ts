@@ -1,8 +1,8 @@
-import { existsSync, copyFileSync, readFileSync } from "fs"
-import { join, resolve } from "path"
-import { spawnSync, execFileSync } from "child_process"
-import chalk from "chalk"
 import { ensureVaultReady } from "@alexander-llm/vault"
+import chalk from "chalk"
+import { execFileSync, spawnSync } from "child_process"
+import { copyFileSync, existsSync, readFileSync } from "fs"
+import { join, resolve } from "path"
 
 export type CheckStatus = "ok" | "warn" | "fail"
 
@@ -88,7 +88,10 @@ function checkGit(): Check {
       name: "git",
       status: "fail",
       message: "git not found on PATH",
-      fixHint: process.platform === "darwin" ? "xcode-select --install  or  brew install git" : "apt install git",
+      fixHint:
+        process.platform === "darwin"
+          ? "xcode-select --install  or  brew install git"
+          : "apt install git",
     }
   }
   try {
@@ -130,7 +133,9 @@ function checkEnv(root: string): Check {
       name: "dotenv",
       status: "warn",
       message: ".env not found (using process.env / defaults)",
-      fixHint: hasExample ? "Run: compendium doctor --fix  (copies .env.example → .env)" : "Create .env from .env.example",
+      fixHint: hasExample
+        ? "Run: compendium doctor --fix  (copies .env.example → .env)"
+        : "Create .env from .env.example",
     }
   }
   return { name: "dotenv", status: "ok", message: ".env present" }
@@ -146,7 +151,11 @@ function checkLlmConsistency(): Check {
   const bothSet = hasOpenai && hasAnthropic
 
   if (!hasOpenai && !hasAnthropic) {
-    return { name: "llm", status: "warn", message: "No LLM API key — offline/deterministic mode only" }
+    return {
+      name: "llm",
+      status: "warn",
+      message: "No LLM API key — offline/deterministic mode only",
+    }
   }
 
   if (bothSet && !provider) {
@@ -180,9 +189,13 @@ function checkMarkitdown(root: string): Check {
     let pyVer = ""
     if (existsSync(pyBin)) {
       try {
-        pyVer = execFileSync(pyBin, ["-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"], {
-          encoding: "utf-8",
-        }).trim()
+        pyVer = execFileSync(
+          pyBin,
+          ["-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
+          {
+            encoding: "utf-8",
+          },
+        ).trim()
       } catch {
         /* ignore */
       }
@@ -205,7 +218,11 @@ function checkMarkitdown(root: string): Check {
 async function checkRedis(): Promise<Check> {
   const redisUrl = process.env["REDIS_URL"]
   if (!redisUrl) {
-    return { name: "redis", status: "ok", message: "REDIS_URL not set (sync-only mode — workers disabled)" }
+    return {
+      name: "redis",
+      status: "ok",
+      message: "REDIS_URL not set (sync-only mode — workers disabled)",
+    }
   }
   try {
     const url = new URL(redisUrl)
@@ -262,7 +279,11 @@ function checkVaultRemote(): Check {
         fixHint: "git -C " + resolved + " remote add origin <url>  or use scripts/vault-backup.sh",
       }
     }
-    return { name: "vault-remote", status: "ok", message: `Remote(s): ${result.split("\n").join(", ")}` }
+    return {
+      name: "vault-remote",
+      status: "ok",
+      message: `Remote(s): ${result.split("\n").join(", ")}`,
+    }
   } catch {
     return { name: "vault-remote", status: "ok", message: "vault remote check skipped (no .git)" }
   }
@@ -351,7 +372,11 @@ export async function runDoctorFix(root: string): Promise<void> {
 }
 
 export function printDoctorReport(report: DoctorReport): void {
-  const icon: Record<CheckStatus, string> = { ok: chalk.green("✓"), warn: chalk.yellow("⚠"), fail: chalk.red("✗") }
+  const icon: Record<CheckStatus, string> = {
+    ok: chalk.green("✓"),
+    warn: chalk.yellow("⚠"),
+    fail: chalk.red("✗"),
+  }
 
   console.log(chalk.bold(`\ncompendium doctor  (${report.platform})\n`))
   for (const c of report.checks) {
@@ -368,7 +393,11 @@ export function printDoctorReport(report: DoctorReport): void {
   } else {
     const warns = report.checks.filter((c) => c.status === "warn").length
     if (warns > 0) {
-      console.log(chalk.yellow(`  ${warns} warning(s). Run: compendium doctor --fix  to resolve auto-fixable issues.\n`))
+      console.log(
+        chalk.yellow(
+          `  ${warns} warning(s). Run: compendium doctor --fix  to resolve auto-fixable issues.\n`,
+        ),
+      )
     } else {
       console.log(chalk.green("  All checks passed.\n"))
     }

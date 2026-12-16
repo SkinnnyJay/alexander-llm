@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { execFileSync } from "child_process"
-import { existsSync, copyFileSync } from "fs"
+import { copyFileSync, existsSync } from "fs"
 import { dirname, resolve } from "path"
 import { fileURLToPath } from "url"
 import { ensureCliTools } from "./ensure-cli-tools"
@@ -31,7 +31,7 @@ async function main() {
   runPnpm(["build"], "Building TypeScript")
 
   console.log("\n✓ Setup complete.")
-  console.log("  Try: pnpm compendium ingest url \"https://example.com\"")
+  console.log('  Try: pnpm compendium ingest url "https://example.com"')
   console.log("  Web: pnpm dev   MCP: see docs/mcp.md")
 }
 

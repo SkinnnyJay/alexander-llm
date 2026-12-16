@@ -1,5 +1,9 @@
+import {
+  SearchKnowledgePayloadSchema,
+  ServiceInputSchema,
+  ServiceOutputSchema,
+} from "@alexander-llm/contracts"
 import { z } from "zod"
-import { ServiceInputSchema, ServiceOutputSchema, SearchKnowledgePayloadSchema } from "@alexander-llm/contracts"
 import { assertActor } from "../policy"
 import type { RetrievalPort } from "../ports"
 
@@ -26,7 +30,11 @@ export async function searchKnowledge(
   const start = Date.now()
   assertActor(input.actor)
 
-  const hits = await ports.retrieval.search(ports.vaultPath, input.payload.query, input.payload.limit ?? 12)
+  const hits = await ports.retrieval.search(
+    ports.vaultPath,
+    input.payload.query,
+    input.payload.limit ?? 12,
+  )
 
   return {
     ok: true,

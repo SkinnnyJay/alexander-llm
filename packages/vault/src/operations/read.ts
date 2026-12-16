@@ -1,10 +1,9 @@
-import { readFileSync, existsSync } from "fs"
-import { join, relative, normalize } from "path"
+import type { ReadPageInput, ReadRawInput, ServiceOutput } from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
-import { sourceIdToRawPath } from "../helpers/paths"
+import { existsSync, readFileSync } from "fs"
+import { join, normalize, relative } from "path"
 import { assertInsideVault } from "../helpers/allowed-write-path"
-import type { ServiceOutput } from "@alexander-llm/contracts"
-import type { ReadRawInput, ReadPageInput } from "@alexander-llm/contracts"
+import { sourceIdToRawPath } from "../helpers/paths"
 
 export function readRaw(
   vaultPath: string,
@@ -56,7 +55,11 @@ export function readPage(
   if (!existsSync(fullPath)) {
     return {
       ok: false,
-      error: createError("VAULT_READ_FAILED", "infra", `Page not found: ${input.payload.vaultPath}`),
+      error: createError(
+        "VAULT_READ_FAILED",
+        "infra",
+        `Page not found: ${input.payload.vaultPath}`,
+      ),
       requestId: input.requestId,
       respondedAt: new Date().toISOString(),
       durationMs: 0,

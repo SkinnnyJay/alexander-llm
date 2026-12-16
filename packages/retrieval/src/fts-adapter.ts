@@ -9,9 +9,10 @@
  * the adapter throws at construction time if it's not installed.
  */
 /// <reference path="./pg.d.ts" />
-import { buildSearchSql, buildUpsertSql, normaliseScores, type FtsHit } from "./fts-helpers"
-import { readFileSync, existsSync, readdirSync, statSync } from "fs"
+
+import { existsSync, readdirSync, readFileSync, statSync } from "fs"
 import { join, relative } from "path"
+import { buildSearchSql, buildUpsertSql, type FtsHit, normaliseScores } from "./fts-helpers"
 
 function walkMarkdown(dir: string, base: string, out: string[]): void {
   if (!existsSync(dir)) return
@@ -51,11 +52,7 @@ export class PostgresFtsAdapter {
     }
   }
 
-  async search(
-    _vaultPath: string,
-    query: string,
-    limit = 12,
-  ): Promise<FtsHit[]> {
+  async search(_vaultPath: string, query: string, limit = 12): Promise<FtsHit[]> {
     const q = query.trim()
     if (!q) return []
     const { text } = buildSearchSql(limit)
@@ -70,11 +67,7 @@ export class PostgresFtsAdapter {
     )
   }
 
-  async readSnippets(
-    vaultPath: string,
-    hits: FtsHit[],
-    maxCharsPerHit = 4000,
-  ): Promise<string> {
+  async readSnippets(vaultPath: string, hits: FtsHit[], maxCharsPerHit = 4000): Promise<string> {
     const parts: string[] = []
     for (const h of hits) {
       const full = join(vaultPath, h.vaultPath)

@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, afterEach } from "vitest"
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from "fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import { join } from "path"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import type { DoctorReport } from "../../src/commands/doctor.js"
 
 // We use a temp dir as repo root so .env / vault absence is predictable

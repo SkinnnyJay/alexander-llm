@@ -1,10 +1,10 @@
-import { config as loadDotenv } from "dotenv"
-import { randomUUID } from "crypto"
-import { Worker } from "bullmq"
-import { createLogger } from "@alexander-llm/logging"
 import { compilePage } from "@alexander-llm/application"
 import { CompileJobMessageSchema } from "@alexander-llm/contracts"
+import { createLogger } from "@alexander-llm/logging"
 import { QUEUE_NAMES, redactRedisUrl } from "@alexander-llm/workers"
+import { Worker } from "bullmq"
+import { randomUUID } from "crypto"
+import { config as loadDotenv } from "dotenv"
 import { buildPorts } from "./di"
 
 loadDotenv({ quiet: true })
@@ -76,10 +76,7 @@ async function main() {
     logger.error({ err: err.message }, "Worker error")
   })
 
-  logger.info(
-    { queue: QUEUE_NAMES.compile, redis: redactRedisUrl(redisUrl) },
-    "Worker started",
-  )
+  logger.info({ queue: QUEUE_NAMES.compile, redis: redactRedisUrl(redisUrl) }, "Worker started")
 
   const shutdown = async () => {
     logger.info("Shutting down worker…")

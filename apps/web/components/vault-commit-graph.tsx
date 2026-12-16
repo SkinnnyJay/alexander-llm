@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { CommitGraph } from "commit-graph"
 import type { Branch, Commit } from "commit-graph"
+import { CommitGraph } from "commit-graph"
+import { useEffect, useState } from "react"
 
 export function VaultCommitGraph() {
   const [commits, setCommits] = useState<Commit[]>([])

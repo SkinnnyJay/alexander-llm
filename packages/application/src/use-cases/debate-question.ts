@@ -1,8 +1,13 @@
-import { z } from "zod"
-import { ServiceInputSchema, ServiceOutputSchema, DebatePayloadSchema, DebatePositionSchema } from "@alexander-llm/contracts"
-import { assertActor } from "../policy"
+import {
+  DebatePayloadSchema,
+  DebatePositionSchema,
+  ServiceInputSchema,
+  ServiceOutputSchema,
+} from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
-import type { RetrievalPort, LlmPort } from "../ports"
+import { z } from "zod"
+import { assertActor } from "../policy"
+import type { LlmPort, RetrievalPort } from "../ports"
 
 export const DebateQuestionInputSchema = ServiceInputSchema(DebatePayloadSchema)
 export const DebateQuestionOutputSchema = ServiceOutputSchema(
@@ -45,7 +50,11 @@ export async function debateQuestion(
   const hits = await ports.retrieval.search(ports.vaultPath, input.payload.question, 10)
   const context = await ports.retrieval.readSnippets(ports.vaultPath, hits, 8000)
 
-  const hitsMapped = hits.map((h) => ({ vaultPath: h.vaultPath, title: h.title, snippet: h.snippet }))
+  const hitsMapped = hits.map((h) => ({
+    vaultPath: h.vaultPath,
+    title: h.title,
+    snippet: h.snippet,
+  }))
 
   if (!ports.llm) {
     const proEvidence = hitsMapped.slice(0, 3).map((h) => h.vaultPath)
@@ -58,22 +67,25 @@ export async function debateQuestion(
         positions: [
           {
             stance: "pro",
-            summary: hits.length > 0
-              ? `Vault evidence supports this topic. ${hits.length} relevant page(s) found.`
-              : "No vault pages found to support a position.",
+            summary:
+              hits.length > 0
+                ? `Vault evidence supports this topic. ${hits.length} relevant page(s) found.`
+                : "No vault pages found to support a position.",
             evidence: proEvidence,
           },
           {
             stance: "con",
-            summary: hits.length > 0
-              ? "Counterpoints or limitations may exist; further evidence needed."
-              : "No vault pages found to counter this position.",
+            summary:
+              hits.length > 0
+                ? "Counterpoints or limitations may exist; further evidence needed."
+                : "No vault pages found to counter this position.",
             evidence: conEvidence,
           },
         ],
-        synthesis: hits.length > 0
-          ? `Offline mode: ${hits.length} page(s) matched. Review the listed pages for pro/con arguments.`
-          : "No LLM configured and no vault pages matched. Ingest relevant sources first.",
+        synthesis:
+          hits.length > 0
+            ? `Offline mode: ${hits.length} page(s) matched. Review the listed pages for pro/con arguments.`
+            : "No LLM configured and no vault pages matched. Ingest relevant sources first.",
         hits: hitsMapped,
       },
       requestId: input.requestId,

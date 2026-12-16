@@ -1,8 +1,13 @@
-import { describe, it, expect, vi } from "vitest"
-import { searchKnowledge } from "../../src/use-cases/search-knowledge"
+import { describe, expect, it, vi } from "vitest"
 import type { RetrievalPort } from "../../src/ports"
+import { searchKnowledge } from "../../src/use-cases/search-knowledge"
 
-const HIT = { vaultPath: "wiki/concepts/foo.md", title: "Foo", snippet: "relevant snippet", score: 0.9 }
+const HIT = {
+  vaultPath: "wiki/concepts/foo.md",
+  title: "Foo",
+  snippet: "relevant snippet",
+  score: 0.9,
+}
 
 function makeRetrievalMock(
   hits: Array<{ vaultPath: string; title: string; snippet: string; score: number }> = [HIT],

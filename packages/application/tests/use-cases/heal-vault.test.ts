@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import { makeErrEnvelope, makeOkEnvelope, makeVaultMock } from "../../src/test-utils"
 import { healVault } from "../../src/use-cases/heal-vault"
-import { makeVaultMock, makeOkEnvelope, makeErrEnvelope } from "../../src/test-utils"
 
 function makeInput() {
   return {
@@ -14,9 +14,9 @@ function makeInput() {
 describe("healVault", () => {
   it("reports alreadyOk when all skeleton files exist", async () => {
     const vault = makeVaultMock({
-      readPage: vi.fn().mockResolvedValue(
-        makeOkEnvelope({ content: "exists", vaultPath: "system/index.md" }),
-      ),
+      readPage: vi
+        .fn()
+        .mockResolvedValue(makeOkEnvelope({ content: "exists", vaultPath: "system/index.md" })),
     })
 
     const r = await healVault(makeInput(), { vault })
@@ -32,12 +32,14 @@ describe("healVault", () => {
 
   it("creates missing skeleton files", async () => {
     const vault = makeVaultMock({
-      readPage: vi.fn().mockResolvedValue(
-        makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
-      ),
-      writeRaw: vi.fn().mockResolvedValue(
-        makeOkEnvelope({ commitHash: "abc123", vaultPath: "system/index.md" }),
-      ),
+      readPage: vi
+        .fn()
+        .mockResolvedValue(
+          makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
+        ),
+      writeRaw: vi
+        .fn()
+        .mockResolvedValue(makeOkEnvelope({ commitHash: "abc123", vaultPath: "system/index.md" })),
     })
 
     const r = await healVault(makeInput(), { vault })
@@ -53,12 +55,16 @@ describe("healVault", () => {
 
   it("reports failures when writes fail", async () => {
     const vault = makeVaultMock({
-      readPage: vi.fn().mockResolvedValue(
-        makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
-      ),
-      writeRaw: vi.fn().mockResolvedValue(
-        makeErrEnvelope({ code: "VAULT_WRITE_FAILED", kind: "infra", message: "disk full" }),
-      ),
+      readPage: vi
+        .fn()
+        .mockResolvedValue(
+          makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
+        ),
+      writeRaw: vi
+        .fn()
+        .mockResolvedValue(
+          makeErrEnvelope({ code: "VAULT_WRITE_FAILED", kind: "infra", message: "disk full" }),
+        ),
     })
 
     const r = await healVault(makeInput(), { vault })

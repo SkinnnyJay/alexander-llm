@@ -1,9 +1,9 @@
-import { randomUUID } from "crypto"
-import { createError } from "@alexander-llm/errors"
 import type { VaultPort } from "@alexander-llm/application"
-import { compile, type CompileContext } from "./compilers/index"
-import { generatePageId, buildPageVaultPath, buildFrontmatter } from "@alexander-llm/domain"
 import type { ServiceOutput } from "@alexander-llm/contracts"
+import { buildFrontmatter, buildPageVaultPath, generatePageId } from "@alexander-llm/domain"
+import { createError } from "@alexander-llm/errors"
+import { randomUUID } from "crypto"
+import { type CompileContext, compile } from "./compilers/index"
 
 export interface CompileInput {
   requestId: string
@@ -121,7 +121,13 @@ export class Processing {
     }
 
     let indexUpdated = false
-    const indexResult = await this.upsertIndexRow(input.actor, input.payload.branch, pageId, compiled.title, vaultPath)
+    const indexResult = await this.upsertIndexRow(
+      input.actor,
+      input.payload.branch,
+      pageId,
+      compiled.title,
+      vaultPath,
+    )
     if (indexResult.ok && indexResult.data.updated) {
       indexUpdated = true
     }
@@ -232,7 +238,9 @@ export class Processing {
   }
 
   // Not implemented; always returns an error
-  async verifyPage(_input: unknown): Promise<ServiceOutput<{ passed: boolean; failures: unknown[] }>> {
+  async verifyPage(
+    _input: unknown,
+  ): Promise<ServiceOutput<{ passed: boolean; failures: unknown[] }>> {
     return {
       ok: false,
       error: createError("NOT_IMPLEMENTED", "infra", "verifyPage is not implemented"),

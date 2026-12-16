@@ -1,21 +1,28 @@
-import { describe, it, expect, vi } from "vitest"
-import { listWatchlists, upsertWatchlist, runWatchlist } from "../../src/use-cases/watchlist"
-import { makeVaultMock, makeOkEnvelope, makeErrEnvelope } from "../../src/test-utils"
+import { describe, expect, it, vi } from "vitest"
 import type { RetrievalPort } from "../../src/ports"
+import { makeErrEnvelope, makeOkEnvelope, makeVaultMock } from "../../src/test-utils"
+import { listWatchlists, runWatchlist, upsertWatchlist } from "../../src/use-cases/watchlist"
 
 const NOW = "2026-07-28T00:00:00Z"
 const REQ_ID = "00000000-0000-0000-0000-000000000000"
 
 const SAMPLE_WATCHLISTS = [
-  { id: "wl_test1", name: "ML Papers", queries: ["machine learning", "neural networks"], createdAt: NOW },
+  {
+    id: "wl_test1",
+    name: "ML Papers",
+    queries: ["machine learning", "neural networks"],
+    createdAt: NOW,
+  },
 ]
 
 describe("listWatchlists", () => {
   it("returns empty array when file does not exist", async () => {
     const vault = makeVaultMock({
-      readPage: vi.fn().mockResolvedValue(
-        makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
-      ),
+      readPage: vi
+        .fn()
+        .mockResolvedValue(
+          makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
+        ),
     })
 
     const r = await listWatchlists(
@@ -28,9 +35,14 @@ describe("listWatchlists", () => {
 
   it("returns watchlists when file exists", async () => {
     const vault = makeVaultMock({
-      readPage: vi.fn().mockResolvedValue(
-        makeOkEnvelope({ content: JSON.stringify(SAMPLE_WATCHLISTS), vaultPath: "system/watchlists.json" }),
-      ),
+      readPage: vi
+        .fn()
+        .mockResolvedValue(
+          makeOkEnvelope({
+            content: JSON.stringify(SAMPLE_WATCHLISTS),
+            vaultPath: "system/watchlists.json",
+          }),
+        ),
     })
 
     const r = await listWatchlists(
@@ -48,16 +60,25 @@ describe("listWatchlists", () => {
 describe("upsertWatchlist", () => {
   it("creates a new watchlist", async () => {
     const vault = makeVaultMock({
-      readPage: vi.fn().mockResolvedValue(
-        makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
-      ),
-      writePage: vi.fn().mockResolvedValue(
-        makeOkEnvelope({ commitHash: "abc123", vaultPath: "system/watchlists.json" }),
-      ),
+      readPage: vi
+        .fn()
+        .mockResolvedValue(
+          makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
+        ),
+      writePage: vi
+        .fn()
+        .mockResolvedValue(
+          makeOkEnvelope({ commitHash: "abc123", vaultPath: "system/watchlists.json" }),
+        ),
     })
 
     const r = await upsertWatchlist(
-      { requestId: REQ_ID, requestedAt: NOW, actor: "cli" as const, payload: { name: "AI News", queries: ["GPT", "Claude"] } },
+      {
+        requestId: REQ_ID,
+        requestedAt: NOW,
+        actor: "cli" as const,
+        payload: { name: "AI News", queries: ["GPT", "Claude"] },
+      },
       { vault },
     )
 
@@ -77,16 +98,28 @@ describe("upsertWatchlist", () => {
 
   it("updates existing watchlist by id", async () => {
     const vault = makeVaultMock({
-      readPage: vi.fn().mockResolvedValue(
-        makeOkEnvelope({ content: JSON.stringify(SAMPLE_WATCHLISTS), vaultPath: "system/watchlists.json" }),
-      ),
-      writePage: vi.fn().mockResolvedValue(
-        makeOkEnvelope({ commitHash: "def456", vaultPath: "system/watchlists.json" }),
-      ),
+      readPage: vi
+        .fn()
+        .mockResolvedValue(
+          makeOkEnvelope({
+            content: JSON.stringify(SAMPLE_WATCHLISTS),
+            vaultPath: "system/watchlists.json",
+          }),
+        ),
+      writePage: vi
+        .fn()
+        .mockResolvedValue(
+          makeOkEnvelope({ commitHash: "def456", vaultPath: "system/watchlists.json" }),
+        ),
     })
 
     const r = await upsertWatchlist(
-      { requestId: REQ_ID, requestedAt: NOW, actor: "cli" as const, payload: { id: "wl_test1", name: "ML Papers Updated", queries: ["deep learning"] } },
+      {
+        requestId: REQ_ID,
+        requestedAt: NOW,
+        actor: "cli" as const,
+        payload: { id: "wl_test1", name: "ML Papers Updated", queries: ["deep learning"] },
+      },
       { vault },
     )
 
@@ -101,9 +134,11 @@ describe("upsertWatchlist", () => {
 describe("runWatchlist", () => {
   it("returns not found for unknown id", async () => {
     const vault = makeVaultMock({
-      readPage: vi.fn().mockResolvedValue(
-        makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
-      ),
+      readPage: vi
+        .fn()
+        .mockResolvedValue(
+          makeErrEnvelope({ code: "VAULT_READ_FAILED", kind: "infra", message: "not found" }),
+        ),
     })
     const retrieval: RetrievalPort = {
       search: vi.fn(),
@@ -111,7 +146,12 @@ describe("runWatchlist", () => {
     }
 
     const r = await runWatchlist(
-      { requestId: REQ_ID, requestedAt: NOW, actor: "cli" as const, payload: { id: "wl_nonexistent" } },
+      {
+        requestId: REQ_ID,
+        requestedAt: NOW,
+        actor: "cli" as const,
+        payload: { id: "wl_nonexistent" },
+      },
       { vault, vaultPath: "/tmp/vault", retrieval },
     )
 
@@ -121,15 +161,22 @@ describe("runWatchlist", () => {
 
   it("searches each query and returns results", async () => {
     const vault = makeVaultMock({
-      readPage: vi.fn().mockResolvedValue(
-        makeOkEnvelope({ content: JSON.stringify(SAMPLE_WATCHLISTS), vaultPath: "system/watchlists.json" }),
-      ),
+      readPage: vi
+        .fn()
+        .mockResolvedValue(
+          makeOkEnvelope({
+            content: JSON.stringify(SAMPLE_WATCHLISTS),
+            vaultPath: "system/watchlists.json",
+          }),
+        ),
     })
 
     const retrieval: RetrievalPort = {
-      search: vi.fn().mockResolvedValue([
-        { vaultPath: "wiki/concepts/ml.md", title: "ML", snippet: "about ML", score: 0.8 },
-      ]),
+      search: vi
+        .fn()
+        .mockResolvedValue([
+          { vaultPath: "wiki/concepts/ml.md", title: "ML", snippet: "about ML", score: 0.8 },
+        ]),
       readSnippets: vi.fn().mockResolvedValue(""),
     }
 

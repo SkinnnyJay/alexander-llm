@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { GitVault } from "../src/git-vault"
 import { makeTempGitRepo, type TempGitRepo } from "../src/test-utils/make-temp-git-repo"
 

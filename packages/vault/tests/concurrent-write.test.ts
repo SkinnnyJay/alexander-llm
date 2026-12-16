@@ -1,8 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest"
-import { writeFileSync, mkdirSync } from "fs"
-import { join } from "path"
 import { randomUUID } from "crypto"
+import { mkdirSync, writeFileSync } from "fs"
+import { join } from "path"
 import { simpleGit } from "simple-git"
+import { afterEach, describe, expect, it } from "vitest"
 import { GitVault } from "../src/git-vault"
 import { makeTempGitRepo, type TempGitRepo } from "../src/test-utils/make-temp-git-repo"
 

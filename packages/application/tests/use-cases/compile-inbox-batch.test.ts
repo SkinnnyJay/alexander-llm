@@ -1,8 +1,8 @@
-import { describe, it, expect, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import type { ProcessingPort } from "../../src/ports"
+import { makeVaultMock } from "../../src/test-utils"
 import { compileInboxBatch } from "../../src/use-cases/compile-inbox-batch"
 import { INBOX_MANIFEST_PAGE_ID, INBOX_MANIFEST_PATH } from "../../src/use-cases/ingest-batch"
-import { makeVaultMock } from "../../src/test-utils"
-import type { ProcessingPort } from "../../src/ports"
 
 const mockProcessingPort = (): ProcessingPort => ({
   compilePage: vi.fn().mockResolvedValue({
@@ -90,8 +90,16 @@ describe("compileInboxBatch", () => {
       version: 1 as const,
       updatedAt: "2026-04-05T00:00:00Z",
       entries: {
-        "/a.pdf": { status: "done" as const, sourceId: "src_one", updatedAt: "2026-04-05T00:00:00Z" },
-        "/b.pdf": { status: "skipped" as const, sourceId: "src_two", updatedAt: "2026-04-05T00:00:00Z" },
+        "/a.pdf": {
+          status: "done" as const,
+          sourceId: "src_one",
+          updatedAt: "2026-04-05T00:00:00Z",
+        },
+        "/b.pdf": {
+          status: "skipped" as const,
+          sourceId: "src_two",
+          updatedAt: "2026-04-05T00:00:00Z",
+        },
       },
     }
     vi.mocked(vault.readPage).mockResolvedValue({

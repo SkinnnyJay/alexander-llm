@@ -1,13 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useId } from "react"
-import Link from "next/link"
 import { useVaultStore } from "@alexander-llm/store"
-import { VaultMarkdown } from "@/components/vault-markdown"
+import Link from "next/link"
+import { useCallback, useEffect, useId, useMemo } from "react"
 import { SiteNav } from "@/components/site-nav"
-import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { VaultMarkdown } from "@/components/vault-markdown"
+import { cn } from "@/lib/utils"
 
 type TreeJson = { ok: boolean; data?: { paths: string[] }; error?: string }
 type FileJson = { ok: boolean; data?: { path: string; content: string }; error?: string }
@@ -210,9 +210,11 @@ export default function VaultPage() {
                 ))}
               {!loadingTree && paths.length === 0 && (
                 <p className="text-sm text-zinc-500">
-                  No markdown found under the vault. Add files under <code className="text-amber-200/80">raw/</code>,{" "}
-                  <code className="text-amber-200/80">wiki/</code>, or <code className="text-amber-200/80">system/</code>, or
-                  run ingest/compile from the CLI.
+                  No markdown found under the vault. Add files under{" "}
+                  <code className="text-amber-200/80">raw/</code>,{" "}
+                  <code className="text-amber-200/80">wiki/</code>, or{" "}
+                  <code className="text-amber-200/80">system/</code>, or run ingest/compile from the
+                  CLI.
                 </p>
               )}
               {!loadingTree && filter.trim() && filteredPaths.length === 0 && paths.length > 0 && (
@@ -251,7 +253,9 @@ export default function VaultPage() {
                     {compileMode}
                   </span>
                 )}
-                <CardTitle className="break-all font-mono text-sm text-zinc-200">{selected ?? "—"}</CardTitle>
+                <CardTitle className="break-all font-mono text-sm text-zinc-200">
+                  {selected ?? "—"}
+                </CardTitle>
               </div>
               <CardDescription className="font-mono text-xs">
                 {loadingFile ? "Loading…" : content !== null ? `${content.length} characters` : " "}

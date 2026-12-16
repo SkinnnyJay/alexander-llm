@@ -1,14 +1,14 @@
-import type { ServiceOutput } from "@alexander-llm/contracts"
 import type {
-  ReadRawInput,
-  ReadPageInput,
-  WriteRawInput,
-  WritePageInput,
   AppendJournalInput,
   BranchInput,
-  MergeInput,
   DiffInput,
   FileDiff,
+  MergeInput,
+  ReadPageInput,
+  ReadRawInput,
+  ServiceOutput,
+  WritePageInput,
+  WriteRawInput,
 } from "@alexander-llm/contracts"
 
 export interface VaultCommit {
@@ -27,16 +27,18 @@ export interface VaultBranchHead {
 export interface VaultPort {
   readRaw(input: ReadRawInput): Promise<ServiceOutput<{ content: string; rawPath: string }>>
   readPage(input: ReadPageInput): Promise<ServiceOutput<{ content: string; vaultPath: string }>>
-  writeRaw(input: WriteRawInput): Promise<ServiceOutput<{ commitHash: string; vaultPath: string; isDuplicate?: boolean }>>
-  writePage(input: WritePageInput): Promise<ServiceOutput<{ commitHash: string; vaultPath: string }>>
-  appendJournal(input: AppendJournalInput): Promise<
-    ServiceOutput<{ commitHash: string; entriesWritten: number }>
-  >
+  writeRaw(
+    input: WriteRawInput,
+  ): Promise<ServiceOutput<{ commitHash: string; vaultPath: string; isDuplicate?: boolean }>>
+  writePage(
+    input: WritePageInput,
+  ): Promise<ServiceOutput<{ commitHash: string; vaultPath: string }>>
+  appendJournal(
+    input: AppendJournalInput,
+  ): Promise<ServiceOutput<{ commitHash: string; entriesWritten: number }>>
   branch(input: BranchInput): Promise<ServiceOutput<{ ref: string }>>
   merge(input: MergeInput): Promise<ServiceOutput<{ commitHash: string }>>
-  diff(
-    input: DiffInput,
-  ): Promise<
+  diff(input: DiffInput): Promise<
     ServiceOutput<{
       fromCommit: string
       toCommit: string
@@ -121,11 +123,7 @@ export interface RetrievalPort {
 export type LlmPortRole = "answer" | "judge" | "verify" | "debate"
 
 export interface LlmPort {
-  completeText(params: {
-    role: LlmPortRole
-    system: string
-    user: string
-  }): Promise<string>
+  completeText(params: { role: LlmPortRole; system: string; user: string }): Promise<string>
 }
 
 export interface RunnerPort {

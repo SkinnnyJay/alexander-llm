@@ -6,11 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!!**/.next",
-      "!!**/dist"
-    ]
+    "includes": ["**", "!!**/.next", "!!**/dist"]
   },
   "formatter": {
     "enabled": true,
@@ -99,12 +95,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "**/tests/**",
-        "**/*.test.ts",
-        "**/*.test.tsx",
-        "**/*.spec.ts"
-      ],
+      "includes": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts"],
       "linter": {
         "rules": {
           "complexity": {

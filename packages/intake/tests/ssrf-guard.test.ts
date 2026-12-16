@@ -1,5 +1,9 @@
-import { describe, it, expect, vi } from "vitest"
-import { assertSafeRemoteUrl, assertSafeRemoteUrlAsync, isPrivateIp } from "../src/normalizers/ssrf-guard"
+import { describe, expect, it, vi } from "vitest"
+import {
+  assertSafeRemoteUrl,
+  assertSafeRemoteUrlAsync,
+  isPrivateIp,
+} from "../src/normalizers/ssrf-guard"
 
 describe("isPrivateIp", () => {
   it("detects loopback", () => {
@@ -84,7 +88,9 @@ describe("assertSafeRemoteUrl", () => {
   })
 
   it("blocks GCP metadata host", () => {
-    expect(() => assertSafeRemoteUrl("http://metadata.google.internal/")).toThrow("Blocked metadata")
+    expect(() => assertSafeRemoteUrl("http://metadata.google.internal/")).toThrow(
+      "Blocked metadata",
+    )
   })
 
   it("blocks 0.0.0.0", () => {
@@ -111,7 +117,9 @@ describe("assertSafeRemoteUrlAsync", () => {
 
   it("rejects sync checks (scheme/host) before DNS", async () => {
     await expect(assertSafeRemoteUrlAsync("ftp://evil.com")).rejects.toThrow("Blocked scheme")
-    await expect(assertSafeRemoteUrlAsync("http://localhost/x")).rejects.toThrow("Blocked localhost")
+    await expect(assertSafeRemoteUrlAsync("http://localhost/x")).rejects.toThrow(
+      "Blocked localhost",
+    )
   })
 
   it("rejects when DNS resolves to private IP", async () => {
@@ -134,9 +142,9 @@ describe("assertSafeRemoteUrlAsync", () => {
       { address: "10.0.0.1", family: 4 },
     ] as any)
 
-    await expect(
-      assertSafeRemoteUrlAsync("https://dual-homed.example.com"),
-    ).rejects.toThrow("private address")
+    await expect(assertSafeRemoteUrlAsync("https://dual-homed.example.com")).rejects.toThrow(
+      "private address",
+    )
 
     lookupSpy.mockRestore()
   })
@@ -144,13 +152,9 @@ describe("assertSafeRemoteUrlAsync", () => {
   it("passes when DNS resolves to public IPs only", async () => {
     const dns = await import("dns")
     const lookupSpy = vi.spyOn(dns.promises, "lookup")
-    lookupSpy.mockResolvedValueOnce([
-      { address: "93.184.216.34", family: 4 },
-    ] as any)
+    lookupSpy.mockResolvedValueOnce([{ address: "93.184.216.34", family: 4 }] as any)
 
-    await expect(
-      assertSafeRemoteUrlAsync("https://safe.example.com"),
-    ).resolves.toBeUndefined()
+    await expect(assertSafeRemoteUrlAsync("https://safe.example.com")).resolves.toBeUndefined()
 
     lookupSpy.mockRestore()
   })

@@ -1,10 +1,15 @@
-import { describe, it, expect, vi } from "vitest"
-import { answerQuestion } from "../../src/use-cases/answer-question"
-import { makeVaultMock, makeOkEnvelope } from "../../src/test-utils"
-import type { RetrievalPort, LlmPort } from "../../src/ports"
 import type { CompendiumConfig } from "@alexander-llm/config"
+import { describe, expect, it, vi } from "vitest"
+import type { LlmPort, RetrievalPort } from "../../src/ports"
+import { makeOkEnvelope, makeVaultMock } from "../../src/test-utils"
+import { answerQuestion } from "../../src/use-cases/answer-question"
 
-const HIT = { vaultPath: "wiki/concepts/foo.md", title: "Foo", snippet: "relevant snippet", score: 0.9 }
+const HIT = {
+  vaultPath: "wiki/concepts/foo.md",
+  title: "Foo",
+  snippet: "relevant snippet",
+  score: 0.9,
+}
 
 function makeRetrievalMock(
   hits: Array<{ vaultPath: string; title: string; snippet: string; score: number }> = [HIT],
@@ -92,12 +97,14 @@ describe("answerQuestion", () => {
 
   it("writeSynthesis: writes page and returns synthesisPath", async () => {
     const vault = makeVaultMock({
-      writePage: vi.fn().mockResolvedValue(
-        makeOkEnvelope({ commitHash: "abc123", vaultPath: "wiki/syntheses/syn_test.md" }),
-      ),
-      appendJournal: vi.fn().mockResolvedValue(
-        makeOkEnvelope({ commitHash: "abc123", entriesWritten: 1 }),
-      ),
+      writePage: vi
+        .fn()
+        .mockResolvedValue(
+          makeOkEnvelope({ commitHash: "abc123", vaultPath: "wiki/syntheses/syn_test.md" }),
+        ),
+      appendJournal: vi
+        .fn()
+        .mockResolvedValue(makeOkEnvelope({ commitHash: "abc123", entriesWritten: 1 })),
     })
     const retrieval = makeRetrievalMock()
     const llm: LlmPort = {

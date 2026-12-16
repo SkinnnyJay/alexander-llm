@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest"
+import { describe, expect, it } from "vitest"
 import { meaningfulAlphanumericCount, stripPageLabelNoise } from "../src/normalizers/pdf-extract"
 
 describe("meaningfulAlphanumericCount", () => {
@@ -11,7 +11,6 @@ describe("meaningfulAlphanumericCount", () => {
     const t = "The quick brown fox jumps over the lazy dog in 1903."
     expect(meaningfulAlphanumericCount(t)).toBeGreaterThan(40)
   })
-
 })
 
 describe("stripPageLabelNoise", () => {

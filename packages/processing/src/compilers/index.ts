@@ -1,4 +1,4 @@
-import { compileConceptPage, type CompileContext } from "./concept"
+import { type CompileContext, compileConceptPage } from "./concept"
 import { compileRunPage } from "./run"
 
 export type CompileMode = "llm" | "passthrough"

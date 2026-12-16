@@ -1,8 +1,8 @@
-import { NextRequest } from "next/server"
-import { listVaultMarkdownRelPaths } from "@/lib/server/vault-fs"
-import { getPorts } from "@/lib/server/ports"
-import { applyRateLimit } from "@/lib/server/api-rate-limit"
+import type { NextRequest } from "next/server"
 import { apiServerError } from "@/lib/server/api-error"
+import { applyRateLimit } from "@/lib/server/api-rate-limit"
+import { getPorts } from "@/lib/server/ports"
+import { listVaultMarkdownRelPaths } from "@/lib/server/vault-fs"
 
 export async function GET(req: NextRequest) {
   const limited = applyRateLimit(req)

@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest"
-import { checkRateLimit, resetRateLimitStore } from "../lib/server/rate-limit"
-import { clientRateLimitKey } from "../lib/server/api-rate-limit"
 import { NextRequest } from "next/server"
+import { beforeEach, describe, expect, it } from "vitest"
+import { clientRateLimitKey } from "../lib/server/api-rate-limit"
+import { checkRateLimit, resetRateLimitStore } from "../lib/server/rate-limit"
 
 describe("rate-limit", () => {
   beforeEach(() => {

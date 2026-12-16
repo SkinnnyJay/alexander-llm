@@ -1,6 +1,6 @@
+import { createError } from "@alexander-llm/errors"
 import { realpathSync } from "fs"
 import { join, relative, resolve } from "path"
-import { createError } from "@alexander-llm/errors"
 
 const PREFIXES = ["raw/", "wiki/", "system/"] as const
 
@@ -16,7 +16,11 @@ export function assertAllowedVaultWritePath(relPath: string): void {
   }
   const allowed = PREFIXES.some((p) => n.startsWith(p))
   if (!allowed) {
-    throw createError("POLICY_DENIED", "domain", `Writes must be under raw/, wiki/, or system/: ${relPath}`)
+    throw createError(
+      "POLICY_DENIED",
+      "domain",
+      `Writes must be under raw/, wiki/, or system/: ${relPath}`,
+    )
   }
 }
 

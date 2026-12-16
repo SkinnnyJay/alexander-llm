@@ -1,10 +1,10 @@
-import { z } from "zod"
-import { randomUUID } from "crypto"
-import { ServiceInputSchema, ServiceOutputSchema, WatchlistSchema } from "@alexander-llm/contracts"
 import type { Watchlist } from "@alexander-llm/contracts"
-import { assertActor } from "../policy"
+import { ServiceInputSchema, ServiceOutputSchema, WatchlistSchema } from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
-import type { VaultPort, RetrievalPort } from "../ports"
+import { randomUUID } from "crypto"
+import { z } from "zod"
+import { assertActor } from "../policy"
+import type { RetrievalPort, VaultPort } from "../ports"
 
 const WATCHLISTS_PATH = "system/watchlists.json"
 
@@ -104,7 +104,11 @@ export async function upsertWatchlist(
   if (!wr.ok) {
     return {
       ok: false,
-      error: createError("VAULT_WRITE_FAILED", "infra", `Failed to write watchlists: ${wr.error.message}`),
+      error: createError(
+        "VAULT_WRITE_FAILED",
+        "infra",
+        `Failed to write watchlists: ${wr.error.message}`,
+      ),
       requestId: input.requestId,
       respondedAt: new Date().toISOString(),
       durationMs: Date.now() - start,

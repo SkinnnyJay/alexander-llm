@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import { join } from "path"
 import { simpleGit } from "simple-git"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 let tmpDir: string
 

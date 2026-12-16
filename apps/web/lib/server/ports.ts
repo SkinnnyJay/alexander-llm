@@ -1,12 +1,18 @@
-import { dirname } from "path"
-import { GitVault, ensureVaultReady } from "@alexander-llm/vault"
-import { Intake } from "@alexander-llm/intake"
-import { Processing, type CompileContext } from "@alexander-llm/processing"
-import { searchVault, readSnippetsForHits } from "@alexander-llm/retrieval"
-import { completeText } from "@alexander-llm/providers"
-import { loadCompendiumConfig, findConfigPath, getPromptPath, loadPromptFile, resolveVaultPath } from "@alexander-llm/config"
+import type { LlmPort, RetrievalPort } from "@alexander-llm/application"
 import type { CompendiumConfig } from "@alexander-llm/config"
-import type { RetrievalPort, LlmPort } from "@alexander-llm/application"
+import {
+  findConfigPath,
+  getPromptPath,
+  loadCompendiumConfig,
+  loadPromptFile,
+  resolveVaultPath,
+} from "@alexander-llm/config"
+import { Intake } from "@alexander-llm/intake"
+import { type CompileContext, Processing } from "@alexander-llm/processing"
+import { completeText } from "@alexander-llm/providers"
+import { readSnippetsForHits, searchVault } from "@alexander-llm/retrieval"
+import { ensureVaultReady, GitVault } from "@alexander-llm/vault"
+import { dirname } from "path"
 
 export interface Ports {
   vault: GitVault
@@ -40,10 +46,24 @@ export async function getPorts(): Promise<Ports> {
 
       const llm: LlmPort = {
         completeText: (params) =>
-          completeText({ role: params.role, system: loadPromptFile(getPromptPath(params.role, config, repoRoot), params.system), user: params.user, config }),
+          completeText({
+            role: params.role,
+            system: loadPromptFile(getPromptPath(params.role, config, repoRoot), params.system),
+            user: params.user,
+            config,
+          }),
       }
 
-      return { vault, intake, processing, retrieval, llm, config, repoRoot, vaultPath: resolvedPath }
+      return {
+        vault,
+        intake,
+        processing,
+        retrieval,
+        llm,
+        config,
+        repoRoot,
+        vaultPath: resolvedPath,
+      }
     })()
 
     portsPromise.catch(() => {

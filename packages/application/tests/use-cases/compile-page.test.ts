@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from "vitest"
-import { compilePage } from "../../src/use-cases/compile-page"
-import { makeVaultMock } from "../../src/test-utils"
+import { describe, expect, it, vi } from "vitest"
 import type { ProcessingPort } from "../../src/ports"
+import { makeVaultMock } from "../../src/test-utils"
+import { compilePage } from "../../src/use-cases/compile-page"
 
 const mockProcessingPort = (): ProcessingPort => ({
   compilePage: vi.fn().mockResolvedValue({

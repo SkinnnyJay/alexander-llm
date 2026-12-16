@@ -50,9 +50,15 @@ export const EnvSchema = z.object({
 export type ParsedEnv = z.infer<typeof EnvSchema>
 
 /** Typed env access. */
-export function getEnvValue<K extends keyof ParsedEnv>(key: K, required: true): NonNullable<ParsedEnv[K]>
+export function getEnvValue<K extends keyof ParsedEnv>(
+  key: K,
+  required: true,
+): NonNullable<ParsedEnv[K]>
 export function getEnvValue<K extends keyof ParsedEnv>(key: K, required: false): ParsedEnv[K]
-export function getEnvValue<K extends keyof ParsedEnv>(key: K, required: boolean): ParsedEnv[K] | NonNullable<ParsedEnv[K]> {
+export function getEnvValue<K extends keyof ParsedEnv>(
+  key: K,
+  required: boolean,
+): ParsedEnv[K] | NonNullable<ParsedEnv[K]> {
   const raw = process.env[key as string]
   if (required && (raw === undefined || raw === "")) {
     throw new Error(`Missing required environment variable: ${String(key)}`)

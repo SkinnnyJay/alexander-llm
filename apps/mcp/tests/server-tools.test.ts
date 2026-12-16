@@ -6,7 +6,7 @@
  * to stdio), so the expected list is kept in sync manually. This test catches
  * accidental renames or deletions at the contract level.
  */
-import { describe, it, expect } from "vitest"
+import { describe, expect, it } from "vitest"
 
 const EXPECTED_TOOLS = [
   "ingest_url",

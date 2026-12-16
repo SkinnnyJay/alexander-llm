@@ -1,10 +1,5 @@
 import type { CompendiumConfig } from "@alexander-llm/config"
-import {
-  getPromptPath,
-  loadPromptFile,
-  parseEnv,
-  resolveLlmProvider,
-} from "@alexander-llm/config"
+import { getPromptPath, loadPromptFile, parseEnv, resolveLlmProvider } from "@alexander-llm/config"
 import { completeText } from "@alexander-llm/providers"
 
 const DEFAULT_COMPILER_PROMPT = `You are a careful wiki compiler. Given raw markdown from a source, produce a single polished wiki page in Markdown.

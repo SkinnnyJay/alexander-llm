@@ -1,6 +1,7 @@
-export { AppErrorSchema, type AppError } from "./schema"
-export { ErrorCodes, type ErrorCode } from "./codes"
-import { AppErrorSchema, type AppError } from "./schema"
+export { type ErrorCode, ErrorCodes } from "./codes"
+export { type AppError, AppErrorSchema } from "./schema"
+
+import { type AppError, AppErrorSchema } from "./schema"
 
 export function isAppError(e: unknown): e is AppError {
   return AppErrorSchema.safeParse(e).success

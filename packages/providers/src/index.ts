@@ -1,1 +1,1 @@
-export { completeText, type CompleteTextParams } from "./complete-text"
+export { type CompleteTextParams, completeText } from "./complete-text"

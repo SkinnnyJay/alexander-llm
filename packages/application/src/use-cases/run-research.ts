@@ -1,16 +1,20 @@
+import {
+  ResearchConfigSchema,
+  ServiceInputSchema,
+  ServiceOutputSchema,
+} from "@alexander-llm/contracts"
+import { buildFrontmatter, buildPageVaultPath, generatePageId } from "@alexander-llm/domain"
+import { createError } from "@alexander-llm/errors"
+import { execFile } from "child_process"
+import { randomUUID } from "crypto"
 import { readFileSync } from "fs"
 import { resolve } from "path"
-import { randomUUID } from "crypto"
-import { execFile } from "child_process"
 import { promisify } from "util"
-import { z } from "zod"
 import { parse as parseYaml } from "yaml"
-import { ServiceInputSchema, ServiceOutputSchema, ResearchConfigSchema } from "@alexander-llm/contracts"
-import type { VaultPort, RunnerPort, LlmPort } from "../ports"
-import { assertActor } from "../policy"
-import { createError } from "@alexander-llm/errors"
-import { generatePageId, buildPageVaultPath, buildFrontmatter } from "@alexander-llm/domain"
+import { z } from "zod"
 import { RUNNER_DEFAULT_TIMEOUT_MS } from "../constants"
+import { assertActor } from "../policy"
+import type { LlmPort, RunnerPort, VaultPort } from "../ports"
 
 const execFileAsync = promisify(execFile)
 
@@ -169,7 +173,11 @@ export async function runResearch(
     })}\n</run-output>`
 
     if (metric !== null && ports.llm) {
-      const raw = await ports.llm.completeText({ role: "judge", system: DEFAULT_JUDGE, user: userContent })
+      const raw = await ports.llm.completeText({
+        role: "judge",
+        system: DEFAULT_JUDGE,
+        user: userContent,
+      })
       const jsonMatch = raw.match(/\{[\s\S]*\}/)
       if (jsonMatch) {
         const j = JSON.parse(jsonMatch[0]!) as { decision?: string; rationale?: string }
@@ -185,7 +193,17 @@ export async function runResearch(
 
   let patchApplied = false
   if (judgeDecision === "keep" && cfg.patchCommand) {
-    const patchCmd = ["docker", "run", "--rm", "-v", `${hostWs}:/work`, "-w", "/work", image, ...cfg.patchCommand]
+    const patchCmd = [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      `${hostWs}:/work`,
+      "-w",
+      "/work",
+      image,
+      ...cfg.patchCommand,
+    ]
     try {
       if (ports.runner) {
         await ports.runner.exec(patchCmd, dockerTimeoutMs)

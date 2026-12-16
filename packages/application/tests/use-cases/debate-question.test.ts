@@ -1,8 +1,13 @@
-import { describe, it, expect, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import type { LlmPort, RetrievalPort } from "../../src/ports"
 import { debateQuestion } from "../../src/use-cases/debate-question"
-import type { RetrievalPort, LlmPort } from "../../src/ports"
 
-const HIT = { vaultPath: "wiki/concepts/foo.md", title: "Foo", snippet: "relevant snippet", score: 0.9 }
+const HIT = {
+  vaultPath: "wiki/concepts/foo.md",
+  title: "Foo",
+  snippet: "relevant snippet",
+  score: 0.9,
+}
 
 function makeRetrievalMock(
   hits: Array<{ vaultPath: string; title: string; snippet: string; score: number }> = [HIT],
@@ -85,9 +90,11 @@ describe("debateQuestion", () => {
 
   it("LLM path: accepts JSON wrapped in a code fence", async () => {
     const llm: LlmPort = {
-      completeText: vi.fn().mockResolvedValue(
-        '```json\n{"pro":{"summary":"a","evidence":[]},"con":{"summary":"b","evidence":[]},"synthesis":"c"}\n```',
-      ),
+      completeText: vi
+        .fn()
+        .mockResolvedValue(
+          '```json\n{"pro":{"summary":"a","evidence":[]},"con":{"summary":"b","evidence":[]},"synthesis":"c"}\n```',
+        ),
     }
 
     const result = await debateQuestion(BASE_INPUT, {

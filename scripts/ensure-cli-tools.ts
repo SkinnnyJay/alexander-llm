@@ -3,7 +3,7 @@
  * Uses execFileSync only (no shell) for subprocesses.
  */
 import { execFileSync, spawnSync } from "child_process"
-import { existsSync, readFileSync, appendFileSync } from "fs"
+import { appendFileSync, existsSync, readFileSync } from "fs"
 import { join } from "path"
 
 export function commandOnPath(cmd: string): boolean {
@@ -34,10 +34,14 @@ function pythonExecutableForVenv(): string | null {
 function warnIfBleedingEdgeVenvPython(root: string, v: ReturnType<typeof venvPaths>): void {
   if (!existsSync(v.python)) return
   try {
-    const ver = execFileSync(v.python, ["-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"], {
-      encoding: "utf-8",
-      cwd: root,
-    }).trim()
+    const ver = execFileSync(
+      v.python,
+      ["-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
+      {
+        encoding: "utf-8",
+        cwd: root,
+      },
+    ).trim()
     const minor = Number(ver.split(".")[1])
     const major = Number(ver.split(".")[0])
     if (major === 3 && minor >= 14) {
@@ -107,7 +111,12 @@ export function ensureMarkitdown(root: string): void {
   }
 
   if (!existsSync(v.dir)) {
-    run(pyExe, ["-m", "venv", ".venv"], root, `Creating .venv with ${pyExe} (PEP 668–safe; prefer 3.12 for MarkItDown)`)
+    run(
+      pyExe,
+      ["-m", "venv", ".venv"],
+      root,
+      `Creating .venv with ${pyExe} (PEP 668–safe; prefer 3.12 for MarkItDown)`,
+    )
   }
 
   warnIfBleedingEdgeVenvPython(root, v)
@@ -116,28 +125,65 @@ export function ensureMarkitdown(root: string): void {
     run(v.pip, ["install", "-U", "pip"], root, "Upgrading pip in .venv")
     run(v.pip, ["install", "pymupdf"], root, "Installing PyMuPDF (pymupdf) into .venv")
     try {
-      run(v.pip, ["install", "markitdown[all]>=0.1.5"], root, "Installing MarkItDown[all] (>=0.1.5) into .venv")
+      run(
+        v.pip,
+        ["install", "markitdown[all]>=0.1.5"],
+        root,
+        "Installing MarkItDown[all] (>=0.1.5) into .venv",
+      )
     } catch {
       console.warn("⚠ markitdown[all]>=0.1.5 failed — trying markitdown[all]>=0.1.0 …")
       try {
-        run(v.pip, ["install", "markitdown[all]>=0.1.0"], root, "Installing MarkItDown[all] (>=0.1.0) into .venv")
+        run(
+          v.pip,
+          ["install", "markitdown[all]>=0.1.0"],
+          root,
+          "Installing MarkItDown[all] (>=0.1.0) into .venv",
+        )
       } catch {
-        console.warn("⚠ Falling back to unpinned markitdown (avoid — use Python 3.12 .venv if you see 0.0.x) …")
-        run(v.pip, ["install", "markitdown"], root, "Installing markitdown (fallback, no extras pin)")
+        console.warn(
+          "⚠ Falling back to unpinned markitdown (avoid — use Python 3.12 .venv if you see 0.0.x) …",
+        )
+        run(
+          v.pip,
+          ["install", "markitdown"],
+          root,
+          "Installing markitdown (fallback, no extras pin)",
+        )
       }
     }
   } else {
     run(v.python, ["-m", "pip", "install", "-U", "pip"], root, "Bootstrapping pip in .venv")
-    run(v.python, ["-m", "pip", "install", "pymupdf"], root, "Installing PyMuPDF (pymupdf) into .venv")
+    run(
+      v.python,
+      ["-m", "pip", "install", "pymupdf"],
+      root,
+      "Installing PyMuPDF (pymupdf) into .venv",
+    )
     try {
-      run(v.python, ["-m", "pip", "install", "markitdown[all]>=0.1.5"], root, "Installing MarkItDown[all] (>=0.1.5) into .venv")
+      run(
+        v.python,
+        ["-m", "pip", "install", "markitdown[all]>=0.1.5"],
+        root,
+        "Installing MarkItDown[all] (>=0.1.5) into .venv",
+      )
     } catch {
       console.warn("⚠ markitdown[all]>=0.1.5 failed — trying markitdown[all]>=0.1.0 …")
       try {
-        run(v.python, ["-m", "pip", "install", "markitdown[all]>=0.1.0"], root, "Installing MarkItDown[all] (>=0.1.0) into .venv")
+        run(
+          v.python,
+          ["-m", "pip", "install", "markitdown[all]>=0.1.0"],
+          root,
+          "Installing MarkItDown[all] (>=0.1.0) into .venv",
+        )
       } catch {
         console.warn("⚠ Falling back to unpinned markitdown …")
-        run(v.python, ["-m", "pip", "install", "markitdown"], root, "Installing markitdown (fallback)")
+        run(
+          v.python,
+          ["-m", "pip", "install", "markitdown"],
+          root,
+          "Installing markitdown (fallback)",
+        )
       }
     }
   }
@@ -155,14 +201,21 @@ export function ensureMarkitdown(root: string): void {
 function ensurePymupdfIntoVenv(root: string): void {
   const v = venvPaths(root)
   if (!existsSync(v.dir)) {
-    console.log("ℹ No .venv — install PyMuPDF with `pip install pymupdf` on the Python used for ingest, or run full `pnpm run bootstrap`.")
+    console.log(
+      "ℹ No .venv — install PyMuPDF with `pip install pymupdf` on the Python used for ingest, or run full `pnpm run bootstrap`.",
+    )
     return
   }
   try {
     if (existsSync(v.pip)) {
       run(v.pip, ["install", "pymupdf"], root, "Ensuring PyMuPDF (pymupdf) in .venv")
     } else {
-      run(v.python, ["-m", "pip", "install", "pymupdf"], root, "Ensuring PyMuPDF (pymupdf) in .venv")
+      run(
+        v.python,
+        ["-m", "pip", "install", "pymupdf"],
+        root,
+        "Ensuring PyMuPDF (pymupdf) in .venv",
+      )
     }
   } catch {
     console.warn("⚠ pip install pymupdf failed — PDF ingest may skip the PyMuPDF path.")
@@ -175,7 +228,9 @@ function ensureBrewPackage(formula: string, binary: string, root: string): void 
     return
   }
   if (process.platform !== "darwin" || !commandOnPath("brew")) {
-    console.log(`ℹ Skipping ${formula} (macOS + Homebrew not both available; install ${binary} yourself if needed)`)
+    console.log(
+      `ℹ Skipping ${formula} (macOS + Homebrew not both available; install ${binary} yourself if needed)`,
+    )
     return
   }
   try {

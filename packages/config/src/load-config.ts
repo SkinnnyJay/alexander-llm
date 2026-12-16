@@ -1,7 +1,7 @@
-import { readFileSync, existsSync } from "fs"
-import { resolve, dirname } from "path"
+import { existsSync, readFileSync } from "fs"
+import { dirname, resolve } from "path"
 import { parse as parseYaml } from "yaml"
-import { CompendiumConfigSchema, type CompendiumConfig } from "./schema"
+import { type CompendiumConfig, CompendiumConfigSchema } from "./schema"
 
 const DEFAULT_NAMES = ["compendium.config.yaml", "compendium.config.yml"]
 

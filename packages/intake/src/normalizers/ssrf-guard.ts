@@ -2,10 +2,7 @@ import { createError } from "@alexander-llm/errors"
 import dns from "dns"
 import { BlockList, isIP } from "net"
 
-const BLOCKED_HOSTS = new Set([
-  "metadata.google.internal",
-  "metadata.goog",
-])
+const BLOCKED_HOSTS = new Set(["metadata.google.internal", "metadata.goog"])
 
 const PRIVATE_V4: [string, number][] = [
   ["0.0.0.0", 8],

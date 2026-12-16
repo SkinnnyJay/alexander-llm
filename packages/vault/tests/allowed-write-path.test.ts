@@ -1,12 +1,9 @@
-import { describe, it, expect } from "vitest"
-import { mkdirSync, symlinkSync, writeFileSync, rmSync } from "fs"
-import { join } from "path"
-import { tmpdir } from "os"
 import { randomUUID } from "crypto"
-import {
-  assertAllowedVaultWritePath,
-  assertInsideVault,
-} from "../src/helpers/allowed-write-path"
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "fs"
+import { tmpdir } from "os"
+import { join } from "path"
+import { describe, expect, it } from "vitest"
+import { assertAllowedVaultWritePath, assertInsideVault } from "../src/helpers/allowed-write-path"
 
 describe("assertAllowedVaultWritePath", () => {
   it("allows raw/, wiki/, system/ prefixes", () => {

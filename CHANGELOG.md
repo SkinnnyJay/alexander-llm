@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0]
 
 ### Added
+
 - Ingest web pages, PDFs, YouTube transcripts and local files into a git-versioned markdown vault
 - Compile sources into wiki pages, with an OpenAI or Anthropic key or as a plain copy without one
 - Search, answer, verify, debate, watchlists and vault repair from the CLI, most of them also over MCP

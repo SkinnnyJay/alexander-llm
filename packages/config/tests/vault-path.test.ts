@@ -1,9 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest"
-import { resolve, join } from "path"
-import { mkdirSync, writeFileSync, rmSync } from "fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
-import { mkdtempSync } from "fs"
-import { resolveVaultPath, DEFAULT_VAULT_DIR_NAME } from "../src/vault-path"
+import { join, resolve } from "path"
+import { afterEach, describe, expect, it } from "vitest"
+import { DEFAULT_VAULT_DIR_NAME, resolveVaultPath } from "../src/vault-path"
 
 describe("resolveVaultPath", () => {
   const cwd = "/project/root"

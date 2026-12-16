@@ -1,9 +1,9 @@
-import { describe, it, expect, afterEach, vi } from "vitest"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { simpleGit } from "simple-git"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { ensureVaultReady } from "../src/ensure-vault"
 import { makeTempGitRepo, type TempGitRepo } from "../src/test-utils/make-temp-git-repo"
-import { simpleGit } from "simple-git"
 
 let repo: TempGitRepo | undefined
 

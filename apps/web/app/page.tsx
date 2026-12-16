@@ -1,10 +1,10 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
 import dynamic from "next/dynamic"
-import { VaultActivityChart } from "@/components/vault-activity-chart"
-import { VaultActivityCalendar } from "@/components/vault-activity-calendar"
+import { useCallback, useEffect, useState } from "react"
 import { SiteNav } from "@/components/site-nav"
+import { VaultActivityCalendar } from "@/components/vault-activity-calendar"
+import { VaultActivityChart } from "@/components/vault-activity-chart"
 
 const VaultCommitGraph = dynamic(
   () => import("@/components/vault-commit-graph").then((m) => m.VaultCommitGraph),
@@ -61,8 +61,8 @@ export default function Dashboard() {
           <h1 className="text-2xl font-semibold tracking-tight">Compendium</h1>
           <p className="text-zinc-400 text-sm mt-1">
             Compile your knowledge — search the wiki and inspect git activity on{" "}
-            <code className="text-amber-200/90">VAULT_PATH</code>. Ingest and compile run from the CLI; this UI observes
-            the vault.
+            <code className="text-amber-200/90">VAULT_PATH</code>. Ingest and compile run from the
+            CLI; this UI observes the vault.
           </p>
         </div>
         <SiteNav current="dashboard" />
@@ -73,16 +73,22 @@ export default function Dashboard() {
           <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-8 text-center">
             <h2 className="text-base font-semibold text-zinc-200 mb-2">Your vault is empty</h2>
             <p className="text-sm text-zinc-400 mb-5">
-              Pipeline: ingest → compile → search. Without API keys, compile is a raw passthrough into{" "}
-              <code className="text-amber-200/80">wiki/</code>.
+              Pipeline: ingest → compile → search. Without API keys, compile is a raw passthrough
+              into <code className="text-amber-200/80">wiki/</code>.
             </p>
             <div className="flex flex-col gap-2 items-center text-sm font-mono">
-              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">pnpm compendium onboard</code>
-              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">pnpm compendium ingest file ./README.md</code>
+              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">
+                pnpm compendium onboard
+              </code>
+              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">
+                pnpm compendium ingest file ./README.md
+              </code>
               <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">
                 pnpm compendium compile &lt;sourceId&gt;
               </code>
-              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">pnpm compendium search knowledge</code>
+              <code className="rounded bg-zinc-800 px-3 py-1.5 text-amber-200/90">
+                pnpm compendium search knowledge
+              </code>
             </div>
           </section>
         )}
@@ -90,13 +96,17 @@ export default function Dashboard() {
         <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
           <h2 className="text-sm font-medium text-zinc-300 mb-3">Commits per day (chart)</h2>
           <VaultActivityChart series={series} />
-          <p className="text-xs text-zinc-500 mt-2">Last {Math.min(28, series.length)} days with data (Recharts).</p>
+          <p className="text-xs text-zinc-500 mt-2">
+            Last {Math.min(28, series.length)} days with data (Recharts).
+          </p>
         </section>
 
         <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
           <h2 className="text-sm font-medium text-zinc-300 mb-3">Activity calendar</h2>
           <VaultActivityCalendar series={series} />
-          <p className="text-xs text-zinc-500 mt-2">Local git log aggregated by day (react-activity-calendar).</p>
+          <p className="text-xs text-zinc-500 mt-2">
+            Local git log aggregated by day (react-activity-calendar).
+          </p>
         </section>
 
         <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">

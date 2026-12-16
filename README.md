@@ -27,16 +27,16 @@ For better PDF and Office conversion, `pnpm run bootstrap` also installs MarkItD
 
 ## Commands
 
-| Command | What it does |
-|---------|--------------|
-| `pnpm compendium ingest file <path>` | Ingest a local file |
-| `pnpm compendium ingest url <url>` | Ingest a web page, PDF, gist or YouTube video |
-| `pnpm compendium compile <sourceId>` | Build a wiki page from a source |
-| `pnpm compendium search <query>` | Search the vault |
-| `pnpm compendium answer -q "<question>"` | Answer from the vault |
-| `pnpm dev` | Web dashboard on http://127.0.0.1:3000 |
-| `node apps/mcp/bin/mcp.cjs` | MCP server over stdio |
-| `pnpm test` | Unit and integration tests |
+| Command                                  | What it does                                  |
+| ---------------------------------------- | --------------------------------------------- |
+| `pnpm compendium ingest file <path>`     | Ingest a local file                           |
+| `pnpm compendium ingest url <url>`       | Ingest a web page, PDF, gist or YouTube video |
+| `pnpm compendium compile <sourceId>`     | Build a wiki page from a source               |
+| `pnpm compendium search <query>`         | Search the vault                              |
+| `pnpm compendium answer -q "<question>"` | Answer from the vault                         |
+| `pnpm dev`                               | Web dashboard on http://127.0.0.1:3000        |
+| `node apps/mcp/bin/mcp.cjs`              | MCP server over stdio                         |
+| `pnpm test`                              | Unit and integration tests                    |
 
 The full list is in [docs/cli.md](docs/cli.md).
 

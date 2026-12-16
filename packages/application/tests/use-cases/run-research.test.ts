@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "fs"
-import { join, resolve } from "path"
-import { tmpdir } from "os"
-import { parse as parseYaml } from "yaml"
-import { ResearchConfigSchema } from "@alexander-llm/contracts"
-import { runResearch } from "../../src/use-cases/run-research"
-import { makeVaultMock, makeOkEnvelope } from "../../src/test-utils"
-import type { RunnerPort } from "../../src/ports"
 import type { CompendiumConfig } from "@alexander-llm/config"
+import { ResearchConfigSchema } from "@alexander-llm/contracts"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs"
+import { tmpdir } from "os"
+import { join, resolve } from "path"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { parse as parseYaml } from "yaml"
+import type { RunnerPort } from "../../src/ports"
+import { makeOkEnvelope, makeVaultMock } from "../../src/test-utils"
+import { runResearch } from "../../src/use-cases/run-research"
 
 const CONFIG: CompendiumConfig = {}
 const REPO_ROOT = "/tmp/fake-repo"
@@ -69,7 +69,11 @@ describe("runResearch", () => {
         requestId: "00000000-0000-0000-0000-000000000000",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { researchYamlPath: yamlPath, hostWorkspace: tmpDir, dockerImage: "node:24-bookworm" },
+        payload: {
+          researchYamlPath: yamlPath,
+          hostWorkspace: tmpDir,
+          dockerImage: "node:24-bookworm",
+        },
       },
       { vault, config: CONFIG, repoRoot: REPO_ROOT, runner },
     )
@@ -86,12 +90,14 @@ describe("runResearch", () => {
     const writtenPage = (vault.writePage as ReturnType<typeof vi.fn>).mock.calls[0]![0]
     expect(writtenPage.payload.content).toContain('status: "verified"')
     expect(writtenPage.payload.content).toContain(`vaultPath: "${writtenPage.payload.vaultPath}"`)
-    expect(vault.merge).toHaveBeenCalledWith(expect.objectContaining({
-      payload: expect.objectContaining({
-        from: expect.stringMatching(/^research\/run-/),
-        into: "main",
+    expect(vault.merge).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          from: expect.stringMatching(/^research\/run-/),
+          into: "main",
+        }),
       }),
-    }))
+    )
   })
 
   it("deterministic discard: metric exceeds baseline (lower is better)", async () => {
@@ -104,7 +110,11 @@ describe("runResearch", () => {
         requestId: "00000000-0000-0000-0000-000000000001",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { researchYamlPath: yamlPath, hostWorkspace: tmpDir, dockerImage: "node:24-bookworm" },
+        payload: {
+          researchYamlPath: yamlPath,
+          hostWorkspace: tmpDir,
+          dockerImage: "node:24-bookworm",
+        },
       },
       { vault, config: CONFIG, repoRoot: REPO_ROOT, runner },
     )
@@ -129,7 +139,11 @@ describe("runResearch", () => {
         requestId: "00000000-0000-0000-0000-000000000002",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { researchYamlPath: yamlPath, hostWorkspace: tmpDir, dockerImage: "node:24-bookworm" },
+        payload: {
+          researchYamlPath: yamlPath,
+          hostWorkspace: tmpDir,
+          dockerImage: "node:24-bookworm",
+        },
       },
       { vault, config: CONFIG, repoRoot: REPO_ROOT, runner },
     )
@@ -151,7 +165,11 @@ describe("runResearch", () => {
         requestId: "00000000-0000-0000-0000-000000000003",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { researchYamlPath: yamlPath, hostWorkspace: tmpDir, dockerImage: "node:24-bookworm" },
+        payload: {
+          researchYamlPath: yamlPath,
+          hostWorkspace: tmpDir,
+          dockerImage: "node:24-bookworm",
+        },
       },
       { vault, config: CONFIG, repoRoot: REPO_ROOT, runner },
     )
@@ -176,7 +194,11 @@ describe("runResearch", () => {
         requestId: "00000000-0000-0000-0000-000000000004",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { researchYamlPath: yamlPath, hostWorkspace: tmpDir, dockerImage: "node:24-bookworm" },
+        payload: {
+          researchYamlPath: yamlPath,
+          hostWorkspace: tmpDir,
+          dockerImage: "node:24-bookworm",
+        },
       },
       { vault, config: CONFIG, repoRoot: REPO_ROOT },
     )
@@ -193,7 +215,11 @@ describe("runResearch", () => {
         requestId: "00000000-0000-0000-0000-000000000005",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { researchYamlPath: yamlPath, hostWorkspace: tmpDir, dockerImage: "node:24-bookworm" },
+        payload: {
+          researchYamlPath: yamlPath,
+          hostWorkspace: tmpDir,
+          dockerImage: "node:24-bookworm",
+        },
       },
       { vault, config: CONFIG, repoRoot: REPO_ROOT },
     )
@@ -211,7 +237,11 @@ describe("runResearch", () => {
         requestId: "00000000-0000-0000-0000-000000000006",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { researchYamlPath: yamlPath, hostWorkspace: tmpDir, dockerImage: "node:24-bookworm" },
+        payload: {
+          researchYamlPath: yamlPath,
+          hostWorkspace: tmpDir,
+          dockerImage: "node:24-bookworm",
+        },
       },
       { vault, config: CONFIG, repoRoot: REPO_ROOT, runner },
     )
@@ -236,7 +266,11 @@ describe("runResearch", () => {
         requestId: "00000000-0000-0000-0000-000000000007",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { researchYamlPath: yamlPath, hostWorkspace: tmpDir, dockerImage: "node:24-bookworm" },
+        payload: {
+          researchYamlPath: yamlPath,
+          hostWorkspace: tmpDir,
+          dockerImage: "node:24-bookworm",
+        },
       },
       { vault, config: CONFIG, repoRoot: REPO_ROOT, runner },
     )
@@ -258,7 +292,11 @@ describe("runResearch", () => {
         requestId: "00000000-0000-0000-0000-000000000008",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { researchYamlPath: yamlPath, hostWorkspace: tmpDir, dockerImage: "node:24-bookworm" },
+        payload: {
+          researchYamlPath: yamlPath,
+          hostWorkspace: tmpDir,
+          dockerImage: "node:24-bookworm",
+        },
       },
       { vault, config: CONFIG, repoRoot: REPO_ROOT, runner },
     )
@@ -278,7 +316,11 @@ describe("runResearch", () => {
         requestId: "00000000-0000-0000-0000-000000000009",
         requestedAt: "2026-04-05T00:00:00Z",
         actor: "cli",
-        payload: { researchYamlPath: yamlPath, hostWorkspace: tmpDir, dockerImage: "node:24-bookworm" },
+        payload: {
+          researchYamlPath: yamlPath,
+          hostWorkspace: tmpDir,
+          dockerImage: "node:24-bookworm",
+        },
       },
       { vault, config: CONFIG, repoRoot: REPO_ROOT, runner },
     )

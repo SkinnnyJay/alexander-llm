@@ -1,10 +1,10 @@
-import { z } from "zod"
-import { randomUUID, createHash } from "crypto"
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
-import type { VaultPort, RetrievalPort, LlmPort } from "../ports"
-import { assertActor } from "../policy"
-import { createError } from "@alexander-llm/errors"
 import { buildFrontmatter } from "@alexander-llm/domain"
+import { createError } from "@alexander-llm/errors"
+import { createHash, randomUUID } from "crypto"
+import { z } from "zod"
+import { assertActor } from "../policy"
+import type { LlmPort, RetrievalPort, VaultPort } from "../ports"
 
 const AnswerPayloadSchema = z.object({
   question: z.string().min(1),

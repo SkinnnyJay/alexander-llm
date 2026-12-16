@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
-import { Intake } from "../src/intake"
 import type { VaultPort } from "@alexander-llm/application"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { Intake } from "../src/intake"
 
 const mockVault = (): VaultPort => ({
   readRaw: vi.fn(),

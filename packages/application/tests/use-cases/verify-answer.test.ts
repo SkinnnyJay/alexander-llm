@@ -1,12 +1,12 @@
-import { describe, it, expect, vi } from "vitest"
+import type { CompendiumConfig } from "@alexander-llm/config"
+import { describe, expect, it, vi } from "vitest"
+import type { LlmPort, RetrievalPort } from "../../src/ports"
 import {
-  verifyAnswer,
-  extractTerms,
   computeOverlap,
   deterministicVerdict,
+  extractTerms,
+  verifyAnswer,
 } from "../../src/use-cases/verify-answer"
-import type { RetrievalPort, LlmPort } from "../../src/ports"
-import type { CompendiumConfig } from "@alexander-llm/config"
 
 const CONFIG: CompendiumConfig = {}
 const REPO_ROOT = "/tmp/fake-repo"
@@ -112,12 +112,22 @@ describe("deterministicVerdict", () => {
 describe("verifyAnswer (deterministic, no LLM keys)", () => {
   it("returns keep when answer terms well-covered by vault context", async () => {
     const retrieval = makeRetrievalMock(
-      [{ vaultPath: "wiki/concepts/ml.md", title: "ML", snippet: "neural networks train on data", score: 0.9 }],
+      [
+        {
+          vaultPath: "wiki/concepts/ml.md",
+          title: "ML",
+          snippet: "neural networks train on data",
+          score: 0.9,
+        },
+      ],
       "Neural networks train on data using gradient descent optimization algorithms",
     )
 
     const result = await verifyAnswer(
-      makeInput("How do neural networks learn?", "Neural networks train using gradient descent optimization"),
+      makeInput(
+        "How do neural networks learn?",
+        "Neural networks train using gradient descent optimization",
+      ),
       { vaultPath: VAULT_PATH, config: CONFIG, repoRoot: REPO_ROOT, retrieval },
     )
 
@@ -170,7 +180,9 @@ describe("verifyAnswer (deterministic, no LLM keys)", () => {
       "Foo is a well-known concept in computer science",
     )
     const llm: LlmPort = {
-      completeText: vi.fn().mockResolvedValue('{"verdict":"keep","rationale":"Well supported by vault context."}'),
+      completeText: vi
+        .fn()
+        .mockResolvedValue('{"verdict":"keep","rationale":"Well supported by vault context."}'),
     }
 
     const result = await verifyAnswer(
@@ -196,7 +208,10 @@ describe("verifyAnswer (deterministic, no LLM keys)", () => {
     }
 
     const result = await verifyAnswer(
-      makeInput("What is Bar?", "Bar is something entirely unrelated to anything in the vault xyz abc"),
+      makeInput(
+        "What is Bar?",
+        "Bar is something entirely unrelated to anything in the vault xyz abc",
+      ),
       { vaultPath: VAULT_PATH, config: CONFIG, repoRoot: REPO_ROOT, retrieval, llm },
     )
 

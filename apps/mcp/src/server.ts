@@ -1,31 +1,36 @@
-import { config as loadDotenv } from "dotenv"
-import { randomUUID } from "crypto"
-import { readFileSync } from "fs"
-import { z } from "zod"
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
-import { PageKindSchema } from "@alexander-llm/domain"
 import {
-  ingestSource,
-  ingestBatch,
-  compilePage,
   answerQuestion,
-  searchKnowledge,
-  runResearch,
-  verifyAnswer,
+  compilePage,
   debateQuestion,
   healVault,
+  ingestBatch,
+  ingestSource,
+  runResearch,
+  searchKnowledge,
+  verifyAnswer,
 } from "@alexander-llm/application"
-import { createLogger } from "@alexander-llm/logging"
 import { resolveLlmProvider } from "@alexander-llm/config"
-import { buildPorts } from "./di"
 import { SearchKnowledgePayloadSchema } from "@alexander-llm/contracts"
-import { assertPathInSandbox, assertLocalInputInSandbox, assertUriSandbox } from "./path-sandbox"
+import { PageKindSchema } from "@alexander-llm/domain"
+import { createLogger } from "@alexander-llm/logging"
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
+import { randomUUID } from "crypto"
+import { config as loadDotenv } from "dotenv"
+import { readFileSync } from "fs"
+import { z } from "zod"
+import { buildPorts } from "./di"
+import { assertLocalInputInSandbox, assertPathInSandbox, assertUriSandbox } from "./path-sandbox"
 
-const SHELL_ENV_KEYS = ["VAULT_PATH", "COMP_LLM_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"] as const
+const SHELL_ENV_KEYS = [
+  "VAULT_PATH",
+  "COMP_LLM_PROVIDER",
+  "OPENAI_API_KEY",
+  "ANTHROPIC_API_KEY",
+] as const
 const shellEnv = new Map<string, string | undefined>()
 for (const key of SHELL_ENV_KEYS) {
-  if (Object.prototype.hasOwnProperty.call(process.env, key)) {
+  if (Object.hasOwn(process.env, key)) {
     shellEnv.set(key, process.env[key])
   }
 }
@@ -37,7 +42,9 @@ for (const [key, v] of shellEnv) {
 }
 
 const logger = createLogger("mcp")
-const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8")) as {
+const { version } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf-8"),
+) as {
   version: string
 }
 
@@ -77,11 +84,15 @@ async function main() {
       })
       if (!r.ok) {
         return {
-          contents: [{ uri: "vault://system/index.md", mimeType: "text/plain", text: r.error.message }],
+          contents: [
+            { uri: "vault://system/index.md", mimeType: "text/plain", text: r.error.message },
+          ],
         }
       }
       return {
-        contents: [{ uri: "vault://system/index.md", mimeType: "text/markdown", text: r.data.content }],
+        contents: [
+          { uri: "vault://system/index.md", mimeType: "text/markdown", text: r.data.content },
+        ],
       }
     },
   )
@@ -99,11 +110,19 @@ async function main() {
       })
       if (!r.ok) {
         return {
-          contents: [{ uri: "vault://system/journal.jsonl", mimeType: "text/plain", text: r.error.message }],
+          contents: [
+            { uri: "vault://system/journal.jsonl", mimeType: "text/plain", text: r.error.message },
+          ],
         }
       }
       return {
-        contents: [{ uri: "vault://system/journal.jsonl", mimeType: "application/x-ndjson", text: r.data.content }],
+        contents: [
+          {
+            uri: "vault://system/journal.jsonl",
+            mimeType: "application/x-ndjson",
+            text: r.data.content,
+          },
+        ],
       }
     },
   )
@@ -397,7 +416,12 @@ async function main() {
             writeSynthesis: parsed.data.writeSynthesis ?? false,
           },
         },
-        { vaultPath: p.vaultPath, vault: p.vault, retrieval: p.retrieval, ...(resolveLlmProvider() ? { llm: p.llm } : {}) },
+        {
+          vaultPath: p.vaultPath,
+          vault: p.vault,
+          retrieval: p.retrieval,
+          ...(resolveLlmProvider() ? { llm: p.llm } : {}),
+        },
       )
       if (!r.ok) return errResult(r.error.message)
       return textResult(r.data)
@@ -407,7 +431,8 @@ async function main() {
   server.registerTool(
     "verify_answer",
     {
-      description: "Verify an answer against vault context. Returns verdict (keep/revise/reject) with rationale.",
+      description:
+        "Verify an answer against vault context. Returns verdict (keep/revise/reject) with rationale.",
       inputSchema: {
         question: z.string().min(1),
         answer: z.string().min(1),
@@ -452,7 +477,8 @@ async function main() {
         .safeParse(args)
       if (!parsed.success) return errResult(parsed.error.message)
       // The image is a positional `docker run` argument; a leading "-" would be parsed as a flag (e.g. a mount).
-      if (parsed.data.dockerImage?.startsWith("-")) return errResult(`Invalid docker image: ${parsed.data.dockerImage}`)
+      if (parsed.data.dockerImage?.startsWith("-"))
+        return errResult(`Invalid docker image: ${parsed.data.dockerImage}`)
       try {
         assertPathInSandbox(parsed.data.researchYamlPath)
         assertPathInSandbox(parsed.data.hostWorkspace)
@@ -493,7 +519,11 @@ async function main() {
           actor: "mcp",
           payload: { question: parsed.data.question },
         },
-        { vaultPath: p.vaultPath, retrieval: p.retrieval, ...(resolveLlmProvider() ? { llm: p.llm } : {}) },
+        {
+          vaultPath: p.vaultPath,
+          retrieval: p.retrieval,
+          ...(resolveLlmProvider() ? { llm: p.llm } : {}),
+        },
       )
       if (!r.ok) return errResult(r.error.message)
       return textResult(r.data)
@@ -503,7 +533,8 @@ async function main() {
   server.registerTool(
     "heal_vault",
     {
-      description: "Repair vault skeleton: restore missing system files (index.md, journal.jsonl, etc.).",
+      description:
+        "Repair vault skeleton: restore missing system files (index.md, journal.jsonl, etc.).",
       inputSchema: {},
     },
     async () => {

@@ -1,8 +1,8 @@
-import { createOpenAI } from "@ai-sdk/openai"
 import { createAnthropic } from "@ai-sdk/anthropic"
-import { generateText } from "ai"
+import { createOpenAI } from "@ai-sdk/openai"
 import type { CompendiumConfig } from "@alexander-llm/config"
-import { getLlmOptions, resolveLlmProvider, parseEnv, type LlmRole } from "@alexander-llm/config"
+import { getLlmOptions, type LlmRole, parseEnv, resolveLlmProvider } from "@alexander-llm/config"
+import { generateText } from "ai"
 
 export interface CompleteTextParams {
   role: LlmRole

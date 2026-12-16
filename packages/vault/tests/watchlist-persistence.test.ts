@@ -1,7 +1,7 @@
+import { listWatchlists, upsertWatchlist } from "@alexander-llm/application"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { GitVault } from "../src/git-vault"
 import { makeTempGitRepo, type TempGitRepo } from "../src/test-utils/make-temp-git-repo"
-import { listWatchlists, upsertWatchlist } from "@alexander-llm/application"
 
 const REQUEST_ID = "00000000-0000-0000-0000-000000000000"
 const REQUESTED_AT = "2026-08-03T00:00:00.000Z"

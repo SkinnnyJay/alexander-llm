@@ -1,7 +1,13 @@
-import type { SimpleGit } from "simple-git"
+import type {
+  BranchInput,
+  DiffInput,
+  FileDiff,
+  MergeInput,
+  ServiceOutput,
+} from "@alexander-llm/contracts"
 import { createError } from "@alexander-llm/errors"
+import type { SimpleGit } from "simple-git"
 import { formatCommitMessage } from "../helpers/commit-message"
-import type { ServiceOutput, BranchInput, MergeInput, DiffInput, FileDiff } from "@alexander-llm/contracts"
 
 export async function branch(
   git: SimpleGit,

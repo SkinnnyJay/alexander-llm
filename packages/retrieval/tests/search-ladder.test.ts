@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest"
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "fs"
-import { join } from "path"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
+import { join } from "path"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { searchVault } from "../src/search"
 
 describe("searchVault ladder", () => {
@@ -13,15 +13,36 @@ describe("searchVault ladder", () => {
     mkdirSync(join(dir, "raw"), { recursive: true })
     writeFileSync(
       join(dir, "system/index.md"),
-      ["# Index", "", "| Page | Path |", "|------|------|", "| [[pg_x]] Alpha | `wiki/concepts/pg_x.md` |", ""].join("\n"),
+      [
+        "# Index",
+        "",
+        "| Page | Path |",
+        "|------|------|",
+        "| [[pg_x]] Alpha | `wiki/concepts/pg_x.md` |",
+        "",
+      ].join("\n"),
       "utf-8",
     )
     writeFileSync(
       join(dir, "wiki/concepts/pg_x.md"),
-      ["---", "title: Alpha", "tags: [unique-ladder-tag]", "---", "", "# Alpha", "", "body has zzz-body-term.", ""].join("\n"),
+      [
+        "---",
+        "title: Alpha",
+        "tags: [unique-ladder-tag]",
+        "---",
+        "",
+        "# Alpha",
+        "",
+        "body has zzz-body-term.",
+        "",
+      ].join("\n"),
       "utf-8",
     )
-    writeFileSync(join(dir, "wiki/concepts/pg_y.md"), "# Beta\n\nonly zzz-body-term here.\n", "utf-8")
+    writeFileSync(
+      join(dir, "wiki/concepts/pg_y.md"),
+      "# Beta\n\nonly zzz-body-term here.\n",
+      "utf-8",
+    )
     writeFileSync(
       join(dir, "raw/src_z.md"),
       "# Raw\n\nzzz-body-term in raw layer\nzzz-raw-only-token\n",

@@ -1,8 +1,8 @@
-import { dirname } from "path"
-import { GitVault, ensureVaultReady } from "@alexander-llm/vault"
+import { findConfigPath, loadCompendiumConfig, resolveVaultPath } from "@alexander-llm/config"
 import { Intake } from "@alexander-llm/intake"
-import { Processing, type CompileContext } from "@alexander-llm/processing"
-import { loadCompendiumConfig, findConfigPath, resolveVaultPath } from "@alexander-llm/config"
+import { type CompileContext, Processing } from "@alexander-llm/processing"
+import { ensureVaultReady, GitVault } from "@alexander-llm/vault"
+import { dirname } from "path"
 
 export async function buildPorts() {
   const resolvedPath = await ensureVaultReady(resolveVaultPath())

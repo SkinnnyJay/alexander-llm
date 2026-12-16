@@ -1,5 +1,5 @@
-import { z } from "zod"
 import { AppErrorSchema } from "@alexander-llm/errors"
+import { z } from "zod"
 
 const ActorSchema = z.enum(["cli", "mcp", "web", "worker", "agent"])
 

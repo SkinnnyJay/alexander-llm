@@ -1,5 +1,11 @@
-import { describe, it, expect } from "vitest"
-import { buildTsQuery, buildSearchSql, buildUpsertSql, normaliseScores, type FtsHit } from "../src/fts-helpers"
+import { describe, expect, it } from "vitest"
+import {
+  buildSearchSql,
+  buildTsQuery,
+  buildUpsertSql,
+  type FtsHit,
+  normaliseScores,
+} from "../src/fts-helpers"
 
 describe("buildTsQuery", () => {
   it("joins words with &", () => {
@@ -73,9 +79,7 @@ describe("normaliseScores", () => {
   })
 
   it("handles all-zero scores", () => {
-    const hits: FtsHit[] = [
-      { vaultPath: "a.md", title: "A", snippet: "", score: 0 },
-    ]
+    const hits: FtsHit[] = [{ vaultPath: "a.md", title: "A", snippet: "", score: 0 }]
     const result = normaliseScores(hits)
     expect(result[0]!.score).toBe(0)
   })

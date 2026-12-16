@@ -1,5 +1,5 @@
+import type { CompileJobMessage, IngestJobMessage } from "@alexander-llm/contracts"
 import { Queue } from "bullmq"
-import type { IngestJobMessage, CompileJobMessage } from "@alexander-llm/contracts"
 
 export const QUEUE_NAMES = {
   ingest: "compendium:ingest",

@@ -1,7 +1,7 @@
-import { describe, it, expect, afterAll } from "vitest"
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from "fs"
-import { join } from "path"
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
+import { join } from "path"
+import { afterAll, describe, expect, it } from "vitest"
 import { searchVault } from "../src/search"
 
 const base = mkdtempSync(join(tmpdir(), "search-containment-"))

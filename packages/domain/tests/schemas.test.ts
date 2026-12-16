@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest"
-import { SourceSchema, PageSchema, ClaimSchema } from "../src/index"
+import { describe, expect, it } from "vitest"
+import { ClaimSchema, PageSchema, SourceSchema } from "../src/index"
 
 describe("SourceSchema", () => {
   it("parses a valid source", () => {

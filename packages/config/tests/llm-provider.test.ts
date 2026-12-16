@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest"
+import { afterEach, describe, expect, it } from "vitest"
 import { resolveLlmProvider } from "../src/llm-options"
 import type { ParsedEnv } from "../src/schema"
 
