@@ -5,6 +5,7 @@ import { extractYouTubeId, normalizeYouTube } from "./youtube"
 import { normalizeLocalPath } from "./file-local"
 import { extractPdfToMarkdownBody } from "./pdf-extract"
 import { assertSafeRemoteUrlAsync } from "./ssrf-guard"
+import { safeFetch } from "./safe-fetch"
 
 import { FETCH_TIMEOUT_MS } from "../constants"
 
@@ -35,7 +36,7 @@ function isHttp(uri: string): boolean {
 }
 
 async function normalizeRemotePdf(uri: string): Promise<string> {
-  const res = await fetch(uri, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+  const res = await safeFetch(uri, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching PDF ${uri}`)
   const buf = Buffer.from(await res.arrayBuffer())
   const body = await extractPdfToMarkdownBody(buf)
@@ -52,10 +53,7 @@ export async function normalize(uri: string, options: NormalizeOptions = {}): Pr
   }
 
   if (profile === "pdf") {
-    if (isHttp(uri)) {
-      await assertSafeRemoteUrlAsync(uri)
-      return normalizeRemotePdf(uri)
-    }
+    if (isHttp(uri)) return normalizeRemotePdf(uri)
     const p = uri.startsWith("file://") ? fileURLToPath(uri) : uri
     return normalizeLocalPath(p, cwd)
   }
@@ -73,12 +71,10 @@ export async function normalize(uri: string, options: NormalizeOptions = {}): Pr
   }
 
   if (isHttp(uri)) {
-    await assertSafeRemoteUrlAsync(uri)
     let u = uri
     if (profile !== "article" && profile !== "crawl") {
       u = toRawGistUrl(uri)
     }
-    if (u !== uri) await assertSafeRemoteUrlAsync(u)
     const pathPart = u.split("?")[0]!.toLowerCase()
     if ((profile === "auto" || profile === "url") && pathPart.endsWith(".pdf")) {
       return normalizeRemotePdf(u)

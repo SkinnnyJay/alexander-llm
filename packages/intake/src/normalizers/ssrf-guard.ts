@@ -1,28 +1,65 @@
 import { createError } from "@alexander-llm/errors"
 import dns from "dns"
+import { BlockList, isIP } from "net"
 
 const BLOCKED_HOSTS = new Set([
   "metadata.google.internal",
   "metadata.goog",
 ])
 
+const PRIVATE_V4: [string, number][] = [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+]
+
+const blockedV4 = new BlockList()
+/** IPv6 is allow-listed: global unicast, plus NAT64 (64:ff9b::/96) of a public IPv4 address. */
+const allowedV6 = new BlockList()
+const blockedV6 = new BlockList()
+
+allowedV6.addSubnet("2000::", 3, "ipv6")
+allowedV6.addSubnet("64:ff9b::", 96, "ipv6")
+for (const [net, prefix] of PRIVATE_V4) {
+  blockedV4.addSubnet(net, prefix, "ipv4")
+  blockedV6.addSubnet(`64:ff9b::${net}`, 96 + prefix, "ipv6")
+}
+blockedV6.addSubnet("2001::", 23, "ipv6") // IETF assignments, incl. Teredo
+blockedV6.addSubnet("2001:db8::", 32, "ipv6") // documentation
+blockedV6.addSubnet("2002::", 16, "ipv6") // 6to4, embeds an IPv4 address
+blockedV6.addSubnet("3fff::", 20, "ipv6") // documentation
+
+function stripBrackets(host: string): string {
+  return host.replace(/^\[|\]$/g, "")
+}
+
 /**
- * Returns true when the IP is in a private/reserved range that should never be fetched:
- * RFC-1918, loopback, link-local, APIPA / cloud metadata, IPv6 equivalents.
+ * Returns true when `raw` is an IP address that should never be fetched: private,
+ * loopback, link-local, cloud metadata, multicast or otherwise reserved, including
+ * IPv4-mapped and other IPv6 forms. Returns false for hostnames.
  */
 export function isPrivateIp(raw: string): boolean {
-  const ip = raw.replace(/^\[|\]$/g, "")
-  if (ip.startsWith("127.") || ip === "::1" || ip === "0.0.0.0") return true
-  if (ip.startsWith("10.")) return true
-  if (ip.startsWith("192.168.")) return true
-  if (ip.startsWith("169.254.")) return true
-  if (ip.startsWith("172.")) {
-    const second = Number(ip.split(".")[1])
-    if (second >= 16 && second <= 31) return true
+  const ip = stripBrackets(raw).split("%")[0]!
+  switch (isIP(ip)) {
+    case 4:
+      return blockedV4.check(ip, "ipv4")
+    case 6:
+      return !allowedV6.check(ip, "ipv6") || blockedV6.check(ip, "ipv6")
+    default:
+      return false
   }
-  if (ip.startsWith("fc") || ip.startsWith("fd") || ip.startsWith("fe80")) return true
-  if (ip === "::") return true
-  return false
 }
 
 /**
@@ -48,7 +85,7 @@ export function assertSafeRemoteUrl(uri: string): void {
     throw createError("SSRF_BLOCKED", "domain", `Blocked scheme "${scheme}" in URL: ${uri}`)
   }
 
-  const hostname = parsed.hostname.toLowerCase()
+  const hostname = parsed.hostname.toLowerCase().replace(/\.+$/, "")
 
   if (hostname === "localhost" || hostname.endsWith(".localhost")) {
     throw createError("SSRF_BLOCKED", "domain", `Blocked localhost URL: ${uri}`)
@@ -69,7 +106,8 @@ export function assertSafeRemoteUrl(uri: string): void {
 
 /**
  * Async SSRF check: runs sync scheme/host checks, then resolves the hostname via DNS
- * and rejects if any resolved address is in a private/reserved range.
+ * and rejects if any resolved address is in a private/reserved range, or if the
+ * lookup fails or returns nothing.
  */
 export async function assertSafeRemoteUrlAsync(uri: string): Promise<void> {
   assertSafeRemoteUrl(uri)
@@ -77,13 +115,17 @@ export async function assertSafeRemoteUrlAsync(uri: string): Promise<void> {
   const parsed = new URL(uri)
   const hostname = parsed.hostname.toLowerCase()
 
-  if (isPrivateIp(hostname)) return
+  // A literal address was already checked above; there is nothing to look up.
+  if (isIP(stripBrackets(hostname))) return
 
   let addresses: { address: string; family: number }[]
   try {
     addresses = await dns.promises.lookup(hostname, { all: true })
   } catch {
-    return
+    addresses = []
+  }
+  if (addresses.length === 0) {
+    throw createError("SSRF_BLOCKED", "domain", `DNS lookup failed for "${hostname}": ${uri}`)
   }
 
   for (const entry of addresses) {
