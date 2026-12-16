@@ -1,4 +1,5 @@
 export { RUNNER_DEFAULT_TIMEOUT_MS } from "./constants"
+export { execRunner } from "./exec-runner"
 export { assertActor } from "./policy"
 export type {
   IntakePort,

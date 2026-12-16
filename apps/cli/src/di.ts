@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process"
 import { dirname } from "node:path"
-import { promisify } from "node:util"
 import type { LlmPort, RetrievalPort, RunnerPort } from "@alexander-llm/application"
-import { RUNNER_DEFAULT_TIMEOUT_MS } from "@alexander-llm/application"
+import { execRunner } from "@alexander-llm/application"
 import type { CompendiumConfig } from "@alexander-llm/config"
 import {
   findConfigPath,
@@ -16,8 +14,6 @@ import { type CompileContext, Processing } from "@alexander-llm/processing"
 import { completeText } from "@alexander-llm/providers"
 import { readSnippetsForHits, searchVault } from "@alexander-llm/retrieval"
 import { ensureVaultReady, GitVault } from "@alexander-llm/vault"
-
-const execFileAsync = promisify(execFile)
 
 export interface Ports {
   vault: GitVault
@@ -50,19 +46,6 @@ function buildLlmAdapter(config: CompendiumConfig, repoRoot: string): LlmPort {
   }
 }
 
-function buildRunnerAdapter(): RunnerPort {
-  return {
-    exec: async (cmd, timeoutMs = RUNNER_DEFAULT_TIMEOUT_MS) => {
-      const res = await execFileAsync(cmd[0]!, cmd.slice(1), {
-        maxBuffer: 32 * 1024 * 1024,
-        timeout: timeoutMs,
-        env: { ...process.env, CI: process.env.CI ?? "" },
-      })
-      return { stdout: res.stdout?.toString() ?? "", stderr: res.stderr?.toString() ?? "" }
-    },
-  }
-}
-
 export async function buildPorts(): Promise<Ports> {
   const resolvedPath = await ensureVaultReady(resolveVaultPath())
   const cfgFile = findConfigPath(dirname(resolvedPath)) ?? findConfigPath(process.cwd())
@@ -75,7 +58,7 @@ export async function buildPorts(): Promise<Ports> {
   const processing = new Processing(vault, compileCtx)
   const retrieval = buildRetrievalAdapter()
   const llm = buildLlmAdapter(config, repoRoot)
-  const runner = buildRunnerAdapter()
+  const runner = execRunner
 
   return {
     vault,

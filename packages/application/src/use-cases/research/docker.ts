@@ -1,14 +1,8 @@
-import { execFile } from "node:child_process"
-import { promisify } from "node:util"
 import { type AppError, createError, ErrorCodes, ErrorKinds } from "@alexander-llm/errors"
 import { RUNNER_DEFAULT_TIMEOUT_MS } from "../../constants"
+import { execRunner } from "../../exec-runner"
 import type { RunnerPort } from "../../ports"
 
-const execFileAsync = promisify(execFile)
-
-const MAX_OUTPUT_MIB = 32
-const BYTES_PER_MIB = 1_048_576
-const MAX_OUTPUT_BYTES = MAX_OUTPUT_MIB * BYTES_PER_MIB
 const STDERR_IN_MESSAGE_CHARS = 2000
 const STDOUT_IN_CONTEXT_CHARS = 4000
 const MS_PER_SECOND = 1000
@@ -25,18 +19,8 @@ export function dockerCommand(workspace: Workspace, command: string[]): string[]
   return ["docker", "run", "--rm", "-v", mount, "-w", WORKDIR, workspace.image, ...command]
 }
 
-export async function execDocker(
-  command: string[],
-  runner: RunnerPort | undefined,
-): Promise<{ stdout: string; stderr: string }> {
-  if (runner) return runner.exec(command, RUNNER_DEFAULT_TIMEOUT_MS)
-  const [file = "", ...args] = command
-  const result = await execFileAsync(file, args, {
-    maxBuffer: MAX_OUTPUT_BYTES,
-    timeout: RUNNER_DEFAULT_TIMEOUT_MS,
-    env: { ...process.env, CI: process.env.CI ?? "" },
-  })
-  return { stdout: result.stdout?.toString() ?? "", stderr: result.stderr?.toString() ?? "" }
+export function execDocker(command: string[], runner: RunnerPort | undefined) {
+  return (runner ?? execRunner).exec(command, RUNNER_DEFAULT_TIMEOUT_MS)
 }
 
 export function dockerFailure(e: unknown): AppError {

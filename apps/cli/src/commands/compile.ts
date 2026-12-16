@@ -1,18 +1,17 @@
-import { randomUUID } from "node:crypto"
 import { compilePage } from "@alexander-llm/application"
-import type { PageKind } from "@alexander-llm/domain"
+import { DEFAULT_BRANCH } from "@alexander-llm/contracts"
+import { type PageKind, PageKindSchema } from "@alexander-llm/domain"
 import { buildPorts } from "../di"
+import { cliRequest } from "../output"
 
-export async function runCompile(sourceId: string, pageKind: PageKind = "concept") {
+export async function runCompile(
+  sourceId: string,
+  pageKind: PageKind = PageKindSchema.enum.concept,
+) {
   const { vault, processing } = await buildPorts()
 
-  return compilePage(
-    {
-      requestId: randomUUID(),
-      requestedAt: new Date().toISOString(),
-      actor: "cli",
-      payload: { sourceId, pageKind, branch: "main" },
-    },
-    { vault, processing },
-  )
+  return compilePage(cliRequest({ sourceId, pageKind, branch: DEFAULT_BRANCH }), {
+    vault,
+    processing,
+  })
 }
