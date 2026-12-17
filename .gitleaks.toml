@@ -1,0 +1,23 @@
+title = "alexander-llm gitleaks config"
+
+[extend]
+useDefault = true
+
+# Every allowlist below is scoped to one rule, one path and one exact pattern.
+
+[[allowlists]]
+description = "Empty OPENAI_API_KEY= and ANTHROPIC_API_KEY= assignments that clear the keys for the CLI end-to-end run"
+targetRules = ["generic-api-key"]
+paths = ['''^scripts/e2e-spine\.sh$''']
+regexTarget = "match"
+regexes = ['''(OPENAI|ANTHROPIC)_API_KEY=\s''']
+
+[[allowlists]]
+description = "Base64 fragment of a signed image URL inside a scraped GitHub page; it only resembles an AWS key. These vault files were removed from the tree but remain in history"
+targetRules = ["aws-access-token"]
+paths = [
+  '''^apps/cli/labwiki/vault/raw/src_82f5e656d480\.md$''',
+  '''^apps/cli/labwiki/vault/wiki/concepts/pg_49ceb6b7907f\.md$''',
+]
+regexTarget = "secret"
+regexes = ['''^AKIAVCODYLSA53PQK4ZA$''']
