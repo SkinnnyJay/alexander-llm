@@ -87,9 +87,13 @@ describe("content encodings", () => {
     )
   })
 
-  it("stops a decompressed body at the size cap", async () => {
-    const bomb = gzipSync(Buffer.alloc(MAX_DECODED_BYTES + 1))
-    const res = await fetchHop(await encoded("gzip", bomb), init())
-    await expect(res.arrayBuffer()).rejects.toBeTruthy()
-  }, SLOW_TEST_TIMEOUT_MS)
+  it(
+    "stops a decompressed body at the size cap",
+    async () => {
+      const bomb = gzipSync(Buffer.alloc(MAX_DECODED_BYTES + 1))
+      const res = await fetchHop(await encoded("gzip", bomb), init())
+      await expect(res.arrayBuffer()).rejects.toBeTruthy()
+    },
+    SLOW_TEST_TIMEOUT_MS,
+  )
 })
