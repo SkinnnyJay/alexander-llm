@@ -1,6 +1,21 @@
 {
   "name": "@alexander-llm/workers",
   "version": "0.1.0",
+  "description": "Job queue definitions",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkinnnyJay/alexander-llm.git",
+    "directory": "packages/workers"
+  },
+  "bugs": {
+    "url": "https://github.com/SkinnnyJay/alexander-llm/issues"
+  },
+  "homepage": "https://github.com/SkinnnyJay/alexander-llm/tree/main/packages/workers#readme",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "type": "module",
   "main": "./src/index.ts",
   "exports": {
@@ -14,6 +29,5 @@
     "@alexander-llm/contracts": "workspace:*",
     "bullmq": "^5.81.3",
     "zod": "^4.6.6"
-  },
-  "license": "MIT"
+  }
 }

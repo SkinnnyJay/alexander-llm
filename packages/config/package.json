@@ -1,6 +1,21 @@
 {
   "name": "@alexander-llm/config",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "description": "Configuration loading and validation",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkinnnyJay/alexander-llm.git",
+    "directory": "packages/config"
+  },
+  "bugs": {
+    "url": "https://github.com/SkinnnyJay/alexander-llm/issues"
+  },
+  "homepage": "https://github.com/SkinnnyJay/alexander-llm/tree/main/packages/config#readme",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "type": "module",
   "main": "./src/index.ts",
   "exports": {
@@ -16,6 +31,5 @@
   "dependencies": {
     "yaml": "^2.9.0",
     "zod": "^4.6.6"
-  },
-  "license": "MIT"
+  }
 }

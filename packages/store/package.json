@@ -1,8 +1,22 @@
 {
   "name": "@alexander-llm/store",
   "version": "0.1.0",
-  "type": "module",
+  "description": "Derived read-model store",
+  "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkinnnyJay/alexander-llm.git",
+    "directory": "packages/store"
+  },
+  "bugs": {
+    "url": "https://github.com/SkinnnyJay/alexander-llm/issues"
+  },
+  "homepage": "https://github.com/SkinnnyJay/alexander-llm/tree/main/packages/store#readme",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "type": "module",
   "main": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts"

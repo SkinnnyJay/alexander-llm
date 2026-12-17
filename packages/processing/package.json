@@ -1,6 +1,21 @@
 {
   "name": "@alexander-llm/processing",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "description": "Compilation of raw sources into wiki pages",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkinnnyJay/alexander-llm.git",
+    "directory": "packages/processing"
+  },
+  "bugs": {
+    "url": "https://github.com/SkinnnyJay/alexander-llm/issues"
+  },
+  "homepage": "https://github.com/SkinnnyJay/alexander-llm/tree/main/packages/processing#readme",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "type": "module",
   "main": "./src/index.ts",
   "exports": {
@@ -17,6 +32,5 @@
     "@alexander-llm/domain": "workspace:*",
     "@alexander-llm/errors": "workspace:*",
     "@alexander-llm/providers": "workspace:*"
-  },
-  "license": "MIT"
+  }
 }

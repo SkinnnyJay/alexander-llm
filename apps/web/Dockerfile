@@ -32,7 +32,7 @@ COPY --from=deps /app/packages ./packages
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm --filter web build
+RUN pnpm --filter @alexander-llm/web build
 
 FROM node:24-bookworm-slim AS runner
 WORKDIR /app

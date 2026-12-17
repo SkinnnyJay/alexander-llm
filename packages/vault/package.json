@@ -1,6 +1,21 @@
 {
   "name": "@alexander-llm/vault",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "description": "Git-backed markdown vault",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkinnnyJay/alexander-llm.git",
+    "directory": "packages/vault"
+  },
+  "bugs": {
+    "url": "https://github.com/SkinnnyJay/alexander-llm/issues"
+  },
+  "homepage": "https://github.com/SkinnnyJay/alexander-llm/tree/main/packages/vault#readme",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "type": "module",
   "main": "./src/index.ts",
   "exports": {
@@ -15,6 +30,5 @@
     "@alexander-llm/contracts": "workspace:*",
     "@alexander-llm/errors": "workspace:*",
     "simple-git": "^4.0.1"
-  },
-  "license": "MIT"
+  }
 }

@@ -1,6 +1,21 @@
 {
   "name": "@alexander-llm/contracts",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "description": "Wire-format schemas shared by the adapters",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkinnnyJay/alexander-llm.git",
+    "directory": "packages/contracts"
+  },
+  "bugs": {
+    "url": "https://github.com/SkinnnyJay/alexander-llm/issues"
+  },
+  "homepage": "https://github.com/SkinnnyJay/alexander-llm/tree/main/packages/contracts#readme",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "type": "module",
   "main": "./src/index.ts",
   "exports": {
@@ -13,6 +28,5 @@
   "dependencies": {
     "@alexander-llm/errors": "workspace:*",
     "zod": "^4.6.6"
-  },
-  "license": "MIT"
+  }
 }

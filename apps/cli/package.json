@@ -1,6 +1,21 @@
 {
   "name": "@alexander-llm/cli",
   "version": "0.1.0",
+  "description": "Compendium command-line interface",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkinnnyJay/alexander-llm.git",
+    "directory": "apps/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/SkinnnyJay/alexander-llm/issues"
+  },
+  "homepage": "https://github.com/SkinnnyJay/alexander-llm/tree/main/apps/cli#readme",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "type": "module",
   "bin": {
     "compendium": "./bin/compendium.cjs"
@@ -34,6 +49,5 @@
   },
   "devDependencies": {
     "simple-git": "^4.0.1"
-  },
-  "license": "MIT"
+  }
 }

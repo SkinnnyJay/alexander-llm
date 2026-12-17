@@ -1,8 +1,22 @@
 {
   "name": "@alexander-llm/mcp",
   "version": "0.1.0",
-  "type": "module",
+  "description": "Compendium MCP server over stdio",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkinnnyJay/alexander-llm.git",
+    "directory": "apps/mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/SkinnnyJay/alexander-llm/issues"
+  },
+  "homepage": "https://github.com/SkinnnyJay/alexander-llm/tree/main/apps/mcp#readme",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "type": "module",
   "bin": {
     "compendium-mcp": "./bin/mcp.cjs"
   },
@@ -26,6 +40,5 @@
     "dotenv": "^17.4.2",
     "tsx": "^4.23.12",
     "zod": "^4.6.6"
-  },
-  "license": "MIT"
+  }
 }

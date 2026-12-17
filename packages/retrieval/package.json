@@ -1,6 +1,21 @@
 {
   "name": "@alexander-llm/retrieval",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "description": "Full-text search over the vault",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkinnnyJay/alexander-llm.git",
+    "directory": "packages/retrieval"
+  },
+  "bugs": {
+    "url": "https://github.com/SkinnnyJay/alexander-llm/issues"
+  },
+  "homepage": "https://github.com/SkinnnyJay/alexander-llm/tree/main/packages/retrieval#readme",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "type": "module",
   "main": "./src/index.ts",
   "exports": {
@@ -12,6 +27,5 @@
   },
   "devDependencies": {
     "vitest": "^4.1.11"
-  },
-  "license": "MIT"
+  }
 }

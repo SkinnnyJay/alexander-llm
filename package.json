@@ -1,21 +1,31 @@
 {
   "name": "alexander-llm",
   "version": "0.1.0",
+  "description": "Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base",
   "private": true,
-  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkinnnyJay/alexander-llm.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SkinnnyJay/alexander-llm/issues"
+  },
+  "homepage": "https://github.com/SkinnnyJay/alexander-llm#readme",
   "engines": {
     "node": ">=22.0.0",
     "pnpm": ">=9.0.0"
   },
+  "type": "module",
   "scripts": {
     "bootstrap": "tsx scripts/setup.ts",
     "setup:cli-tools": "tsx scripts/setup-cli-tools.ts",
     "setup:vault": "tsx scripts/setup-vault.ts",
     "compendium": "node apps/cli/bin/compendium.cjs",
-    "dev": "pnpm --filter web dev",
-    "build:web": "pnpm --filter web build",
-    "start:web": "pnpm --filter web start",
-    "start:web:public": "pnpm --filter web start:public",
+    "dev": "pnpm --filter @alexander-llm/web dev",
+    "build:web": "pnpm --filter @alexander-llm/web build",
+    "start:web": "pnpm --filter @alexander-llm/web start",
+    "start:web:public": "pnpm --filter @alexander-llm/web start:public",
     "lint": "biome ci --error-on-warnings . && pnpm lint:strings && pnpm lint:python",
     "lint:strings": "tsx scripts/lint/check-magic-strings.ts",
     "lint:python": "uvx ruff@0.17.7 check . && python3 scripts/lint/check_python.py",
@@ -53,7 +63,6 @@
     "dotenv": "^17.4.2",
     "simple-git": "^4.0.1"
   },
-  "license": "MIT",
   "pnpm": {
     "overrides": {
       "body-parser": "^2.4.0",
