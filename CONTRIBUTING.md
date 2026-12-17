@@ -1,6 +1,6 @@
 # Contributing
 
-Issues and pull requests are welcome. For anything large, open an issue first. By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
+Issues and pull requests are welcome. Pull requests need a green CI run and are reviewed by the code owner. For anything large, open an issue first. By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Prerequisites
 
@@ -32,6 +32,6 @@ Dependencies point inward only. Read [docs/architecture.md](docs/architecture.md
 
 ## Commits
 
-Use `<type>(<scope>): <summary>` in the imperative, under 72 characters. Types: `feat`, `fix`, `chore`, `refactor`, `docs`, `test`.
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<scope>): <summary>` in the imperative, under 72 characters. Types: `feat`, `fix`, `chore`, `refactor`, `docs`, `test`, `ci`, `build`, `perf`. Keep each commit to one concern.
 
 Report security problems as described in [SECURITY.md](SECURITY.md), not in public issues.
