@@ -38,10 +38,11 @@ program.hook("preAction", async () => {
     const p = resolveLlmProvider(env)
     if (p) logger.info({ llmProvider: p }, "LLM provider active")
     else {
-      const msg =
-        "No LLM API keys — offline mode: compile is a raw passthrough; answer returns vault excerpts."
-      logger.warn(msg)
-      console.warn(chalk.yellow(msg))
+      console.warn(
+        chalk.yellow(
+          "No LLM API keys — offline mode: compile is a raw passthrough; answer returns vault excerpts.",
+        ),
+      )
     }
   } catch (e) {
     logger.warn({ err: String(e) }, "LLM provider resolution warning")
