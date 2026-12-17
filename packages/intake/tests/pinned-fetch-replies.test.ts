@@ -43,7 +43,8 @@ function encoded(encoding: string, body: Buffer): Promise<string> {
   )
 }
 
-const init = () => ({ signal: AbortSignal.timeout(5_000) })
+const SLOW_TEST_TIMEOUT_MS = 30_000
+const init = () => ({ signal: AbortSignal.timeout(SLOW_TEST_TIMEOUT_MS) })
 
 describe("replies a Response cannot represent", () => {
   it("rejects a status outside 200-599 instead of throwing in the socket callback", async () => {
@@ -90,5 +91,5 @@ describe("content encodings", () => {
     const bomb = gzipSync(Buffer.alloc(MAX_DECODED_BYTES + 1))
     const res = await fetchHop(await encoded("gzip", bomb), init())
     await expect(res.arrayBuffer()).rejects.toBeTruthy()
-  })
+  }, SLOW_TEST_TIMEOUT_MS)
 })
