@@ -92,7 +92,7 @@ describe("content encodings", () => {
     async () => {
       const bomb = gzipSync(Buffer.alloc(MAX_DECODED_BYTES + 1))
       const res = await fetchHop(await encoded("gzip", bomb), init())
-      await expect(res.arrayBuffer()).rejects.toBeTruthy()
+      await expect(res.arrayBuffer()).rejects.toThrow("Decoded body exceeds")
     },
     SLOW_TEST_TIMEOUT_MS,
   )
