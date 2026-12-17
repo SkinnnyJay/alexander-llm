@@ -4,11 +4,11 @@ Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge bas
 
 ## What it is
 
-- **Ingest** turns a source into raw markdown: web pages, PDFs, YouTube transcripts, local files.
-- **Compile** turns raw markdown into wiki pages. With an LLM key the page is rewritten; without one it is copied through.
-- **The vault** is a plain git repository of markdown files. Every write is a commit.
-- **Access** through a CLI, an MCP server and a local web dashboard.
-- **LabWiki** runs experiments in Docker and records the results in the vault.
+- Ingest turns a source into raw markdown: web pages, PDFs, YouTube transcripts, local files.
+- Compile turns raw markdown into wiki pages. With an LLM key the page is rewritten; without one it is copied through.
+- The vault is a plain git repository of markdown files. Every write is a commit.
+- Access through a CLI, an MCP server and a local web dashboard.
+- LabWiki runs experiments in Docker and records the results in the vault.
 
 ## Setup
 

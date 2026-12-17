@@ -1,4 +1,4 @@
-# Canned LabWiki fixture — mounted as /work in `docker run` (see README LabWiki).
+# Canned LabWiki fixture — mounted as /work in `docker run` (see docs/labwiki.md).
 targetFiles: []
 runCommand: ["node", "run.mjs"]
 metricRegex: LABWIKI_METRIC=([0-9.]+)
