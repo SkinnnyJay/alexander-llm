@@ -6,16 +6,22 @@ Report vulnerabilities through a [private GitHub security advisory](https://gith
 
 ## Trust model (current)
 
-Compendium + LabWiki default to **local / same-machine** use:
+Compendium and LabWiki default to local, same-machine use:
 
 - Web binds to `127.0.0.1` in local scripts (`pnpm dev` / `start:web`)
 - MCP stdio trusts the connecting IDE process. Tools reject file paths that resolve, through `..`, `file://` or symbolic links, outside the server's working directory
 - `ingest_batch` skips, and reports, symbolic links that lead outside the working directory. The CLI has no such restriction: `ingest batch` follows links
 - Vault contents may be sent to LLM providers when keys are configured
 
-**Public mode** (`COMP_PUBLIC_MODE=1`): requires `COMP_WEB_AUTH_PASSWORD` and a separate `COMP_SESSION_SECRET` (at least 32 characters, never the password) that signs HMAC session cookies (`Secure` in public/prod). Sessions last 24 hours; logout and a password change revoke them on the server, and per-client rate limits keyed on the verified session, the trusted proxy header or the socket address, never a client-supplied header. Set `COMP_TRUST_PROXY=1` only behind a reverse proxy that overwrites `X-Forwarded-For`. Restart the process after toggling public mode.
+Public mode (`COMP_PUBLIC_MODE=1`) is for exposing the web server beyond your machine:
 
-Do **not** expose the web server without public mode + a strong password.
+- It requires `COMP_WEB_AUTH_PASSWORD` and a separate `COMP_SESSION_SECRET` (at least 32 characters, never the password) that signs HMAC session cookies. Cookies are `Secure` in public and production mode.
+- Sessions last 24 hours. Logout and a password change revoke them on the server.
+- Rate limits are per client, keyed on the verified session, the trusted proxy header or the socket address, never a client-supplied header.
+- Set `COMP_TRUST_PROXY=1` only behind a reverse proxy that overwrites `X-Forwarded-For`.
+- Restart the process after toggling public mode.
+
+Do not expose the web server without public mode and a strong password.
 
 LabWiki `research.yaml` files run commands in Docker with a host directory mounted. Containers run with `--network none`, `--memory 1g`, `--pids-limit 256`, `--cap-drop ALL` and `no-new-privileges`; a config opts in to network access or larger limits with `network`, `memory` and `pidsLimit`. Only run configs you trust.
 
@@ -28,7 +34,7 @@ LabWiki `research.yaml` files run commands in Docker with a host directory mount
 
 ## Content and providers
 
-- Users may ingest third-party copyrighted material into their private vault — that is their responsibility
+- Users may ingest third-party copyrighted material into their private vault. That is their responsibility
 - When LLM providers are enabled, vault excerpts may be sent to those APIs subject to provider terms of service
 - This project does not redistribute vault content
 

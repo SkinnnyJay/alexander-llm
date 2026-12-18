@@ -1,4 +1,4 @@
-# Agent quick reference — CLI / MCP
+# Agent quick reference: CLI and MCP
 
 From the repo root, run CLI commands as `pnpm compendium …`; `compendium` below means that. Options are in [`docs/cli.md`](../docs/cli.md), MCP arguments in [`docs/mcp.md`](../docs/mcp.md).
 
@@ -12,16 +12,16 @@ From the repo root, run CLI commands as `pnpm compendium …`; `compendium` belo
 | Directory batch                    | `compendium ingest batch <dir>`                                     | `ingest_batch`                     |
 | Default inbox folder               | `compendium ingest inbox` (optional `-d <dir>`)                     | `ingest_batch` with `directory`    |
 | Compile one source                 | `compendium compile <sourceId>`                                     | `compile`                          |
-| Compile inbox/batch manifest       | `compendium compile-batch`                                          | —                                  |
+| Compile inbox/batch manifest       | `compendium compile-batch`                                          | none                               |
 | Search                             | `compendium search <query>`                                         | `search`                           |
 | Answer                             | `compendium answer -q "..."`                                        | `answer`                           |
 | Verify answer                      | `compendium verify -q "..." -a "..."`                               | `verify_answer`                    |
 | Debate                             | `compendium debate -q "..."`                                        | `debate`                           |
-| Watchlists                         | `compendium watchlist list\|add\|run`                               | —                                  |
+| Watchlists                         | `compendium watchlist list\|add\|run`                               | none                               |
 | Heal vault skeleton                | `compendium heal`                                                   | `heal_vault`                       |
 | LabWiki run                        | `compendium research -c research.yaml -w <workspace>`               | `run_research`                     |
-| Env / vault doctor                 | `compendium doctor` / `compendium doctor --fix`                     | —                                  |
-| Interactive setup                  | `compendium onboard`                                                | —                                  |
+| Env / vault doctor                 | `compendium doctor` / `compendium doctor --fix`                     | none                               |
+| Interactive setup                  | `compendium onboard`                                                | none                               |
 
 **Without LLM keys** (`OPENAI_API_KEY` / `ANTHROPIC_API_KEY`), `compile` copies raw to wiki (`mode=passthrough`), `answer` returns vault excerpts, and `verify` and `debate` use term matching. LabWiki `research` needs Docker.
 
