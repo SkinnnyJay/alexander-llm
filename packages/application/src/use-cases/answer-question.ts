@@ -6,7 +6,7 @@ import {
   ServiceOutputSchema,
   VaultPageKindSchema,
 } from "@alexander-llm/contracts"
-import { buildFrontmatter } from "@alexander-llm/domain"
+import { buildFrontmatter, escapePromptDelimiters } from "@alexander-llm/domain"
 import { createError, ErrorCodes, ErrorKinds } from "@alexander-llm/errors"
 import { z } from "zod"
 import { assertActor } from "../policy"
@@ -55,7 +55,7 @@ async function draftAnswer(
   hits: Hits,
 ): Promise<string> {
   if (llm) {
-    const user = `<user-question>\n${question}\n</user-question>\n\n<vault-context>\n${context || "(no matching wiki pages)"}\n</vault-context>`
+    const user = `<user-question>\n${escapePromptDelimiters(question)}\n</user-question>\n\n<vault-context>\n${escapePromptDelimiters(context) || "(no matching wiki pages)"}\n</vault-context>`
     return llm.completeText({ role: "answer", system: DEFAULT_ANSWER_PROMPT, user })
   }
   if (hits.length === 0) return "No LLM keys configured and no wiki pages matched this query."

@@ -4,6 +4,7 @@ import {
   ServiceInputSchema,
   ServiceOutputSchema,
 } from "@alexander-llm/contracts"
+import { escapePromptDelimiters } from "@alexander-llm/domain"
 import { createError, ErrorCodes, ErrorKinds } from "@alexander-llm/errors"
 import { z } from "zod"
 import { assertActor } from "../policy"
@@ -73,7 +74,7 @@ function offlineDebate(question: string, hits: Hit[]) {
 }
 
 async function llmDebate(llm: LlmPort, question: string, context: string, hits: Hit[]) {
-  const user = `<question>\n${question}\n</question>\n\n<vault-context>\n${context || "(no matching pages)"}\n</vault-context>`
+  const user = `<question>\n${escapePromptDelimiters(question)}\n</question>\n\n<vault-context>\n${escapePromptDelimiters(context) || "(no matching pages)"}\n</vault-context>`
   const raw = await llm.completeText({ role: "debate", system: DEBATE_SYSTEM_PROMPT, user })
 
   const parsed = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] ?? raw) as {

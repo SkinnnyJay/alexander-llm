@@ -1,4 +1,5 @@
 import { ServiceInputSchema, ServiceOutputSchema } from "@alexander-llm/contracts"
+import { escapePromptDelimiters } from "@alexander-llm/domain"
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { LlmPort, RetrievalPort } from "../ports"
@@ -115,7 +116,7 @@ function parseJudgeResponse(raw: string): { verdict: VerifyVerdict; rationale: s
 }
 
 async function judgeWithLlm(llm: LlmPort, question: string, answer: string, context: string) {
-  const user = `<question>\n${question}\n</question>\n\n<answer>\n${answer}\n</answer>\n\n<vault-context>\n${context || "(no matching vault pages)"}\n</vault-context>`
+  const user = `<question>\n${escapePromptDelimiters(question)}\n</question>\n\n<answer>\n${escapePromptDelimiters(answer)}\n</answer>\n\n<vault-context>\n${escapePromptDelimiters(context) || "(no matching vault pages)"}\n</vault-context>`
   const raw = await llm.completeText({ role: "verify", system: DEFAULT_VERIFY_PROMPT, user })
   return parseJudgeResponse(raw)
 }

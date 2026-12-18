@@ -1,5 +1,6 @@
 import type { CompendiumConfig } from "@alexander-llm/config"
 import { getPromptPath, loadPromptFile, parseEnv, resolveLlmProvider } from "@alexander-llm/config"
+import { escapePromptDelimiters } from "@alexander-llm/domain"
 import { completeText } from "@alexander-llm/providers"
 
 const DEFAULT_COMPILER_PROMPT = `You are a careful wiki compiler. Given raw markdown from a source, produce a single polished wiki page in Markdown.
@@ -23,7 +24,7 @@ export async function compileConceptPage(
       if (resolveLlmProvider(env)) {
         const path = getPromptPath("compiler", ctx.config, ctx.repoRoot)
         const system = loadPromptFile(path, DEFAULT_COMPILER_PROMPT)
-        const user = `Source id: ${sourceId}\n\n<vault-content>\n${rawContent.slice(0, MAX_PROMPT_SOURCE_CHARS)}\n</vault-content>`
+        const user = `Source id: ${sourceId}\n\n<vault-content>\n${escapePromptDelimiters(rawContent.slice(0, MAX_PROMPT_SOURCE_CHARS))}\n</vault-content>`
         const out = await completeText({
           role: "compiler",
           system,
