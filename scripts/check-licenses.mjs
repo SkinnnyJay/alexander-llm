@@ -32,4 +32,4 @@ if (missing.length) {
   console.error(`License check failed:\n${missing.map((m) => `  - ${m}`).join("\n")}`)
   process.exit(1)
 }
-console.log("licenses:check OK (MIT on root + workspace packages)")
+console.log("check:licenses OK (MIT on root + workspace packages)")

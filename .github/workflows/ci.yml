@@ -37,7 +37,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm test:e2e:cli
-      - run: pnpm licenses:check
+      - run: pnpm check:licenses
       - name: Audit (prod high+)
         run: pnpm audit --audit-level=high --prod
       - name: Gitleaks
@@ -90,7 +90,7 @@ jobs:
             fi
             sleep 2
           done
-          pnpm lighthouse:baseline
+          pnpm baseline:lighthouse
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

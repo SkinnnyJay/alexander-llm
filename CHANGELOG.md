@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Rename scripts to `verb:target`: `check:licenses`, `baseline:lighthouse`, `run:labwiki-fixture`; remove the redundant `build` and unused `build:all` scripts and inline `test:reset`
 - MCP ingest refuses `.env` files; research rejects flag-like Docker image names and runs `patchCommand` only for accepted runs
 - Pin GitHub Actions to commit SHAs, restrict workflow token permissions and group Dependabot updates
 - Add package metadata, `CODEOWNERS`, issue forms, `.editorconfig`, `.gitattributes` and a gitleaks configuration

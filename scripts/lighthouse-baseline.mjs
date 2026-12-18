@@ -3,7 +3,7 @@
  * Measure a Lighthouse baseline against a running web server.
  *
  *   pnpm build:web && pnpm start:web &
- *   pnpm lighthouse:baseline
+ *   pnpm baseline:lighthouse
  *
  * Writes docs/perf-baseline.md. Exits 2 if LCP exceeds budget.
  */
@@ -43,7 +43,7 @@ Tool: Lighthouse (desktop, headless)
 
 **Budget:** LCP ≤ ${LCP_BUDGET_MS} ms (override with \`LIGHTHOUSE_LCP_BUDGET_MS\`).
 
-Re-run: \`pnpm lighthouse:baseline\` (server must already be listening).
+Re-run: \`pnpm baseline:lighthouse\` (server must already be listening).
 `
 }
 

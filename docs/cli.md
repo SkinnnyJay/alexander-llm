@@ -46,6 +46,8 @@ To expose the dashboard beyond your machine, see [Deploy and operations](deploy.
 
 ## Repository scripts
 
+Script names follow `verb:target` (`setup:vault`, `check:licenses`, `build:web`); `test:*` groups the test variants.
+
 | Script                                                                  | What it does                                                                                                       |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `pnpm run bootstrap`                                                    | Install, set up PDF tools, create the vault, build. Use `pnpm run`: `pnpm setup` is a pnpm command of its own      |
@@ -54,15 +56,15 @@ To expose the dashboard beyond your machine, see [Deploy and operations](deploy.
 | `pnpm dev`, `pnpm build:web`, `pnpm start:web`, `pnpm start:web:public` | Web dashboard                                                                                                      |
 | `pnpm mcp`                                                              | MCP server, for manual runs                                                                                        |
 | `pnpm worker`                                                           | Compile worker (needs Redis)                                                                                       |
-| `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm build:all`           | Build and check                                                                                                    |
+| `pnpm typecheck`, `pnpm lint`                                           | Check types and lint                                                                                               |
 | `pnpm test`, `pnpm test:watch`                                          | Vitest                                                                                                             |
 | `pnpm test:e2e`                                                         | Playwright (run `pnpm exec playwright install` first)                                                              |
 | `pnpm test:e2e:cli`                                                     | Offline CLI test from ingest to answer                                                                             |
 | `pnpm test:reset`                                                       | Delete everything in `.tmp/`                                                                                       |
-| `pnpm smoke:labwiki`, `pnpm docker:labwiki-fixture`                     | LabWiki checks (need Docker)                                                                                       |
+| `pnpm smoke:labwiki`, `pnpm run:labwiki-fixture`                        | LabWiki checks (need Docker)                                                                                       |
 | `pnpm backup:vault <dir>`                                               | Write a git bundle of the vault (see [Backup](#backup))                                                            |
 | `pnpm bench:retrieval`                                                  | Time file search against Postgres FTS                                                                              |
-| `pnpm licenses:check`, `pnpm lighthouse:baseline`                       | CI checks                                                                                                          |
+| `pnpm check:licenses`, `pnpm baseline:lighthouse`                       | CI checks                                                                                                          |
 
 ## Configuration
 
