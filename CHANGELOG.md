@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Collapse newlines and control characters in vault commit messages so user or LLM text cannot forge `actor:` trailers
 - Cap uncompressed response bodies at 64 MiB, as compressed ones already were
 - Rate-limit by a verified session cookie only, so a forged cookie no longer gets its own bucket
 - Honor `rediss://` TLS, usernames and percent-encoded passwords in the Redis URL
