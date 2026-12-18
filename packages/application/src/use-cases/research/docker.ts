@@ -8,15 +8,46 @@ const STDOUT_IN_CONTEXT_CHARS = 4000
 const MS_PER_SECOND = 1000
 const WORKDIR = "/work"
 
+export interface ContainerLimits {
+  network: boolean
+  memory: string
+  pidsLimit: number
+}
+
 export interface Workspace {
   host: string
   image: string
   writable: boolean
+  limits: ContainerLimits
 }
 
+/**
+ * Builds the `docker run` argv. Containers get no network, a memory and process cap, no
+ * capabilities and no privilege escalation; `limits.network` is the explicit opt-in.
+ */
 export function dockerCommand(workspace: Workspace, command: string[]): string[] {
+  const { limits } = workspace
   const mount = `${workspace.host}:${WORKDIR}${workspace.writable ? "" : ":ro"}`
-  return ["docker", "run", "--rm", "-v", mount, "-w", WORKDIR, workspace.image, ...command]
+  return [
+    "docker",
+    "run",
+    "--rm",
+    ...(limits.network ? [] : ["--network", "none"]),
+    "--memory",
+    limits.memory,
+    "--pids-limit",
+    String(limits.pidsLimit),
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "-v",
+    mount,
+    "-w",
+    WORKDIR,
+    workspace.image,
+    ...command,
+  ]
 }
 
 export function execDocker(command: string[], runner: RunnerPort | undefined) {

@@ -17,7 +17,7 @@ Compendium + LabWiki default to **local / same-machine** use:
 
 Do **not** expose the web server without public mode + a strong password.
 
-LabWiki `research.yaml` files run commands in Docker with a host directory mounted. Only run ones you trust.
+LabWiki `research.yaml` files run commands in Docker with a host directory mounted. Containers run with `--network none`, `--memory 1g`, `--pids-limit 256`, `--cap-drop ALL` and `no-new-privileges`; a config opts in to network access or larger limits with `network`, `memory` and `pidsLimit`. Only run configs you trust.
 
 ## Secrets
 

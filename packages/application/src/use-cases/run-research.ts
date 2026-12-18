@@ -14,7 +14,13 @@ import { assertActor } from "../policy"
 import type { LlmPort, RunnerPort, VaultPort } from "../ports"
 import { errorResponse, okResponse } from "../respond"
 import { loadResearchConfig } from "./research/config"
-import { dockerCommand, dockerFailure, execDocker, type Workspace } from "./research/docker"
+import {
+  type ContainerLimits,
+  dockerCommand,
+  dockerFailure,
+  execDocker,
+  type Workspace,
+} from "./research/docker"
 import { extractMetric, JudgeDecisionSchema, judgeRun } from "./research/judge"
 import { buildRunPage, journalRun, type RunPage, type RunRecord } from "./research/record"
 
@@ -69,13 +75,20 @@ function createBranch(vault: VaultPort, actor: Actor, name: string) {
   })
 }
 
+function limitsOf({ network, memory, pidsLimit }: ResearchConfig): ContainerLimits {
+  return { network, memory, pidsLimit }
+}
+
 async function runExperiment(
-  workspace: Omit<Workspace, "writable">,
+  workspace: Omit<Workspace, "writable" | "limits">,
   config: ResearchConfig,
   runner: RunnerPort | undefined,
 ): Promise<{ output: string } | Failure> {
   const writable = Boolean(config.patchCommand)
-  const command = dockerCommand({ ...workspace, writable }, config.runCommand)
+  const command = dockerCommand(
+    { ...workspace, writable, limits: limitsOf(config) },
+    config.runCommand,
+  )
   try {
     const { stdout, stderr } = await execDocker(command, runner)
     return { output: `${stdout}\n${stderr}` }
@@ -86,14 +99,15 @@ async function runExperiment(
 
 /** Returns the patch command when it ran; a failed patch does not fail the run. */
 async function applyPatch(
-  workspace: Omit<Workspace, "writable">,
+  workspace: Omit<Workspace, "writable" | "limits">,
   record: RunRecord,
   runner: RunnerPort | undefined,
 ): Promise<string[] | null> {
   const patch = record.config.patchCommand
   if (!record.accepted || !patch) return null
   try {
-    await execDocker(dockerCommand({ ...workspace, writable: true }, patch), runner)
+    const writable = { ...workspace, writable: true, limits: limitsOf(record.config) }
+    await execDocker(dockerCommand(writable, patch), runner)
     return patch
   } catch {
     return null
@@ -144,7 +158,7 @@ async function publishRun(
   input: RunResearchInput,
   ports: Ports,
   record: RunRecord,
-  workspace: Omit<Workspace, "writable">,
+  workspace: Omit<Workspace, "writable" | "limits">,
 ): Promise<{ page: RunPage } | Failure> {
   const actor = input.actor
   const appliedPatch = await applyPatch(workspace, record, ports.runner)

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- LabWiki containers now run with `--network none`, `--memory 1g`, `--pids-limit 256`, `--cap-drop ALL` and `no-new-privileges`. Experiments that need network access or more resources must opt in with `network: true`, `memory` or `pidsLimit` in `research.yaml`
 - Sign session cookies with a separate `COMP_SESSION_SECRET` (required in public mode; generated into `COMP_DATA_DIR` locally) instead of the web password, add a session id so logout and a password change revoke sessions on the server, and shorten sessions from 7 days to 24 hours. Public deployments must now set `COMP_SESSION_SECRET`; the Docker image keeps its state in `/data`
 - Rename `apps/web/middleware.ts` to `proxy.ts` (Next.js 16), which runs on the Node.js runtime
 - Rate-limit cookieless clients per connection, using the socket address the server stamps on each request (or `X-Forwarded-For` with `COMP_TRUST_PROXY=1`), so one client no longer exhausts a shared bucket; behind a proxy, set `COMP_TRUST_PROXY=1`
