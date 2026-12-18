@@ -93,7 +93,7 @@ async function runExperiment(
     const { stdout, stderr } = await execDocker(command, runner)
     return { output: `${stdout}\n${stderr}` }
   } catch (e: unknown) {
-    return { error: dockerFailure(e) }
+    return { error: dockerFailure(e, limitsOf(config)) }
   }
 }
 

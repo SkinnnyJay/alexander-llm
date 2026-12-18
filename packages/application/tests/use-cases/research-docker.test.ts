@@ -5,11 +5,29 @@ import { ResearchConfigSchema } from "@alexander-llm/contracts"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { RunnerPort } from "../../src/ports"
 import { makeOkEnvelope, makeVaultMock } from "../../src/test-utils"
-import { dockerCommand } from "../../src/use-cases/research/docker"
+import { dockerCommand, dockerFailure } from "../../src/use-cases/research/docker"
 import { runResearch } from "../../src/use-cases/run-research"
 
 const LIMITS = { network: false, memory: "1g", pidsLimit: 256 }
 const WORKSPACE = { host: "/ws", image: "node:24", writable: false, limits: LIMITS }
+
+describe("dockerFailure", () => {
+  const failed = Object.assign(new Error("exit 1"), {
+    stderr: Buffer.from("getaddrinfo ENOTFOUND"),
+  })
+
+  it("tells the user how to opt in to network when it was off", () => {
+    const message = dockerFailure(failed, LIMITS).message
+    expect(message).toContain("`network: true` in research.yaml")
+    expect(message).toContain("docs/labwiki.md")
+  })
+
+  it("does not mention network when it was allowed", () => {
+    expect(dockerFailure(failed, { ...LIMITS, network: true }).message).not.toContain(
+      "network: true",
+    )
+  })
+})
 
 describe("dockerCommand", () => {
   it("defaults to no network, capped memory and processes, no capabilities", () => {

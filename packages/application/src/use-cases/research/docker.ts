@@ -54,13 +54,16 @@ export function execDocker(command: string[], runner: RunnerPort | undefined) {
   return (runner ?? execRunner).exec(command, RUNNER_DEFAULT_TIMEOUT_MS)
 }
 
-export function dockerFailure(e: unknown): AppError {
+export const NETWORK_HINT =
+  "The container ran with no network. If this step needs network access, set `network: true` in research.yaml (see docs/labwiki.md)."
+
+export function dockerFailure(e: unknown, limits?: ContainerLimits): AppError {
   const failure = e as { stdout?: Buffer; stderr?: Buffer; message?: string; killed?: boolean }
   const stdout = failure.stdout?.toString() ?? ""
   const stderr = failure.stderr?.toString() ?? ""
   const message = failure.killed
     ? `Docker run timed out after ${RUNNER_DEFAULT_TIMEOUT_MS / MS_PER_SECOND}s`
-    : `Docker run failed: ${failure.message ?? String(e)}\n${stderr.slice(0, STDERR_IN_MESSAGE_CHARS)}`
+    : `Docker run failed: ${failure.message ?? String(e)}\n${stderr.slice(0, STDERR_IN_MESSAGE_CHARS)}${limits?.network === false ? `\n${NETWORK_HINT}` : ""}`
   const context = { stdout: stdout.slice(0, STDOUT_IN_CONTEXT_CHARS) }
   return createError(ErrorCodes.COMPILE_FAILED, ErrorKinds.infra, message, context, e)
 }

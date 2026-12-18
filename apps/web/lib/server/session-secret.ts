@@ -1,8 +1,10 @@
 import { randomBytes } from "node:crypto"
 import { existsSync, linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { createLogger } from "@alexander-llm/logging"
 import { UTF8 } from "./encoding"
 
+const logger = createLogger("web:session")
 const SECRET_BYTES = 32
 const MIN_SECRET_CHARS = 32
 const FILE_MODE = 0o600
@@ -42,7 +44,10 @@ export function getSessionSecret(): string {
     }
     return fromEnv
   }
-  if (isPublic()) throw new Error("COMP_SESSION_SECRET is required in public mode")
+  if (isPublic())
+    throw new Error(
+      "COMP_SESSION_SECRET is required in public mode: set it to at least 32 random characters (openssl rand -hex 32), different from COMP_WEB_AUTH_PASSWORD",
+    )
 
   const path = join(dataDir(), SECRET_FILE)
   if (cached?.key === path) return cached.secret
@@ -53,6 +58,7 @@ export function getSessionSecret(): string {
     try {
       // A hard link fails when another process created the file first, so both agree.
       linkSync(tmp, path)
+      logger.info({ path }, "generated a session secret (set COMP_SESSION_SECRET to override)")
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err
     } finally {
