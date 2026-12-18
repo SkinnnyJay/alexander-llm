@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server"
-import { beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { clientRateLimitKey } from "../lib/server/api-rate-limit"
+import { createSessionCookie } from "../lib/server/auth"
 import { checkRateLimit, resetRateLimitStore } from "../lib/server/rate-limit"
 
 describe("rate-limit", () => {
@@ -39,6 +40,10 @@ describe("rate-limit", () => {
 })
 
 describe("clientRateLimitKey", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   beforeEach(() => {
     delete process.env.COMP_TRUST_PROXY
   })
@@ -48,6 +53,23 @@ describe("clientRateLimitKey", () => {
       headers: { "x-forwarded-for": "9.9.9.9" },
     })
     expect(clientRateLimitKey(req)).toBe("anon")
+  })
+
+  it("buckets an unsigned session cookie with anonymous clients", () => {
+    vi.stubEnv("COMP_WEB_AUTH_PASSWORD", "secret")
+    const req = new NextRequest("http://localhost/api/auth/login", {
+      headers: { cookie: "comp_session=junk-1" },
+    })
+    expect(clientRateLimitKey(req)).toBe("anon")
+  })
+
+  it("buckets a signed session cookie on its own", () => {
+    vi.stubEnv("COMP_WEB_AUTH_PASSWORD", "secret")
+    const value = createSessionCookie().split(";")[0]?.split("=").slice(1).join("=") ?? ""
+    const req = new NextRequest("http://localhost/api/search", {
+      headers: { cookie: `comp_session=${value}` },
+    })
+    expect(clientRateLimitKey(req)).toBe(`s:${value.slice(0, 24)}`)
   })
 
   it("honors X-Forwarded-For when COMP_TRUST_PROXY=1", () => {

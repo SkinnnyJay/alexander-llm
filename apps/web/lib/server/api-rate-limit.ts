@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { HttpStatus } from "../http"
 import { COOKIE_NAME } from "../session"
-import { isPublicMode } from "./auth"
+import { isPublicMode, verifySessionValue } from "./auth"
 import { checkRateLimit } from "./rate-limit"
 
 const SESSION_KEY_CHARS = 24
@@ -10,7 +10,8 @@ const MS_PER_SECOND = 1000
 /**
  * Client key for rate limiting.
  * Only trust X-Forwarded-For when COMP_TRUST_PROXY=1 (behind a stripping reverse proxy).
- * Otherwise bucket by session cookie prefix or a shared "anon" key — never spoofable XFF.
+ * Otherwise bucket by the prefix of a validly signed session cookie, else a shared "anon"
+ * key. Never XFF or an unverified cookie, which a client could rotate to dodge the limit.
  */
 export function clientRateLimitKey(req: NextRequest): string {
   if (process.env.COMP_TRUST_PROXY === "1") {
@@ -19,7 +20,9 @@ export function clientRateLimitKey(req: NextRequest): string {
     if (ip) return `ip:${ip}`
   }
   const session = req.cookies.get(COOKIE_NAME)?.value
-  if (session) return `s:${session.slice(0, SESSION_KEY_CHARS)}`
+  if (session && process.env.COMP_WEB_AUTH_PASSWORD && verifySessionValue(session)) {
+    return `s:${session.slice(0, SESSION_KEY_CHARS)}`
+  }
   return "anon"
 }
 
