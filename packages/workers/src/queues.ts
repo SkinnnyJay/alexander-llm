@@ -29,7 +29,9 @@ export function redisConnection(redisUrl: string) {
   return {
     host: url.hostname,
     port: Number(url.port) || DEFAULT_REDIS_PORT,
-    ...(url.password ? { password: url.password } : {}),
+    ...(url.username ? { username: decodeURIComponent(url.username) } : {}),
+    ...(url.password ? { password: decodeURIComponent(url.password) } : {}),
+    ...(url.protocol === "rediss:" ? { tls: {} } : {}),
   }
 }
 
