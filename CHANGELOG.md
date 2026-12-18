@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Serialize vault git writes across processes with a lock file in `.git`, so the CLI, MCP server, web app and worker no longer collide on `index.lock`
 - Escape prompt delimiter tags in vault pages, questions and answers so untrusted text cannot close its own block in compile, answer, verify and debate prompts
 - Collapse newlines and control characters in vault commit messages so user or LLM text cannot forge `actor:` trailers
 - Cap uncompressed response bodies at 64 MiB, as compressed ones already were

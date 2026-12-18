@@ -13,6 +13,7 @@ import type {
 } from "@alexander-llm/contracts"
 import { simpleGit } from "simple-git"
 import { HEAD_REF } from "./constants"
+import { acquireVaultFileLock } from "./file-lock"
 import { GIT_LOG_FORMAT, parseGitLog } from "./helpers/git-log"
 import { AsyncMutex } from "./mutex"
 import { branch, diff, merge } from "./operations/git-ops"
@@ -82,9 +83,12 @@ export class GitVault implements VaultPort {
 
   private async exclusive<T>(operation: () => Promise<T>): Promise<T> {
     await this.writeMutex.acquire()
+    let releaseFileLock: (() => void) | undefined
     try {
+      releaseFileLock = await acquireVaultFileLock(this.vaultPath)
       return await operation()
     } finally {
+      releaseFileLock?.()
       this.writeMutex.release()
     }
   }
