@@ -294,6 +294,27 @@ describe("runResearch", () => {
     expect(runner.exec).not.toHaveBeenCalled()
   })
 
+  it.each(["/tmp/a:/etc", "/tmp/a,b", "/tmp/a\nb"])(
+    "rejects a host workspace that would alter the -v mount: %j",
+    async (hostWorkspace) => {
+      writeFileSync(yamlPath, YAML_WITH_PATCH)
+      const runner = makeRunnerMock("score=5.0")
+
+      const result = await runResearch(
+        {
+          requestId: "00000000-0000-0000-0000-000000000018",
+          requestedAt: "2026-04-05T00:00:00Z",
+          actor: "cli",
+          payload: { researchYamlPath: yamlPath, hostWorkspace, dockerImage: "node:24" },
+        },
+        { vault: makeVaultForRun(), config: CONFIG, repoRoot: REPO_ROOT, runner },
+      )
+
+      expect(result.ok).toBe(false)
+      expect(runner.exec).not.toHaveBeenCalled()
+    },
+  )
+
   it("skips patchCommand on discard decision", async () => {
     const yaml = YAML_WITH_PATCH.replace("baselineMetric: 10", "baselineMetric: 1")
     writeFileSync(yamlPath, yaml)

@@ -25,6 +25,8 @@ import { extractMetric, JudgeDecisionSchema, judgeRun } from "./research/judge"
 import { buildRunPage, journalRun, type RunPage, type RunRecord } from "./research/record"
 
 const DEFAULT_IMAGE = "node:24-bookworm"
+/** Characters that would end or add a field in docker's `-v host:container:mode` value. */
+const UNSAFE_MOUNT_PATH = /[:,\r\n]/
 const IMAGE_REFERENCE = /^[a-zA-Z0-9][a-zA-Z0-9._/:@-]*$/
 const RUN_ID_CHARS = 8
 const STDOUT_TAIL_CHARS = 4000
@@ -183,6 +185,14 @@ export async function runResearch(
 
   if (!IMAGE_REFERENCE.test(input.payload.dockerImage)) {
     const message = `Invalid docker image: ${input.payload.dockerImage}`
+    return errorResponse(
+      input,
+      start,
+      createError(ErrorCodes.INVALID_INPUT, ErrorKinds.domain, message),
+    )
+  }
+  if (UNSAFE_MOUNT_PATH.test(input.payload.hostWorkspace)) {
+    const message = "hostWorkspace must not contain ':', ',' or a line break"
     return errorResponse(
       input,
       start,
