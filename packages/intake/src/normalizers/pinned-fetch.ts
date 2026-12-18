@@ -2,7 +2,7 @@ import type { LookupAddress, LookupOptions } from "node:dns"
 import http from "node:http"
 import https from "node:https"
 import type { LookupFunction } from "node:net"
-import { Readable, Transform, type TransformCallback } from "node:stream"
+import { type Readable, Transform, type TransformCallback } from "node:stream"
 import zlib from "node:zlib"
 import { BYTES_PER_MIB } from "../constants"
 import {
