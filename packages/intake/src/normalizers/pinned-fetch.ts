@@ -106,12 +106,13 @@ function decodersFor(header: string): Transform[] {
   })
 }
 
-/** The body as a web stream, decompressed (and size-capped) when the server encoded it. */
+/** The body as a web stream, size-capped and decompressed when the server encoded it. */
 function decodedBody(res: http.IncomingMessage, headers: Headers): ReadableStream<Uint8Array> {
   const decoders = decodersFor(headers.get(CONTENT_ENCODING) ?? "")
-  if (decoders.length === 0) return Readable.toWeb(res) as ReadableStream<Uint8Array>
-  headers.delete(CONTENT_ENCODING)
-  headers.delete("content-length")
+  if (decoders.length > 0) {
+    headers.delete(CONTENT_ENCODING)
+    headers.delete("content-length")
+  }
   const stages = [...decoders, byteLimit(MAX_DECODED_BYTES)]
   let tail: Readable = res
   for (const stage of stages) {

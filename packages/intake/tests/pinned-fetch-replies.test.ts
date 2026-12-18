@@ -88,6 +88,20 @@ describe("content encodings", () => {
   })
 
   it(
+    "stops an unencoded body at the size cap",
+    async () => {
+      const url = await listen(
+        http.createServer((_req, res) =>
+          res.writeHead(200).end(Buffer.alloc(MAX_DECODED_BYTES + 1)),
+        ),
+      )
+      const res = await fetchHop(url, init())
+      await expect(res.arrayBuffer()).rejects.toThrow("Decoded body exceeds")
+    },
+    SLOW_TEST_TIMEOUT_MS,
+  )
+
+  it(
     "stops a decompressed body at the size cap",
     async () => {
       const bomb = gzipSync(Buffer.alloc(MAX_DECODED_BYTES + 1))
