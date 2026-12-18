@@ -60,6 +60,37 @@ function nextWithCsp(request: NextRequest): NextResponse {
   return response
 }
 
+const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"])
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
+
+function hostname(host: string): string {
+  return host.startsWith("[") ? host.slice(0, host.indexOf("]") + 1) : host.split(":")[0]
+}
+
+/**
+ * Local mode has no login, so the browser is the only gate: refuse a Host that is not this
+ * machine (DNS rebinding points a hostile name at 127.0.0.1) and a request whose Origin is
+ * another site when it changes state or carries the session cookie.
+ */
+function refuseForeignRequest(request: NextRequest): NextResponse | null {
+  const host = (request.headers.get("host") ?? "").toLowerCase()
+  const refusal = (error: string) =>
+    NextResponse.json({ ok: false, error }, { status: HttpStatus.forbidden })
+  if (!LOCAL_HOSTNAMES.has(hostname(host))) return refusal("Host not allowed")
+  const origin = request.headers.get("origin")
+  const credentialed = !SAFE_METHODS.has(request.method) || request.cookies.has(COOKIE_NAME)
+  if (origin && credentialed) {
+    let originHost = ""
+    try {
+      originHost = new URL(origin).host.toLowerCase()
+    } catch {
+      /* an unparseable Origin never matches */
+    }
+    if (originHost !== host) return refusal("Cross-origin request refused")
+  }
+  return null
+}
+
 /** The response that refuses a request, or null when it is authenticated. */
 function refuseUnauthenticated(request: NextRequest): NextResponse | null {
   if (!AUTH_PASSWORD) {
@@ -93,6 +124,11 @@ export function proxy(request: NextRequest) {
 
   if (isStaticAsset(pathname)) {
     return NextResponse.next()
+  }
+
+  if (!PUBLIC_MODE) {
+    const refusal = refuseForeignRequest(request)
+    if (refusal) return refusal
   }
 
   if (PUBLIC_MODE && !isPublicPath(pathname)) {
