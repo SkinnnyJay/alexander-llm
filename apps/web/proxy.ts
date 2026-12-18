@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs"
+import { resolve, sep } from "node:path"
 import { type NextRequest, NextResponse } from "next/server"
 import { HttpStatus } from "./lib/http"
 import { MIN_PUBLIC_PASSWORD_CHARS, verifySessionValue } from "./lib/server/auth"
@@ -17,15 +19,18 @@ function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 }
 
+const PUBLIC_DIR = resolve(process.cwd(), "public")
+
+/** Build output, the favicon, or a file that really sits in `public/`; never just a file extension. */
 function isStaticAsset(pathname: string): boolean {
-  return (
-    pathname.startsWith("/_next/") ||
-    pathname.startsWith("/favicon") ||
-    pathname.endsWith(".ico") ||
-    pathname.endsWith(".svg") ||
-    pathname.endsWith(".png") ||
-    pathname.endsWith(".jpg")
-  )
+  if (pathname.startsWith("/_next/") || pathname === "/favicon.ico") return true
+  let file = ""
+  try {
+    file = resolve(PUBLIC_DIR, `.${decodeURIComponent(pathname)}`)
+  } catch {
+    return false
+  }
+  return file.startsWith(`${PUBLIC_DIR}${sep}`) && existsSync(file)
 }
 
 function buildCsp(nonce: string): string {
