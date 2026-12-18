@@ -9,6 +9,7 @@ import {
 import { getSessionSecret } from "./session-secret"
 import { isRevoked, revokeSession } from "./session-store"
 
+const HASH = "sha256"
 const SECONDS_PER_DAY = 86_400
 const SESSION_DAYS = 1
 const SESSION_ID_BYTES = 16
@@ -33,7 +34,7 @@ export function isPublicMode(): boolean {
 }
 
 function sign(payload: string, secret: string): string {
-  return createHmac("sha256", secret).update(payload).digest("hex")
+  return createHmac(HASH, secret).update(payload).digest("hex")
 }
 
 function timingSafeHexEqual(a: string, b: string): boolean {
@@ -106,7 +107,7 @@ export function revokeSessionCookie(cookieHeader: string | null): void {
 export function verifyPassword(password: string): boolean {
   const secret = getPassword()
   // Digests have equal length whatever the input, so timing does not reveal the length.
-  const digest = (value: string) => createHmac("sha256", "password").update(value).digest()
+  const digest = (value: string) => createHmac(HASH, "password").update(value).digest()
   return timingSafeEqual(digest(password), digest(secret))
 }
 
