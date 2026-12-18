@@ -119,7 +119,31 @@ function decodedBody(res: http.IncomingMessage, headers: Headers): ReadableStrea
     tail.on("error", (error) => stage.destroy(error))
     tail = tail.pipe(stage)
   }
-  return Readable.toWeb(tail) as ReadableStream<Uint8Array>
+  return toWebStream(res, tail)
+}
+
+/**
+ * A web stream over `tail`. `Readable.toWeb` throws an uncaught error when the stream is
+ * cancelled while data is still flowing, so this pulls instead and, on cancel, destroys the
+ * response so the socket closes.
+ */
+function toWebStream(res: http.IncomingMessage, tail: Readable): ReadableStream<Uint8Array> {
+  const chunks = tail[Symbol.asyncIterator]()
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const next = await chunks.next()
+        if (next.done) controller.close()
+        else controller.enqueue(new Uint8Array(next.value as Buffer))
+      } catch (error) {
+        controller.error(error)
+      }
+    },
+    cancel() {
+      res.destroy()
+      tail.destroy()
+    },
+  })
 }
 
 function toResponse(res: http.IncomingMessage): Response {

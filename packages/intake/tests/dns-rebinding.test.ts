@@ -158,6 +158,34 @@ describe("pinned connections to a local server", () => {
   })
 })
 
+describe("redirects that carry a body", () => {
+  it.each([
+    ["a completed body", true],
+    ["a body left open", false],
+  ])("follows a redirect with %s and closes the socket", async (_name, complete) => {
+    let closed = 0
+    const server = http.createServer((req, res) => {
+      if (req.url === "/final") {
+        res.writeHead(200).end("final")
+        return
+      }
+      res.writeHead(302, { location: "/final" })
+      if (complete) res.end("redirect body ".repeat(1000))
+      else res.write("redirect body")
+    })
+    server.on("connection", (socket) => socket.on("close", () => closed++))
+    const port = await listen(server)
+    try {
+      const fetchHop = createPinnedFetch({ isBlocked, resolve: rebindingResolver(LOOPBACK) })
+      const res = await safeFetch(`http://pinned.test:${port}/`, signal(), fetchHop)
+      expect(await res.text()).toBe("final")
+      await vi.waitFor(() => expect(closed).toBe(2))
+    } finally {
+      server.close()
+    }
+  })
+})
+
 describe.skipIf(!hasOpenssl())("pinned connections over TLS", () => {
   const dir = mkdtempSync(join(tmpdir(), "pinned-tls-"))
   let cert = ""
