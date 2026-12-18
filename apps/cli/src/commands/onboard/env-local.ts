@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs"
+import { appendFileSync, chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { ENV_LOCAL_FILE, UTF8 } from "../../constants"
 
@@ -14,8 +14,16 @@ export function readEnvLocal(root: string): Record<string, string> {
   return result
 }
 
+const PRIVATE_FILE_MODE = 0o600
+
+/** Sets a key in `.env.local`, which holds API keys, so only the owner can read it. */
 export function writeEnvLocalKey(root: string, key: string, value: string): void {
   const p = join(root, ENV_LOCAL_FILE)
+  setKey(p, key, value)
+  chmodSync(p, PRIVATE_FILE_MODE)
+}
+
+function setKey(p: string, key: string, value: string): void {
   if (existsSync(p)) {
     const content = readFileSync(p, UTF8)
     const re = new RegExp(`^${key}=.*$`, "m")
@@ -24,5 +32,5 @@ export function writeEnvLocalKey(root: string, key: string, value: string): void
       return
     }
   }
-  appendFileSync(p, `${key}=${value}\n`)
+  appendFileSync(p, `${key}=${value}\n`, { mode: PRIVATE_FILE_MODE })
 }
