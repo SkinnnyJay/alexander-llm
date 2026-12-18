@@ -58,9 +58,17 @@ export function assertPathInSandbox(targetPath: string): string {
   )
 }
 
-/** Sandbox check for an input that is read as a local path: a plain path or a file:// URI. */
+const SECRET_FILE = /^\.env(\..*)?$/
+
+/**
+ * Sandbox check for an input that is read as a local path: a plain path or a file:// URI.
+ * Environment files are refused so an ingest cannot copy credentials into the vault.
+ */
 export function assertLocalInputInSandbox(input: string): void {
-  assertPathInSandbox(input.startsWith("file://") ? fileURLToPath(input) : input)
+  const real = assertPathInSandbox(input.startsWith("file://") ? fileURLToPath(input) : input)
+  if (SECRET_FILE.test(basename(real))) {
+    throw new Error(`Refusing to read environment file "${basename(real)}"`)
+  }
 }
 
 /** For tools that also take URLs: everything that is not http(s) is read as a local path. */

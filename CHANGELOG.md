@@ -9,8 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- MCP ingest refuses `.env` files; research rejects flag-like Docker image names and runs `patchCommand` only for accepted runs
 - Pin GitHub Actions to commit SHAs, restrict workflow token permissions and group Dependabot updates
 - Add package metadata, `CODEOWNERS`, issue forms, `.editorconfig`, `.gitattributes` and a gitleaks configuration
+
+### Fixed
+
+- Cap uncompressed response bodies at 64 MiB, as compressed ones already were
+- Rate-limit by a verified session cookie only, so a forged cookie no longer gets its own bucket
+- Honor `rediss://` TLS, usernames and percent-encoded passwords in the Redis URL
 
 ## [0.1.0]
 
