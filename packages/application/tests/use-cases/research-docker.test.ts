@@ -16,7 +16,7 @@ describe("dockerFailure", () => {
     stderr: Buffer.from("getaddrinfo ENOTFOUND"),
   })
 
-  it("tells the user how to opt in to network when it was off", () => {
+  it("tells the user how to opt in to network when it was off and the failure looks like network", () => {
     const message = dockerFailure(failed, LIMITS).message
     expect(message).toContain("`network: true` in research.yaml")
     expect(message).toContain("docs/labwiki.md")
@@ -26,6 +26,22 @@ describe("dockerFailure", () => {
     expect(dockerFailure(failed, { ...LIMITS, network: true }).message).not.toContain(
       "network: true",
     )
+  })
+
+  it("does not mention network for a failure unrelated to it", () => {
+    const syntax = Object.assign(new Error("exit 2"), { stderr: Buffer.from("SyntaxError: x") })
+    expect(dockerFailure(syntax, LIMITS).message).not.toContain("network: true")
+  })
+
+  it("leaves the docker argv and host paths out of the message", () => {
+    const execFailure = Object.assign(
+      new Error("Command failed: docker run --rm -v /Users/me/secret-project:/work:ro node:24 x"),
+      { code: 125, stderr: Buffer.from("boom") },
+    )
+    const message = dockerFailure(execFailure, LIMITS).message
+    expect(message).not.toContain("/Users/me")
+    expect(message).not.toContain("docker run")
+    expect(message).toContain("boom")
   })
 })
 
