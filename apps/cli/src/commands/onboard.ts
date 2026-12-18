@@ -22,7 +22,7 @@ function saveSettings(root: string, { vaultPath, provider, apiKey }: OnboardAnsw
 
   console.log(chalk.dim("\n  Wrote settings to .env.local"))
 
-  // Update process.env so doctor checks see new values
+  // Doctor reads process.env, so mirror the saved values.
   process.env.VAULT_PATH = vaultPath
   if (provider !== Providers.none) process.env.COMP_LLM_PROVIDER = provider
   if (apiKey) process.env[keyVar] = apiKey
@@ -52,7 +52,6 @@ function defaultAnswers(existing: Record<string, string>): OnboardAnswers {
 export async function runOnboard(opts: OnboardOptions): Promise<void> {
   const { root, defaults } = opts
 
-  // Ensure .env exists so doctor doesn't false-flag it
   await runDoctorFix(root)
 
   const existing = readEnvLocal(root)

@@ -18,7 +18,7 @@ async function promptApiKey(
   const alreadySet = Boolean(existing[envKey])
   const writeKey = await confirm({
     message: alreadySet
-      ? `${envKey} already set in .env.local — update it?`
+      ? `${envKey} already set in .env.local. Update it?`
       : `Enter your ${provider === Providers.openai ? "OpenAI" : "Anthropic"} API key now?`,
     default: !alreadySet,
   })
@@ -42,9 +42,9 @@ export async function promptAnswers(
   })
 
   const provider = await select<ProviderChoice>({
-    message: "LLM provider (for compile/answer — skip for offline mode):",
+    message: "LLM provider (for compile/answer; skip for offline mode):",
     choices: [
-      { name: "None — offline/deterministic mode", value: Providers.none },
+      { name: "None: offline/deterministic mode", value: Providers.none },
       { name: "OpenAI", value: Providers.openai },
       { name: "Anthropic", value: Providers.anthropic },
     ],

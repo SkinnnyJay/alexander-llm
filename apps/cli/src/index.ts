@@ -40,7 +40,7 @@ program.hook("preAction", async () => {
     else {
       console.warn(
         chalk.yellow(
-          "No LLM API keys — offline mode: compile is a raw passthrough; answer returns vault excerpts.",
+          "No LLM API keys, so offline mode. Compile is a raw passthrough; answer returns vault excerpts.",
         ),
       )
     }

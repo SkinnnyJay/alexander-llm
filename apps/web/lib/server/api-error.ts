@@ -5,7 +5,7 @@ import { HttpStatus } from "../http"
 
 const logger = createLogger("web:api")
 
-/** Opaque 5xx — never return exception strings to clients. */
+/** Opaque 5xx: never return exception strings to clients. */
 export function apiServerError(
   err: unknown,
   opts?: { requestId?: string; status?: number; publicMessage?: string },

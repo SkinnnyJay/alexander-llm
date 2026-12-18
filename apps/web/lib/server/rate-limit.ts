@@ -65,7 +65,6 @@ export function checkRateLimit(
   return { allowed: true, remaining: maxRequests - count - 1, resetMs: windowMs }
 }
 
-/** Reset store — for testing */
 export function resetRateLimitStore(): void {
   store.clear()
 }

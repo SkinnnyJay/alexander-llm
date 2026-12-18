@@ -48,7 +48,7 @@ export function checkMarkitdown(root: string): Check {
   const status = risky ? Status.warn : Status.ok
   const message =
     status === Status.warn
-      ? `markitdown in .venv (Python ${version} — may break; prefer 3.12)`
+      ? `markitdown in .venv (Python ${version}, may break; prefer 3.12)`
       : `markitdown in .venv${version ? ` (Python ${version})` : ""}`
   return { name: MARKITDOWN, status, message }
 }

@@ -16,7 +16,7 @@ export function checkVault(vaultPath: string): Check {
   if (!existsSync(join(resolved, GIT_DIR))) {
     return failed(
       VAULT,
-      `Vault at ${resolved} exists but has no .git — not initialized`,
+      `Vault at ${resolved} exists but has no .git, so it is not initialized`,
       VAULT_HINT,
     )
   }
@@ -37,7 +37,7 @@ export function checkLlmConsistency(): Check {
   const provider = process.env.COMP_LLM_PROVIDER
 
   if (!(hasOpenai || hasAnthropic)) {
-    return warned(LLM, "No LLM API key — offline/deterministic mode only")
+    return warned(LLM, "No LLM API key: offline/deterministic mode only")
   }
 
   if (hasOpenai && hasAnthropic && !provider) {

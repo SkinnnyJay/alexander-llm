@@ -30,7 +30,6 @@ export function recordLoginFailure(key: string): void {
   failures.set(key, [...recent(key, now), now])
 }
 
-/** Test hook. */
 export function resetLoginThrottle(): void {
   failures.clear()
 }

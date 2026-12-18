@@ -96,7 +96,7 @@ function blockedHostReason(hostname: string): string | null {
 }
 
 /**
- * Validates that a URI is safe to fetch — blocks SSRF vectors.
+ * Validates that a URI is safe to fetch. Blocks SSRF vectors.
  *
  * Rules:
  *  - Only http: and https: schemes are allowed for remote fetches.

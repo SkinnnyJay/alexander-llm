@@ -8,7 +8,7 @@ async function heal(): Promise<void> {
   const p = await buildPorts()
   const r = unwrap(await healVault(cliRequest({}), { vault: p.vault }))
   if (r.data.repairs.length === 0) {
-    console.log(chalk.green("✓ Vault skeleton intact — nothing to repair."))
+    console.log(chalk.green("✓ Vault skeleton intact. Nothing to repair."))
   } else {
     for (const rep of r.data.repairs) {
       console.log(chalk.green(`✓ ${rep.file}: ${rep.action}`))

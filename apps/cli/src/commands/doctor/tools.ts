@@ -30,7 +30,7 @@ export function checkNode(): Check {
   if (major < MIN_NODE_MAJOR) {
     return failed(
       NODE,
-      `Node ${raw} — requires ≥ 22`,
+      `Node ${raw}: requires ≥ 22`,
       "Install Node 22+ (nvm, fnm, or https://nodejs.org)",
     )
   }
@@ -60,7 +60,7 @@ export function checkDocker(): Check {
   if (!commandOnPath(DOCKER)) {
     return warned(
       DOCKER,
-      "docker not found — needed only for `compendium research`",
+      "docker not found: needed only for `compendium research`",
       "Install Docker Desktop or Docker Engine",
     )
   }
@@ -74,7 +74,7 @@ export function checkDocker(): Check {
   } catch {
     return warned(
       DOCKER,
-      "docker on PATH but daemon not running — needed only for `compendium research`",
+      "docker on PATH but daemon not running: needed only for `compendium research`",
     )
   }
 }

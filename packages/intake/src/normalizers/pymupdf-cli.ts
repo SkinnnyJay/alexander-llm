@@ -5,7 +5,7 @@ import { BYTES_PER_MIB, TEMP_PDF_NAME, UTF8, WINDOWS_PLATFORM } from "../constan
 import { withTempDir } from "../helpers/temp-dir"
 
 /**
- * PyMuPDF (`pip install pymupdf`) — often stronger text/layout extraction than pdf.js alone.
+ * PyMuPDF (`pip install pymupdf`): often stronger text/layout extraction than pdf.js alone.
  * @see https://pymupdf.readthedocs.io/
  */
 

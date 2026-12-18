@@ -21,7 +21,7 @@ function printMatched({
   console.log(chalk.dim(`  matched:    ${fileCount} file(s)`))
   console.log(chalk.dim(`  extensions: ${extensions.join(", ")}`))
   if (fileCount === 0) {
-    console.log(chalk.yellow("  Nothing matched — add supported files under this path and retry."))
+    console.log(chalk.yellow("  Nothing matched. Add supported files under this path and retry."))
   }
 }
 
@@ -30,7 +30,7 @@ function printCompletion({ outcome, sourceId, message }: FileCompletion): void {
     const detail = chalk.dim(sourceId ? ` → ${sourceId}` : "")
     console.log(chalk.green(`             ✓ wrote raw`) + detail)
   } else if (outcome === "skipped") {
-    const detail = chalk.dim(sourceId ? ` — ${sourceId}` : "")
+    const detail = chalk.dim(sourceId ? `: ${sourceId}` : "")
     console.log(chalk.yellow(`             ○ duplicate (skipped)`) + detail)
   } else {
     console.log(chalk.red(`             ✗ ${message ?? "error"}`))
@@ -69,7 +69,7 @@ async function ingestDirectory(directory: string, title: string): Promise<void> 
   console.log("")
   console.log(
     chalk.green(
-      `✓ Done in ${r.durationMs}ms — ${processed} new, ${skipped} duplicates, ${errors.length} errors`,
+      `✓ Done in ${r.durationMs}ms: ${processed} new, ${skipped} duplicates, ${errors.length} errors`,
     ),
   )
   for (const e of errors) console.error(chalk.red(`  ${e.file}: ${e.message}`))

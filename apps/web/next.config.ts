@@ -1,6 +1,6 @@
 import type { NextConfig } from "next"
 
-/** Non-CSP headers only — CSP (with per-request nonce) is set in proxy.ts. */
+/** Non-CSP headers only: CSP (with per-request nonce) is set in proxy.ts. */
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },

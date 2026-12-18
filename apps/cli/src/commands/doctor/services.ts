@@ -27,7 +27,7 @@ async function probeRedis(host: string, port: number): Promise<Check> {
 
 export async function checkRedis(): Promise<Check> {
   const redisUrl = process.env.REDIS_URL
-  if (!redisUrl) return passed(REDIS, "REDIS_URL not set (sync-only mode — workers disabled)")
+  if (!redisUrl) return passed(REDIS, "REDIS_URL not set (sync-only mode, workers disabled)")
   try {
     const url = new URL(redisUrl)
     return await probeRedis(url.hostname || "localhost", Number(url.port) || DEFAULT_REDIS_PORT)

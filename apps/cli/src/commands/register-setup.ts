@@ -28,7 +28,7 @@ export function registerSetupCommands(program: Command, repoRoot: string): void 
   program
     .command("onboard")
     .description("Interactive first-run setup: vault path, LLM provider, key write to .env.local")
-    .option("--defaults", "Non-interactive mode — use defaults or existing .env.local values")
+    .option("--defaults", "Non-interactive mode: use defaults or existing .env.local values")
     .action(async (opts: { defaults?: boolean }) => {
       await runOnboard({ root: repoRoot, defaults: Boolean(opts.defaults) })
     })

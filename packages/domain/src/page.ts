@@ -8,7 +8,7 @@ export const PageSchema = EntityMetaSchema.extend({
   title: z.string(),
   vaultPath: z.string(),
   status: z.enum(["draft", "compiled", "verified", "stale"]),
-  /** Always [] until claim extraction ships — intentional placeholder */
+  /** Always [] until claim extraction ships (intentional placeholder) */
   claimIds: z.array(z.string()),
   backlinks: z.array(z.string()),
   /** Absent on pages compiled by older versions */

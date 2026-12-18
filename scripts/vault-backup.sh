@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vault-backup.sh — Create a git bundle backup of the vault repository.
+# vault-backup.sh: Create a git bundle backup of the vault repository.
 #
 # Usage:
 #   scripts/vault-backup.sh [output-dir]

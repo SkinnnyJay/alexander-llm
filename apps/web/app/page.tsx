@@ -27,7 +27,7 @@ function useGitActivity(): Day[] {
         const json = (await res.json()) as { ok: boolean; data?: { series: Day[] } }
         if (json.ok && json.data) setSeries(json.data.series)
       } catch {
-        /* ignore */
+        // The dashboard shows its empty state when there is no activity data.
       }
     })()
   }, [])

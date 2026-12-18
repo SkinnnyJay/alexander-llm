@@ -5,7 +5,7 @@
  * Implements the same search/readSnippets shape as RetrievalPort so it can
  * be benchmarked side-by-side against the default search ladder.
  *
- * Uses the `pg` driver directly — no ORM. `pg` is an optional peer dep;
+ * Uses the `pg` driver directly, with no ORM. `pg` is an optional peer dep;
  * the adapter throws at construction time if it's not installed.
  */
 /// <reference path="./pg.d.ts" />

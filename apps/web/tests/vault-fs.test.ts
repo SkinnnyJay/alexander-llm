@@ -40,7 +40,6 @@ describe("assertSafeVaultMarkdownRel", () => {
   })
 
   it("normalizes Windows-style backslashes", () => {
-    // normalize() converts backslashes; validate the result is safe
     expect(() => assertSafeVaultMarkdownRel("wiki\\concepts\\foo.md")).not.toThrow()
   })
 })

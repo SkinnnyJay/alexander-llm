@@ -112,7 +112,7 @@ HAS_PG=false
 
 if [ -n "${DATABASE_URL:-}" ]; then
   HAS_PG=true
-  echo "[bench] DATABASE_URL set — seeding Postgres and benchmarking both paths"
+  echo "[bench] DATABASE_URL set: seeding Postgres and benchmarking both paths"
   tsx -e "
     import { PostgresFtsAdapter } from '$ROOT/packages/retrieval/src/fts-adapter.ts';
     const a = await PostgresFtsAdapter.create(process.env.DATABASE_URL);
@@ -122,7 +122,7 @@ if [ -n "${DATABASE_URL:-}" ]; then
     await a.close();
   "
 else
-  echo "[bench] No DATABASE_URL — skipping Postgres FTS (local ladder only)"
+  echo "[bench] No DATABASE_URL: skipping Postgres FTS (local ladder only)"
 fi
 
 echo ""

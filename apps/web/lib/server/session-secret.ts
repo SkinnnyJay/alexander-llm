@@ -70,7 +70,6 @@ export function getSessionSecret(): string {
   return secret
 }
 
-/** Test hook: forget the cached local secret. */
 export function resetSessionSecretCache(): void {
   cached = undefined
 }

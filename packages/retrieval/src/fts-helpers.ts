@@ -1,6 +1,6 @@
 /**
  * Pure helper functions for Postgres full-text search query building and
- * result ranking. No database dependency — safe for unit testing.
+ * result ranking. No database dependency, so it is safe for unit testing.
  */
 
 export interface FtsHit {

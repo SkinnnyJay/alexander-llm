@@ -5,7 +5,7 @@ export async function POST(req: NextRequest) {
   try {
     revokeSessionCookie(req.headers.get("cookie"))
   } catch {
-    /* no usable secret or data directory: still clear the cookie */
+    /* revocation failed: still clear the cookie */
   }
   const res = NextResponse.json({ ok: true })
   res.headers.set("Set-Cookie", clearSessionCookie())

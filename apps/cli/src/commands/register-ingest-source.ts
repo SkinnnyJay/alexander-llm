@@ -29,7 +29,7 @@ function reportId(data: Ingested): void {
 
 function reportWithNextStep(data: Ingested): void {
   console.log(chalk.green(`✓ Ingested: ${data.sourceId}`))
-  if (data.isDuplicate) console.log(chalk.dim("  (duplicate — skipped write)"))
+  if (data.isDuplicate) console.log(chalk.dim("  (duplicate, skipped write)"))
   else console.log(chalk.dim(`  Next: compendium compile ${data.sourceId}`))
 }
 

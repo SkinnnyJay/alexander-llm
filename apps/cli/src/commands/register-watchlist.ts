@@ -48,7 +48,7 @@ async function run(id: string): Promise<void> {
   )
   console.log(chalk.bold(r.data.summary))
   for (const qr of r.data.results) {
-    console.log(chalk.cyan(`\n  "${qr.query}"`) + chalk.dim(` — ${qr.hitCount} hit(s)`))
+    console.log(chalk.cyan(`\n  "${qr.query}"`) + chalk.dim(`: ${qr.hitCount} hit(s)`))
     for (const h of qr.topHits) {
       console.log(chalk.dim(`    • ${h.title} (${h.vaultPath})`))
     }

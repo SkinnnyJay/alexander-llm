@@ -12,9 +12,9 @@ function fixEnvFile(root: string): void {
     console.log(chalk.green("  ✓ Created .env from .env.example"))
     console.log(chalk.dim("    Review and fill in secrets (API keys) before using LLM features."))
   } else if (existsSync(envPath)) {
-    console.log(chalk.dim("  ○ .env already exists — skipped"))
+    console.log(chalk.dim("  ○ .env already exists, skipped"))
   } else {
-    console.log(chalk.yellow("  ✗ .env.example not found — create .env manually"))
+    console.log(chalk.yellow("  ✗ .env.example not found. Create .env manually"))
   }
 }
 
@@ -29,7 +29,7 @@ async function fixVault(): Promise<void> {
     console.log(chalk.green(`  ✓ Vault initialized at ${resolved}`))
     console.log(chalk.dim("    Run `pnpm setup:vault` to add initial folder structure and commit."))
   } else {
-    console.log(chalk.dim("  ○ Vault already initialized — skipped"))
+    console.log(chalk.dim("  ○ Vault already initialized, skipped"))
   }
 }
 

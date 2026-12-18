@@ -92,7 +92,7 @@ function appendMarkitdownBinEnv(root: string, binPath: string): void {
     if (/^COMPENDIUM_MARKITDOWN_BIN=/m.test(c)) continue
     appendFileSync(
       p,
-      `\n# MarkItDown CLI (added by pnpm run bootstrap — PDF/Office → markdown)\nCOMPENDIUM_MARKITDOWN_BIN=${binPath}\n`,
+      `\n# MarkItDown CLI (added by pnpm run bootstrap: PDF/Office to markdown)\nCOMPENDIUM_MARKITDOWN_BIN=${binPath}\n`,
     )
     console.log(`  Updated ${name} with COMPENDIUM_MARKITDOWN_BIN`)
   }
@@ -116,7 +116,7 @@ function installerFor(v: Venv): Installer {
       prefix: [],
       pipLabel: "Upgrading pip in .venv",
       fallbackWarning:
-        "⚠ Falling back to unpinned markitdown (avoid — use Python 3.12 .venv if you see 0.0.x) …",
+        "⚠ Falling back to unpinned markitdown (avoid; use a Python 3.12 .venv if you see 0.0.x) …",
       fallbackLabel: "Installing markitdown (fallback, no extras pin)",
     }
   }
@@ -144,7 +144,7 @@ function installMarkitdown(installer: Installer, root: string): void {
   try {
     attempt("0.1.5")
   } catch {
-    console.warn("⚠ markitdown[all]>=0.1.5 failed — trying markitdown[all]>=0.1.0 …")
+    console.warn("⚠ markitdown[all]>=0.1.5 failed, trying markitdown[all]>=0.1.0 …")
     try {
       attempt("0.1.0")
     } catch {
@@ -159,7 +159,7 @@ function createVenv(root: string, v: Venv): boolean {
   const pyExe = pythonExecutableForVenv()
   if (!pyExe) {
     console.warn(
-      "✗ No suitable Python on PATH — cannot install MarkItDown. Install Python 3.10+ (recommended: `brew install python@3.12`).",
+      "✗ No suitable Python on PATH, so cannot install MarkItDown. Install Python 3.10+ (recommended: `brew install python@3.12`).",
     )
     return false
   }
@@ -196,7 +196,7 @@ export function ensureMarkitdown(root: string): void {
   installMarkitdown(installer, root)
 
   if (!existsSync(v.markitdown)) {
-    console.warn("✗ markitdown not found under .venv after install — check errors above.")
+    console.warn("✗ markitdown not found under .venv after install. Check errors above.")
     return
   }
 
@@ -209,14 +209,14 @@ function ensurePymupdfIntoVenv(root: string): void {
   const v = venvPaths(root)
   if (!existsSync(v.dir)) {
     console.log(
-      "ℹ No .venv — install PyMuPDF with `pip install pymupdf` on the Python used for ingest, or run full `pnpm run bootstrap`.",
+      "ℹ No .venv. Install PyMuPDF with `pip install pymupdf` on the Python used for ingest, or run full `pnpm run bootstrap`.",
     )
     return
   }
   try {
     pipInstall(installerFor(v), [PYMUPDF], root, "Ensuring PyMuPDF (pymupdf) in .venv")
   } catch {
-    console.warn("⚠ pip install pymupdf failed — PDF ingest may skip the PyMuPDF path.")
+    console.warn("⚠ pip install pymupdf failed, so PDF ingest may skip the PyMuPDF path.")
   }
 }
 
@@ -234,7 +234,7 @@ function ensureBrewPackage(formula: string, binary: string, root: string): void 
   try {
     run("brew", [INSTALL, formula], root, `Installing ${formula} (provides ${binary})`)
   } catch {
-    console.warn(`⚠ brew install ${formula} failed — install manually if you need ${binary}.`)
+    console.warn(`⚠ brew install ${formula} failed. Install manually if you need ${binary}.`)
   }
 }
 

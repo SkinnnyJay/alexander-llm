@@ -53,7 +53,6 @@ export const EnvSchema = z.object({
 
 export type ParsedEnv = z.infer<typeof EnvSchema>
 
-/** Typed env access. */
 export function getEnvValue<K extends keyof ParsedEnv>(
   key: K,
   required: true,

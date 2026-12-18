@@ -24,7 +24,7 @@ async function compileOne(sourceId: string, pageKind: PageKind): Promise<void> {
     }),
   )
   const { pageId, title, vaultPath, mode, indexUpdated } = r.data
-  console.log(chalk.green(`✓ ${pageId} — ${title}`))
+  console.log(chalk.green(`✓ ${pageId}: ${title}`))
   console.log(
     chalk.dim(`  ${vaultPath} mode=${mode} indexUpdated=${indexUpdated} (${r.durationMs}ms)`),
   )
@@ -63,7 +63,7 @@ async function compileFromManifest(pageKind: PageKind, includeSkipped: boolean):
   console.log("")
   console.log(
     chalk.green(
-      `✓ compile-batch done in ${r.durationMs}ms — ${compiled} ok, ${failed} failed of ${total} source(s)`,
+      `✓ compile-batch done in ${r.durationMs}ms: ${compiled} ok, ${failed} failed of ${total} source(s)`,
     ),
   )
   for (const e of errors) console.error(chalk.red(`  ${e.sourceId}: ${e.message}`))

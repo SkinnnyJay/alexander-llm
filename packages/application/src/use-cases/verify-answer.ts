@@ -39,19 +39,13 @@ const STOP_WORDS = new Set(
   ).split(" "),
 )
 
-/**
- * Extract significant terms from text for deterministic overlap scoring.
- * Strips common stop-words and returns lowercased tokens >= 4 chars.
- */
+/** Lowercased tokens of 4 or more letters, minus stop words. */
 export function extractTerms(text: string): Set<string> {
   const tokens = text.toLowerCase().match(/[a-z]{4,}/g) ?? []
   return new Set(tokens.filter((t) => !STOP_WORDS.has(t)))
 }
 
-/**
- * Compute term overlap: |intersection| / |answer terms|.
- * Returns 0–1 where 1 means all answer terms appear in context.
- */
+/** Share of answer terms that also appear in the context, from 0 to 1. */
 export function computeOverlap(answerTerms: Set<string>, contextTerms: Set<string>): number {
   if (answerTerms.size === 0) return 0
   let overlap = 0
@@ -77,7 +71,7 @@ export function deterministicVerdict(
   if (hitCount === 0) {
     return {
       verdict: reject,
-      rationale: "No vault pages matched the query — answer cannot be verified.",
+      rationale: "No vault pages matched the query, so the answer cannot be verified.",
     }
   }
   const coverage = `${Math.round(overlapScore * PERCENT)}% of answer terms found in vault context`
@@ -87,10 +81,13 @@ export function deterministicVerdict(
   if (overlapScore >= REVISE_THRESHOLD) {
     return {
       verdict: revise,
-      rationale: `Partial coverage: ${coverage} — consider revising unsupported claims.`,
+      rationale: `Partial coverage: ${coverage}. Consider revising unsupported claims.`,
     }
   }
-  return { verdict: reject, rationale: `Low coverage: ${coverage} — answer appears unsupported.` }
+  return {
+    verdict: reject,
+    rationale: `Low coverage: ${coverage}. The answer appears unsupported.`,
+  }
 }
 
 function parseJsonVerdict(raw: string): { verdict: VerifyVerdict; rationale: string } | null {

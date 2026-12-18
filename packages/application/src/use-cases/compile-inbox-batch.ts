@@ -23,7 +23,7 @@ import {
 const PayloadSchema = z.object({
   pageKind: VaultPageKindSchema.default(VaultPageKindSchema.enum.concept),
   branch: z.string().default(DEFAULT_BRANCH),
-  /** When true (default), include manifest rows with status `skipped` (duplicate ingest) — raw still exists. */
+  /** When true (default), include manifest rows with status `skipped` (duplicate ingest); raw still exists. */
   includeSkipped: z.boolean().default(true),
 })
 
