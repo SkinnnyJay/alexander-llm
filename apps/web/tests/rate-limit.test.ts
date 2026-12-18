@@ -80,3 +80,29 @@ describe("clientRateLimitKey", () => {
     expect(clientRateLimitKey(req)).toBe("ip:9.9.9.9")
   })
 })
+
+describe("clientRateLimitKey per connection", () => {
+  afterEach(() => {
+    delete process.env.COMP_INTERNAL_ADDR_HEADER
+    vi.unstubAllEnvs()
+  })
+
+  it("keys cookieless clients on the stamped socket address", () => {
+    process.env.COMP_INTERNAL_ADDR_HEADER = "x-test-addr"
+    const a = new NextRequest("http://localhost/api/auth/login", {
+      headers: { "x-test-addr": "10.0.0.1" },
+    })
+    const b = new NextRequest("http://localhost/api/auth/login", {
+      headers: { "x-test-addr": "10.0.0.2" },
+    })
+    expect(clientRateLimitKey(a)).toBe("addr:10.0.0.1")
+    expect(clientRateLimitKey(b)).toBe("addr:10.0.0.2")
+  })
+
+  it("ignores an address header when no stamp is installed", () => {
+    const req = new NextRequest("http://localhost/api/search", {
+      headers: { "x-comp-client-addr": "10.0.0.9" },
+    })
+    expect(clientRateLimitKey(req)).toBe("anon")
+  })
+})

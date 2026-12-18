@@ -13,7 +13,7 @@ Compendium + LabWiki default to **local / same-machine** use:
 - `ingest_batch` skips, and reports, symbolic links that lead outside the working directory. The CLI has no such restriction: `ingest batch` follows links
 - Vault contents may be sent to LLM providers when keys are configured
 
-**Public mode** (`COMP_PUBLIC_MODE=1`): requires `COMP_WEB_AUTH_PASSWORD`, HMAC-signed session cookies (`Secure` in public/prod), and per-client rate limits. Set `COMP_TRUST_PROXY=1` only behind a reverse proxy that overwrites `X-Forwarded-For`. Restart the process after toggling public mode.
+**Public mode** (`COMP_PUBLIC_MODE=1`): requires `COMP_WEB_AUTH_PASSWORD`, HMAC-signed session cookies (`Secure` in public/prod), and per-client rate limits keyed on the verified session, the trusted proxy header or the socket address, never a client-supplied header. Set `COMP_TRUST_PROXY=1` only behind a reverse proxy that overwrites `X-Forwarded-For`. Restart the process after toggling public mode.
 
 Do **not** expose the web server without public mode + a strong password.
 

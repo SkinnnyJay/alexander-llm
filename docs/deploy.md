@@ -31,7 +31,7 @@ When `COMP_PUBLIC_MODE=1`, these routes are limited to 60 requests per minute pe
 
 `/api/auth/login`, `/api/search`, `/api/vault-tree`, `/api/vault-file`, `/api/vault-commits`, `/api/git-activity`
 
-Clients are identified by session cookie, or by `X-Forwarded-For` when `COMP_TRUST_PROXY=1`. All other requests share one bucket. Set `COMP_TRUST_PROXY=1` only behind a proxy that overwrites that header.
+Clients are identified by a verified session cookie, or by `X-Forwarded-For` when `COMP_TRUST_PROXY=1`. Everyone else is keyed on the socket address of the connection, which the server stamps itself (`instrumentation.ts`); a client-supplied header never counts. One cookieless client therefore cannot use up a shared bucket and lock others out. Behind a proxy without `COMP_TRUST_PROXY=1`, every request comes from the proxy's address and shares one bucket, so set it there. Set `COMP_TRUST_PROXY=1` only behind a proxy that overwrites that header.
 
 ## Monitoring
 

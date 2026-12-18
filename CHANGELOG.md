@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Rate-limit cookieless clients per connection, using the socket address the server stamps on each request (or `X-Forwarded-For` with `COMP_TRUST_PROXY=1`), so one client no longer exhausts a shared bucket; behind a proxy, set `COMP_TRUST_PROXY=1`
 - Stop exporting `computeOverlap`, `deterministicVerdict`, `extractTerms`, `AsyncMutex` and `RUNNER_DEFAULT_TIMEOUT_MS` from package entry points
 - Rename scripts to `verb:target`: `check:licenses`, `baseline:lighthouse`, `run:labwiki-fixture`; remove the redundant `build` and unused `build:all` scripts and inline `test:reset`
 - MCP ingest refuses `.env` files; research rejects flag-like Docker image names and runs `patchCommand` only for accepted runs
