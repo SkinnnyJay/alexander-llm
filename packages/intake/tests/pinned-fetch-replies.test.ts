@@ -54,7 +54,7 @@ describe("replies a Response cannot represent", () => {
 
   it("rejects a control byte in the reason phrase", async () => {
     const url = await raw("HTTP/1.1 200 O\u0001K\r\nContent-Length: 0\r\n\r\n")
-    await expect(fetchHop(url, init())).rejects.toBeTruthy()
+    await expect(fetchHop(url, init())).rejects.toThrow("Invalid statusText")
   })
 
   it("rejects a 101 Upgrade instead of hanging", async () => {
@@ -66,7 +66,7 @@ describe("replies a Response cannot represent", () => {
 
   it("rejects when the server closes without replying", async () => {
     const url = await listen(net.createServer((socket) => socket.destroy()))
-    await expect(fetchHop(url, init())).rejects.toBeTruthy()
+    await expect(fetchHop(url, init())).rejects.toThrow(/ECONNRESET|socket hang up|closed/)
   })
 })
 
