@@ -207,14 +207,4 @@ export class Processing {
     }
     return indexResponse(true)
   }
-
-  // Not implemented; always returns an error
-  async verifyPage(
-    _input: unknown,
-  ): Promise<ServiceOutput<{ passed: boolean; failures: unknown[] }>> {
-    const message = "verifyPage is not implemented"
-    const error = createError(ErrorCodes.NOT_IMPLEMENTED, ErrorKinds.infra, message)
-    const request = { requestId: randomUUID() }
-    return { ...errorResponse(request, Date.now(), error), durationMs: 0 }
-  }
 }

@@ -47,7 +47,6 @@ The default search reads `system/index.md`, then page frontmatter, then page bod
 
 ## Not implemented
 
-- Page verification (`ProcessingPort.verifyPage`) is a stub that returns an error.
 - Claim extraction and links between pages: compiled pages carry empty lists.
 - Embedding or vector search.
 

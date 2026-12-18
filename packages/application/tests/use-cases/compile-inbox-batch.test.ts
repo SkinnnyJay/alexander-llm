@@ -22,7 +22,6 @@ const mockProcessingPort = (): ProcessingPort => ({
     respondedAt: "2026-04-05T00:00:01Z",
     durationMs: 200,
   }),
-  verifyPage: vi.fn(),
 })
 
 describe("compileInboxBatch", () => {

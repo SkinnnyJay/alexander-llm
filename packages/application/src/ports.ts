@@ -102,8 +102,6 @@ export interface ProcessingPort {
       mode: "llm" | "passthrough"
     }>
   >
-  // Not implemented; always returns an error
-  verifyPage(input: unknown): Promise<ServiceOutput<{ passed: boolean; failures: unknown[] }>>
 }
 
 export interface RetrievalPort {
