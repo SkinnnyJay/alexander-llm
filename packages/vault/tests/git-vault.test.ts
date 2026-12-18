@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { GitVault } from "../src/git-vault"
@@ -192,5 +192,30 @@ describe("GitVault refs that look like options", () => {
       payload: { name: "-evil", from: "main" },
     })
     expect(branched.ok).toBe(false)
+  })
+})
+
+describe("GitVault writes next to a planted symlink", () => {
+  it("does not write through a symlink left at the temp path", async () => {
+    const outside = join(repo.dir, "..", `outside-${Date.now()}.txt`)
+    writeFileSync(outside, "original")
+    mkdirSync(join(repo.dir, "wiki"), { recursive: true })
+    symlinkSync(outside, join(repo.dir, "wiki", "p.md.tmp"))
+    const result = await vault.writePage({
+      requestId: "00000000-0000-0000-0000-000000000000",
+      requestedAt: "2026-04-05T00:00:00Z",
+      actor: "cli",
+      payload: {
+        pageId: "p",
+        pageKind: "concept",
+        vaultPath: "wiki/p.md",
+        content: "# P\n",
+        message: "w p",
+        branch: "main",
+      },
+    })
+    expect(result.ok).toBe(true)
+    expect(readFileSync(outside, "utf8")).toBe("original")
+    rmSync(outside)
   })
 })

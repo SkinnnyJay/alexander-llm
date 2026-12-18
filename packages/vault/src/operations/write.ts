@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { mkdirSync, renameSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import type { ServiceOutput, WritePageInput, WriteRawInput } from "@alexander-llm/contracts"
@@ -19,8 +20,9 @@ function writeInsideVault(vaultPath: string, relPath: string, content: string): 
   const fullPath = join(vaultPath, relPath)
   mkdirSync(dirname(fullPath), { recursive: true })
   assertInsideVault(vaultPath, dirname(fullPath))
-  const tmpPath = `${fullPath}.tmp`
-  writeFileSync(tmpPath, content, UTF8)
+  // Exclusive create under a random name: a symlink planted at a guessable path is never followed.
+  const tmpPath = `${fullPath}.${randomUUID()}.tmp`
+  writeFileSync(tmpPath, content, { encoding: UTF8, flag: "wx" })
   renameSync(tmpPath, fullPath)
 }
 
