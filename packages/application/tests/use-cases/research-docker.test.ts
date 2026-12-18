@@ -42,6 +42,7 @@ describe("dockerFailure", () => {
     expect(message).not.toContain("/Users/me")
     expect(message).not.toContain("docker run")
     expect(message).toContain("boom")
+    expect(JSON.stringify(dockerFailure(execFailure, LIMITS))).not.toContain("/Users/me")
   })
 })
 

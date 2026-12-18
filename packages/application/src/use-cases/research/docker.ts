@@ -80,5 +80,11 @@ export function dockerFailure(e: unknown, limits?: ContainerLimits): AppError {
     ? `Docker run timed out after ${RUNNER_DEFAULT_TIMEOUT_MS / MS_PER_SECOND}s`
     : `Docker run failed: ${failureReason(failure, e)}\n${stderr.slice(0, STDERR_IN_MESSAGE_CHARS)}${hint}`
   const context = { stdout: stdout.slice(0, STDOUT_IN_CONTEXT_CHARS) }
-  return createError(ErrorCodes.COMPILE_FAILED, ErrorKinds.infra, message, context, e)
+  return createError(
+    ErrorCodes.COMPILE_FAILED,
+    ErrorKinds.infra,
+    message,
+    context,
+    failureReason(failure, e),
+  )
 }
