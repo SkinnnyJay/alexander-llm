@@ -11,11 +11,19 @@ import { readFailed, writeFailed } from "../errors"
 import { formatCommitMessage } from "../helpers/commit-message"
 import { fail, ok } from "../respond"
 
+/** A ref that starts with a dash would be read by git as an option, not a revision. */
+function assertRef(...refs: string[]): void {
+  for (const ref of refs) {
+    if (ref.startsWith("-")) throw new Error(`Invalid ref: ${ref}`)
+  }
+}
+
 export async function branch(
   git: SimpleGit,
   input: BranchInput,
 ): Promise<ServiceOutput<{ ref: string }>> {
   try {
+    assertRef(input.payload.name, input.payload.from)
     await git.checkoutBranch(input.payload.name, input.payload.from)
     return ok(input, { ref: input.payload.name })
   } catch (err) {
@@ -28,6 +36,7 @@ export async function merge(
   input: MergeInput,
 ): Promise<ServiceOutput<{ commitHash: string }>> {
   try {
+    assertRef(input.payload.from, input.payload.into)
     await git.checkout(input.payload.into)
     await git.merge([input.payload.from, "-m", formatCommitMessage(input.payload.message)])
     const hash = await git.revparse([HEAD_REF])
@@ -49,6 +58,7 @@ export async function diff(
   }>
 > {
   try {
+    assertRef(input.payload.from, input.payload.to)
     const raw = await git.diff([`${input.payload.from}..${input.payload.to}`])
     const files: FileDiff[] = [
       {

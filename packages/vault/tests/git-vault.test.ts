@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs"
+import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { GitVault } from "../src/git-vault"
 import { makeTempGitRepo, type TempGitRepo } from "../src/test-utils/make-temp-git-repo"
@@ -162,5 +164,33 @@ describe("GitVault policy", () => {
     })
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.error.code).toBe("POLICY_DENIED")
+  })
+})
+
+describe("GitVault refs that look like options", () => {
+  const meta = {
+    requestId: "00000000-0000-0000-0000-000000000000",
+    requestedAt: "2026-04-05T00:00:00Z",
+    actor: "cli" as const,
+  }
+
+  it("refuses a diff whose ref would be read as a git option", async () => {
+    const out = join(repo.dir, "pwned.txt")
+    const result = await vault.diff({ ...meta, payload: { from: `--output=${out}`, to: "HEAD" } })
+    expect(result.ok).toBe(false)
+    expect(existsSync(out)).toBe(false)
+  })
+
+  it("refuses a merge or branch whose ref starts with a dash", async () => {
+    const merged = await vault.merge({
+      ...meta,
+      payload: { from: "--abort", into: "main", message: "m" },
+    })
+    expect(merged.ok).toBe(false)
+    const branched = await vault.branch({
+      ...meta,
+      payload: { name: "-evil", from: "main" },
+    })
+    expect(branched.ok).toBe(false)
   })
 })
