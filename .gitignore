@@ -12,6 +12,7 @@ build
 
 # Temporary files
 .tmp
+.compendium/
 .forked
 tmp/
 

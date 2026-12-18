@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "n
 import { join, normalize, relative } from "node:path"
 
 import { VAULT_ROOTS, type VaultRoot } from "../vault-roots"
+import { UTF8 } from "./encoding"
 
 export const FILE_NOT_FOUND = "File not found"
 
@@ -63,5 +64,5 @@ export function readVaultMarkdownFile(vaultRoot: string, rel: string): string {
   if (resolved.startsWith("..") || resolved.startsWith("/")) {
     throw new Error("Path escapes vault root")
   }
-  return readFileSync(realFull, "utf-8")
+  return readFileSync(realFull, UTF8)
 }

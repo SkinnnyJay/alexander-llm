@@ -54,6 +54,10 @@ RUN addgroup --system --gid 1001 nodejs && \
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
 
+# Session secret and revocation list; mount a volume here to keep them across restarts.
+RUN mkdir /data && chown nextjs:nodejs /data
+ENV COMP_DATA_DIR=/data
+
 USER nextjs
 EXPOSE 3000
 

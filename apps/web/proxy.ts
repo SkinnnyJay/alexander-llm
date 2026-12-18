@@ -1,12 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { HttpStatus } from "./lib/http"
-import { COOKIE_NAME, isLiveSession, isProduction, parseSessionValue } from "./lib/session"
+import { verifySessionValue } from "./lib/server/auth"
+import { COOKIE_NAME, isProduction } from "./lib/session"
 
 /**
- * Auth (public mode) + per-request CSP nonce.
+ * Auth (public mode) + per-request CSP nonce. Runs on the Node.js runtime, so it can
+ * check sessions against the server-side revocation list.
  * COMP_PUBLIC_MODE is read at module load (restart required to toggle).
  */
-const HEX_RADIX = 16
 const PUBLIC_MODE = process.env.COMP_PUBLIC_MODE === "1"
 const AUTH_PASSWORD = process.env.COMP_WEB_AUTH_PASSWORD ?? ""
 
@@ -25,34 +26,6 @@ function isStaticAsset(pathname: string): boolean {
     pathname.endsWith(".png") ||
     pathname.endsWith(".jpg")
   )
-}
-
-function timingSafeEqualStr(a: string, b: string): boolean {
-  if (a.length !== b.length) return false
-  let out = 0
-  for (let i = 0; i < a.length; i++) out |= a.charCodeAt(i) ^ b.charCodeAt(i)
-  return out === 0
-}
-
-async function hmacSha256Hex(secret: string, message: string): Promise<string> {
-  const enc = new TextEncoder()
-  const key = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  )
-  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(message))
-  return [...new Uint8Array(sig)].map((b) => b.toString(HEX_RADIX).padStart(2, "0")).join("")
-}
-
-async function verifySessionValueEdge(value: string, secret: string): Promise<boolean> {
-  const session = parseSessionValue(value)
-  if (!session) return false
-  const expected = await hmacSha256Hex(secret, session.payload)
-  if (!timingSafeEqualStr(session.signature, expected)) return false
-  return isLiveSession(session)
 }
 
 function buildCsp(nonce: string): string {
@@ -88,15 +61,24 @@ function nextWithCsp(request: NextRequest): NextResponse {
 }
 
 /** The response that refuses a request, or null when it is authenticated. */
-async function refuseUnauthenticated(request: NextRequest): Promise<NextResponse | null> {
+function refuseUnauthenticated(request: NextRequest): NextResponse | null {
   if (!AUTH_PASSWORD) {
     return NextResponse.json(
       { ok: false, error: "COMP_WEB_AUTH_PASSWORD is required in public mode" },
       { status: HttpStatus.unavailable },
     )
   }
-  const cookie = request.cookies.get(COOKIE_NAME)
-  if (cookie?.value && (await verifySessionValueEdge(cookie.value, AUTH_PASSWORD))) return null
+  let live = false
+  try {
+    const cookie = request.cookies.get(COOKIE_NAME)
+    live = Boolean(cookie?.value && verifySessionValue(cookie.value))
+  } catch (err) {
+    return NextResponse.json(
+      { ok: false, error: err instanceof Error ? err.message : "Session secret is invalid" },
+      { status: HttpStatus.unavailable },
+    )
+  }
+  if (live) return null
   if (request.nextUrl.pathname.startsWith("/api/")) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized" },
@@ -106,7 +88,7 @@ async function refuseUnauthenticated(request: NextRequest): Promise<NextResponse
   return NextResponse.redirect(new URL("/login", request.url))
 }
 
-export async function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   if (isStaticAsset(pathname)) {
@@ -114,7 +96,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (PUBLIC_MODE && !isPublicPath(pathname)) {
-    const refusal = await refuseUnauthenticated(request)
+    const refusal = refuseUnauthenticated(request)
     if (refusal) return refusal
   }
 

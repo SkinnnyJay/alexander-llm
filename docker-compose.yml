@@ -49,10 +49,13 @@ services:
     environment:
       - COMP_PUBLIC_MODE=1
       - COMP_WEB_AUTH_PASSWORD=${COMP_WEB_AUTH_PASSWORD:?Set COMP_WEB_AUTH_PASSWORD}
+      - COMP_SESSION_SECRET=${COMP_SESSION_SECRET:?Set COMP_SESSION_SECRET}
+      - COMP_DATA_DIR=/data
       - VAULT_PATH=/vault
       - NODE_ENV=production
     volumes:
       - ${VAULT_PATH:-./labwiki/vault}:/vault:ro
+      - web-data:/data
     healthcheck:
       test:
         [
@@ -67,5 +70,6 @@ services:
       start_period: 15s
 
 volumes:
+  web-data:
   redis-data:
   pg-data:

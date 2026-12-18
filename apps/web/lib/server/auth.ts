@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto"
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 import {
   COOKIE_NAME,
   isLiveSession,
@@ -6,13 +6,16 @@ import {
   parseSessionValue,
   sessionPayload,
 } from "../session"
+import { getSessionSecret } from "./session-secret"
+import { isRevoked, revokeSession } from "./session-store"
 
 const SECONDS_PER_DAY = 86_400
-const SESSION_DAYS = 7
+const SESSION_DAYS = 1
+const SESSION_ID_BYTES = 16
 const MAX_AGE_S = SECONDS_PER_DAY * SESSION_DAYS
 const MS_PER_SECOND = 1000
 
-function getSecret(): string {
+function getPassword(): string {
   const pw = process.env.COMP_WEB_AUTH_PASSWORD
   if (!pw) throw new Error("COMP_WEB_AUTH_PASSWORD not set")
   return pw
@@ -35,12 +38,12 @@ function timingSafeHexEqual(a: string, b: string): boolean {
   }
 }
 
-/** Verify raw cookie value `ok|expires|sig` (no Cookie header prefix). */
-export function verifySessionValue(value: string, secret = getSecret()): boolean {
+/** Verify raw cookie value `ok|expires|issuedAt|id|sig`: signature, expiry and revocation. */
+export function verifySessionValue(value: string, secret = getSessionSecret()): boolean {
   const session = parseSessionValue(value)
   if (!session) return false
   if (!timingSafeHexEqual(session.signature, sign(session.payload, secret))) return false
-  return isLiveSession(session)
+  return isLiveSession(session) && !isRevoked(session)
 }
 
 function cookieHeader(value: string, maxAgeSeconds: number): string {
@@ -56,8 +59,10 @@ function cookieHeader(value: string, maxAgeSeconds: number): string {
 }
 
 export function createSessionCookie(): string {
-  const secret = getSecret()
-  const payload = sessionPayload(Date.now() + MAX_AGE_S * MS_PER_SECOND)
+  const secret = getSessionSecret()
+  const now = Date.now()
+  const sessionId = randomBytes(SESSION_ID_BYTES).toString("hex")
+  const payload = sessionPayload(now + MAX_AGE_S * MS_PER_SECOND, now, sessionId)
   return cookieHeader(`${payload}|${sign(payload, secret)}`, MAX_AGE_S)
 }
 
@@ -65,19 +70,34 @@ export function clearSessionCookie(): string {
   return cookieHeader("", 0)
 }
 
-export function verifySessionCookie(cookieHeader: string | null): boolean {
-  if (!cookieHeader) return false
+function sessionValueFromHeader(cookieHeader: string | null): string | null {
+  if (!cookieHeader) return null
   const match = cookieHeader
     .split(";")
     .map((c) => c.trim())
     .find((c) => c.startsWith(`${COOKIE_NAME}=`))
-  if (!match) return false
-  const value = match.slice(COOKIE_NAME.length + 1)
-  return verifySessionValue(value)
+  return match ? match.slice(COOKIE_NAME.length + 1) : null
+}
+
+export function verifySessionCookie(cookieHeader: string | null): boolean {
+  const value = sessionValueFromHeader(cookieHeader)
+  return value ? verifySessionValue(value) : false
+}
+
+/** Logout: revoke the caller's session on the server, if it carries a validly signed one. */
+export function revokeSessionCookie(cookieHeader: string | null): void {
+  const value = sessionValueFromHeader(cookieHeader)
+  const session = value ? parseSessionValue(value) : null
+  if (
+    !(session && timingSafeHexEqual(session.signature, sign(session.payload, getSessionSecret())))
+  ) {
+    return
+  }
+  revokeSession(session)
 }
 
 export function verifyPassword(password: string): boolean {
-  const secret = getSecret()
+  const secret = getPassword()
   if (password.length !== secret.length) return false
   return timingSafeEqual(Buffer.from(password), Buffer.from(secret))
 }
