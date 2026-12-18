@@ -255,6 +255,45 @@ describe("runResearch", () => {
     expect(patchCall?.[0]).toContain("apply-patch.js")
   })
 
+  it("skips patchCommand when no metric was extracted", async () => {
+    writeFileSync(yamlPath, YAML_WITH_PATCH)
+    const runner = makeRunnerMock("no score here")
+
+    await runResearch(
+      {
+        requestId: "00000000-0000-0000-0000-000000000016",
+        requestedAt: "2026-04-05T00:00:00Z",
+        actor: "cli",
+        payload: {
+          researchYamlPath: yamlPath,
+          hostWorkspace: tmpDir,
+          dockerImage: "node:24-bookworm",
+        },
+      },
+      { vault: makeVaultForRun(), config: CONFIG, repoRoot: REPO_ROOT, runner },
+    )
+
+    expect(runner.exec).toHaveBeenCalledTimes(1)
+  })
+
+  it("rejects a docker image that docker would parse as a flag", async () => {
+    writeFileSync(yamlPath, YAML_WITH_PATCH)
+    const runner = makeRunnerMock("score=5.0")
+
+    const result = await runResearch(
+      {
+        requestId: "00000000-0000-0000-0000-000000000017",
+        requestedAt: "2026-04-05T00:00:00Z",
+        actor: "cli",
+        payload: { researchYamlPath: yamlPath, hostWorkspace: tmpDir, dockerImage: "--privileged" },
+      },
+      { vault: makeVaultForRun(), config: CONFIG, repoRoot: REPO_ROOT, runner },
+    )
+
+    expect(result.ok).toBe(false)
+    expect(runner.exec).not.toHaveBeenCalled()
+  })
+
   it("skips patchCommand on discard decision", async () => {
     const yaml = YAML_WITH_PATCH.replace("baselineMetric: 10", "baselineMetric: 1")
     writeFileSync(yamlPath, yaml)

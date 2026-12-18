@@ -8,7 +8,7 @@ import {
   ServiceOutputSchema,
   VaultPageKindSchema,
 } from "@alexander-llm/contracts"
-import type { AppError } from "@alexander-llm/errors"
+import { type AppError, createError, ErrorCodes, ErrorKinds } from "@alexander-llm/errors"
 import { z } from "zod"
 import { assertActor } from "../policy"
 import type { LlmPort, RunnerPort, VaultPort } from "../ports"
@@ -19,13 +19,15 @@ import { extractMetric, JudgeDecisionSchema, judgeRun } from "./research/judge"
 import { buildRunPage, journalRun, type RunPage, type RunRecord } from "./research/record"
 
 const DEFAULT_IMAGE = "node:24-bookworm"
+const IMAGE_REFERENCE = /^[a-zA-Z0-9][a-zA-Z0-9._/:@-]*$/
 const RUN_ID_CHARS = 8
 const STDOUT_TAIL_CHARS = 4000
 
 const RunResearchPayloadSchema = z.object({
   researchYamlPath: z.string().min(1),
   hostWorkspace: z.string().min(1),
-  dockerImage: z.string().default(DEFAULT_IMAGE),
+  // A leading "-" would make `docker run` parse the image as a flag.
+  dockerImage: z.string().regex(IMAGE_REFERENCE).default(DEFAULT_IMAGE),
 })
 
 export const RunResearchInputSchema = ServiceInputSchema(RunResearchPayloadSchema)
@@ -89,7 +91,7 @@ async function applyPatch(
   runner: RunnerPort | undefined,
 ): Promise<string[] | null> {
   const patch = record.config.patchCommand
-  if (record.judgement.decision !== JudgeDecisionSchema.enum.keep || !patch) return null
+  if (!record.accepted || !patch) return null
   try {
     await execDocker(dockerCommand({ ...workspace, writable: true }, patch), runner)
     return patch
@@ -165,6 +167,14 @@ export async function runResearch(
   const start = Date.now()
   assertActor(input.actor)
 
+  if (!IMAGE_REFERENCE.test(input.payload.dockerImage)) {
+    const message = `Invalid docker image: ${input.payload.dockerImage}`
+    return errorResponse(
+      input,
+      start,
+      createError(ErrorCodes.INVALID_INPUT, ErrorKinds.domain, message),
+    )
+  }
   const loaded = loadResearchConfig(input.payload.researchYamlPath)
   if (isFailure(loaded)) return errorResponse(input, start, loaded.error)
   const { config } = loaded
