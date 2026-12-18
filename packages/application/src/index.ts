@@ -1,4 +1,3 @@
-export { RUNNER_DEFAULT_TIMEOUT_MS } from "./constants"
 export { execRunner } from "./exec-runner"
 export { assertActor } from "./policy"
 export type {
@@ -61,9 +60,6 @@ export {
   searchKnowledge,
 } from "./use-cases/search-knowledge"
 export {
-  computeOverlap,
-  deterministicVerdict,
-  extractTerms,
   VerifyAnswerInputSchema,
   VerifyAnswerOutputSchema,
   VerifyVerdictSchema,
