@@ -44,9 +44,9 @@ export default function Dashboard() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Compendium</h1>
           <p className="text-zinc-400 text-sm mt-1">
-            Compile your knowledge — search the wiki and inspect git activity on{" "}
+            Search the wiki and see git activity for the vault at{" "}
             <code className="text-amber-200/90">VAULT_PATH</code>. Ingest and compile run from the
-            CLI; this UI observes the vault.
+            CLI. This page only reads the vault.
           </p>
         </div>
         <SiteNav current="dashboard" />

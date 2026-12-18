@@ -13,7 +13,7 @@ function RunFromCli() {
         pnpm compendium research -c research.yaml -w /path/to/workspace
       </code>
       <p className={CAPTION_TEXT}>
-        Fixture: <code className="text-zinc-400">fixtures/labwiki-mini-repo/</code> — see{" "}
+        Fixture: <code className="text-zinc-400">fixtures/labwiki-mini-repo/</code>. See{" "}
         <Link href="/vault" className="text-amber-400 hover:underline">
           Vault
         </Link>{" "}
@@ -30,8 +30,8 @@ export default function ResearchPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">LabWiki</h1>
           <p className="text-zinc-400 text-sm mt-1">
-            Hypothesis → experiment → measure → judge → knowledge. Runs live in Docker; results land
-            in the vault.
+            LabWiki turns a hypothesis into an experiment, measures it and has a judge decide what
+            becomes knowledge. Runs happen in Docker and results are written to the vault.
           </p>
         </div>
         <SiteNav current="research" />
