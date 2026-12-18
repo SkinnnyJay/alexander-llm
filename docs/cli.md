@@ -50,7 +50,7 @@ Script names follow `verb:target` (`setup:vault`, `check:licenses`, `build:web`)
 
 | Script                                                                  | What it does                                                                                                       |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `pnpm run bootstrap`                                                    | Install, set up PDF tools, create the vault, build. Use `pnpm run`: `pnpm setup` is a pnpm command of its own      |
+| `pnpm run bootstrap`                                                    | Install, set up PDF tools, create the vault, type-check. Use `pnpm run`: `pnpm setup` is a pnpm command of its own |
 | `pnpm setup:cli-tools`                                                  | Install MarkItDown and PyMuPDF into `.venv`; on macOS with Homebrew, also Poppler, Tesseract and Pandoc if missing |
 | `pnpm setup:vault`                                                      | Create the vault                                                                                                   |
 | `pnpm dev`, `pnpm build:web`, `pnpm start:web`, `pnpm start:web:public` | Web dashboard                                                                                                      |
