@@ -1,10 +1,12 @@
 import { createHmac } from "node:crypto"
 import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { createLogger } from "@alexander-llm/logging"
 import type { SessionParts } from "../session"
 import { UTF8 } from "./encoding"
 import { ensureDataDir, getSessionSecret } from "./session-secret"
 
+const logger = createLogger("web:session-store")
 const STATE_FILE = "sessions.json"
 
 interface SessionState {
@@ -41,7 +43,9 @@ function readState(path: string): SessionState | undefined {
     cache = { path, mtimeMs, state }
     return state
   } catch {
-    return undefined
+    // Unreadable revocation state must not revive logged-out sessions: revoke them all.
+    logger.error({ path }, "session state is corrupt; revoking all existing sessions")
+    return { fingerprint: "", notBefore: Date.now(), revoked: {} }
   }
 }
 

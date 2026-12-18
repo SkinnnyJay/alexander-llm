@@ -36,6 +36,16 @@ export function clientRateLimitKey(req: NextRequest): string {
   return address ? `addr:${address}` : "anon"
 }
 
+/** Where a login attempt came from: the trusted proxy header or the socket address. */
+export function loginAttemptKey(req: NextRequest): string {
+  if (process.env.COMP_TRUST_PROXY === "1") {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    if (ip) return `ip:${ip}`
+  }
+  const address = stampedClientAddress(req.headers)
+  return address ? `addr:${address}` : "anon"
+}
+
 /**
  * Apply rate limiting for public-mode API routes.
  * Returns a 429 response if limit exceeded, or null if allowed.

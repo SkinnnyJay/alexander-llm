@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { HttpStatus } from "./lib/http"
-import { verifySessionValue } from "./lib/server/auth"
+import { MIN_PUBLIC_PASSWORD_CHARS, verifySessionValue } from "./lib/server/auth"
 import { COOKIE_NAME, isProduction } from "./lib/session"
 
 /**
@@ -96,6 +96,15 @@ function refuseUnauthenticated(request: NextRequest): NextResponse | null {
   if (!AUTH_PASSWORD) {
     return NextResponse.json(
       { ok: false, error: "COMP_WEB_AUTH_PASSWORD is required in public mode" },
+      { status: HttpStatus.unavailable },
+    )
+  }
+  if (AUTH_PASSWORD.length < MIN_PUBLIC_PASSWORD_CHARS) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `COMP_WEB_AUTH_PASSWORD must be at least ${MIN_PUBLIC_PASSWORD_CHARS} characters in public mode`,
+      },
       { status: HttpStatus.unavailable },
     )
   }

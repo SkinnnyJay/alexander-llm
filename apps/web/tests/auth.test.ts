@@ -140,3 +140,13 @@ describe("auth", () => {
     })
   })
 })
+
+describe("verifyPassword with other lengths", () => {
+  it("rejects shorter and longer guesses without leaking length", () => {
+    vi.stubEnv("COMP_WEB_AUTH_PASSWORD", "twelve-chars!")
+    expect(verifyPassword("twelve-chars")).toBe(false)
+    expect(verifyPassword("twelve-chars!!")).toBe(false)
+    expect(verifyPassword("twelve-chars!")).toBe(true)
+    vi.unstubAllEnvs()
+  })
+})

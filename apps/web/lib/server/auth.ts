@@ -15,9 +15,16 @@ const SESSION_ID_BYTES = 16
 const MAX_AGE_S = SECONDS_PER_DAY * SESSION_DAYS
 const MS_PER_SECOND = 1000
 
+export const MIN_PUBLIC_PASSWORD_CHARS = 12
+
 function getPassword(): string {
   const pw = process.env.COMP_WEB_AUTH_PASSWORD
   if (!pw) throw new Error("COMP_WEB_AUTH_PASSWORD not set")
+  if (isPublicMode() && pw.length < MIN_PUBLIC_PASSWORD_CHARS) {
+    throw new Error(
+      `COMP_WEB_AUTH_PASSWORD must be at least ${MIN_PUBLIC_PASSWORD_CHARS} characters in public mode`,
+    )
+  }
   return pw
 }
 
@@ -98,8 +105,9 @@ export function revokeSessionCookie(cookieHeader: string | null): void {
 
 export function verifyPassword(password: string): boolean {
   const secret = getPassword()
-  if (password.length !== secret.length) return false
-  return timingSafeEqual(Buffer.from(password), Buffer.from(secret))
+  // Digests have equal length whatever the input, so timing does not reveal the length.
+  const digest = (value: string) => createHmac("sha256", "password").update(value).digest()
+  return timingSafeEqual(digest(password), digest(secret))
 }
 
 export { COOKIE_NAME }
