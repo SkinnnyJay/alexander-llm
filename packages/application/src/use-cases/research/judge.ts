@@ -1,4 +1,5 @@
 import type { ResearchConfig } from "@alexander-llm/contracts"
+import { escapePromptDelimiters } from "@alexander-llm/domain"
 import { z } from "zod"
 import type { LlmPort } from "../../ports"
 
@@ -44,17 +45,28 @@ function deterministicJudge(metric: number | null, config: ResearchConfig): Judg
   return { decision, rationale }
 }
 
-async function askJudge(llm: LlmPort, user: string, fallback: Judgement): Promise<Judgement> {
+async function askJudge(
+  llm: LlmPort,
+  user: string,
+  fallback: Judgement,
+  metricDecides: boolean,
+): Promise<Judgement> {
   const raw = await llm.completeText({ role: "judge", system: DEFAULT_JUDGE, user })
   const json = raw.match(/\{[\s\S]*\}/)?.[0]
   if (!json) return fallback
   const reply = JSON.parse(json) as { decision?: string; rationale?: string }
   const decision = JudgeDecisionSchema.safeParse(reply.decision)
   if (!decision.success) return fallback
-  return { decision: decision.data, rationale: reply.rationale ?? fallback.rationale }
+  return {
+    decision: metricDecides ? fallback.decision : decision.data,
+    rationale: reply.rationale ?? fallback.rationale,
+  }
 }
 
-/** The LLM judge overrides the deterministic one only when it returns a usable decision. */
+/**
+ * With a baseline the metric decides and the model only words the rationale, since the run
+ * output it reads is untrusted. Without one the model's usable decision stands.
+ */
 export async function judgeRun(
   run: { metric: number | null; output: string; config: ResearchConfig },
   llm: LlmPort | undefined,
@@ -63,13 +75,14 @@ export async function judgeRun(
   const fallback = deterministicJudge(metric, config)
   if (metric === null || !llm) return fallback
   try {
-    const user = `<run-output>\n${JSON.stringify({
+    const payload = JSON.stringify({
       metric,
       baseline: config.baselineMetric ?? null,
       better: config.better,
       stdoutTail: output.slice(-OUTPUT_TAIL_CHARS),
-    })}\n</run-output>`
-    return await askJudge(llm, user, fallback)
+    })
+    const user = `<run-output>\n${escapePromptDelimiters(payload)}\n</run-output>`
+    return await askJudge(llm, user, fallback, config.baselineMetric !== undefined)
   } catch {
     return fallback
   }

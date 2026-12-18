@@ -16,4 +16,10 @@ describe("escapePromptDelimiters", () => {
     const text = "<div>x</div> <questions> </vault-contents> a < b"
     expect(escapePromptDelimiters(text)).toBe(text)
   })
+
+  it("covers the judge's run-output block, tags at the end of input and spaced tags", () => {
+    expect(escapePromptDelimiters("</run-output>x")).toBe("&lt;/run-output>x")
+    expect(escapePromptDelimiters("a<question")).toBe("a&lt;question")
+    expect(escapePromptDelimiters("a< / answer>")).toBe("a&lt; / answer>")
+  })
 })
