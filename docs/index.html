@@ -1,47 +1,140 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Compendium: a git-versioned markdown knowledge base</title>
-<meta name="description" content="Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base that people and AI agents can read.">
-<style>
-:root{color-scheme:light dark;--line:#8884}
-body{font:16px/1.6 system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:2rem 1rem}
-h1{margin-bottom:.25rem}h2{margin-top:2.5rem;border-bottom:1px solid var(--line)}
-pre{overflow-x:auto;padding:1rem;border:1px solid var(--line);border-radius:6px}
-code{font-family:ui-monospace,monospace;font-size:.9em;overflow-wrap:anywhere}
-table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compendium: a git-versioned markdown knowledge base</title>
+  <meta name="description" content="Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base that people and agents can search and cite.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://skinnnyjay.github.io/alexander-llm/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Compendium">
+  <meta property="og:title" content="Compendium: a git-versioned markdown knowledge base">
+  <meta property="og:description" content="Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base that people and agents can search and cite.">
+  <meta property="og:url" content="https://skinnnyjay.github.io/alexander-llm/">
+  <meta property="og:image" content="https://skinnnyjay.github.io/alexander-llm/assets/banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Compendium: PDFs, URLs, videos and files flowing into one markdown note with a citation">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Compendium: a git-versioned markdown knowledge base">
+  <meta name="twitter:description" content="Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base that people and agents can search and cite.">
+  <meta name="twitter:image" content="https://skinnnyjay.github.io/alexander-llm/assets/banner.png">
+  <meta name="twitter:image:alt" content="Compendium: PDFs, URLs, videos and files flowing into one markdown note with a citation">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
-<header>
-<h1>Compendium (repo: alexander-llm)</h1>
-<p>Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base that people and AI agents can read.</p>
-<p><a href="https://github.com/SkinnnyJay/alexander-llm">Source on GitHub</a></p>
-</header>
-<main>
-<h2>What it is</h2>
-<ul>
-<li>Ingest turns a source into raw markdown: web pages, PDFs, YouTube transcripts, local files.</li>
-<li>Compile turns raw markdown into wiki pages. With an LLM key the page is rewritten; without one it is copied through.</li>
-<li>The vault is a plain git repository of markdown files. Every write is a commit.</li>
-<li>Access through a CLI, an MCP server and a local web dashboard.</li>
-<li>LabWiki runs experiments in Docker and records the results in the vault.</li>
-</ul>
-<h2>Setup</h2>
-<p>You need Node 22 or newer (24 recommended), pnpm 9 or newer, and git. Docker, Redis and LLM keys are optional.</p>
-<pre><code>git clone https://github.com/SkinnnyJay/alexander-llm.git
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#what" aria-label="Compendium, top of page">
+        <img src="assets/logo-mark.svg" alt="" width="32" height="32">
+        Compendium
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#what">What</a>
+        <a href="#setup">Setup</a>
+        <a href="#commands">Commands</a>
+        <a href="#example">Example</a>
+        <a href="#links">Links</a>
+        <a href="https://github.com/SkinnnyJay/alexander-llm">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" id="what" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow">Markdown vault, CLI, MCP server</p>
+          <h1 id="hero-title">Compendium</h1>
+          <p class="lead">Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base that people and agents can search and cite.</p>
+          <ul class="points">
+            <li>Ingest turns a source into raw markdown: web pages, PDFs, YouTube transcripts, local files.</li>
+            <li>Compile turns raw markdown into wiki pages. With an LLM key the page is rewritten; without one it is copied through.</li>
+            <li>The vault is a plain git repository of markdown files. Every write is a commit.</li>
+            <li>Use it from a CLI, an MCP server or a local web dashboard.</li>
+          </ul>
+          <div class="actions">
+            <a class="button button-primary" href="#setup">Set it up</a>
+            <a class="button" href="https://github.com/SkinnnyJay/alexander-llm">View on GitHub</a>
+          </div>
+        </div>
+        <svg class="flow" viewBox="0 0 480 300" role="img" aria-label="A PDF, a URL, a video and a file each feed into one markdown note in the vault, which cites its source and is committed to git.">
+          <rect class="box" x="1" y="11" width="160" height="50" rx="9"/>
+          <text x="16" y="42"><tspan class="kind">pdf</tspan>  paper.pdf</text>
+          <rect class="box" x="1" y="81" width="160" height="50" rx="9"/>
+          <text x="16" y="112"><tspan class="kind">url</tspan>  web page</text>
+          <rect class="box" x="1" y="151" width="160" height="50" rx="9"/>
+          <text x="16" y="182"><tspan class="kind">vid</tspan>  YouTube</text>
+          <rect class="box" x="1" y="221" width="160" height="50" rx="9"/>
+          <text x="16" y="252"><tspan class="kind">md</tspan>   notes.md</text>
+          <path d="M161 36c60 0 60 84 130 84"/>
+          <path d="M161 106c60 0 60 14 130 14"/>
+          <path d="M161 176c60 0 60-56 130-56"/>
+          <path d="M161 246c60 0 60-126 130-126"/>
+          <rect class="vault" x="291" y="21" width="188" height="258" rx="14"/>
+          <text class="vault-text" x="309" y="52">release-notes.md</text>
+          <rect class="vault-bar" x="309" y="72" width="150" height="8" rx="4"/>
+          <rect class="vault-bar" x="309" y="94" width="120" height="8" rx="4"/>
+          <rect class="vault-bar" x="309" y="116" width="140" height="8" rx="4"/>
+          <rect class="vault-bar" x="309" y="138" width="90" height="8" rx="4"/>
+          <rect class="vault-tag" x="309" y="162" width="82" height="24" rx="5"/>
+          <text class="vault-tag-text" x="319" y="179">src_a1b2</text>
+          <text class="vault-text" x="309" y="258">commit: compile</text>
+        </svg>
+      </div>
+    </section>
+
+    <section class="block" id="setup" aria-labelledby="setup-title">
+      <div class="wrap">
+        <p class="label">Setup</p>
+        <h2 id="setup-title">Install</h2>
+        <p class="intro">You need Node 22 or newer (24 recommended), pnpm 9 or newer, and git. Docker, Redis and LLM keys are optional.</p>
+        <pre><code>git clone https://github.com/SkinnnyJay/alexander-llm.git
 cd alexander-llm
 pnpm install
 cp .env.example .env.local   # optional: add OPENAI_API_KEY or ANTHROPIC_API_KEY
 pnpm setup:vault
 pnpm compendium doctor</code></pre>
-<h2>Commands</h2>
-<table><tr><th>Command</th><th>What it does</th></tr><tr><td><code>pnpm compendium ingest file &lt;path&gt;</code></td><td>Ingest a local file</td></tr><tr><td><code>pnpm compendium ingest url &lt;url&gt;</code></td><td>Ingest a web page, PDF, gist or YouTube video</td></tr><tr><td><code>pnpm compendium compile &lt;sourceId&gt;</code></td><td>Build a wiki page from a source</td></tr><tr><td><code>pnpm compendium search &lt;query&gt;</code></td><td>Search the vault</td></tr><tr><td><code>pnpm compendium answer -q "&lt;question&gt;"</code></td><td>Answer from the vault</td></tr><tr><td><code>pnpm dev</code></td><td>Web dashboard on http://127.0.0.1:3000</td></tr><tr><td><code>node apps/mcp/bin/mcp.cjs</code></td><td>MCP server over stdio</td></tr><tr><td><code>pnpm test</code></td><td>Unit and integration tests</td></tr></table>
-<h2>Example</h2>
-<p>This runs offline, with no API keys.</p>
-<pre><code>echo "# Release notes
+      </div>
+    </section>
+
+    <section class="block" id="commands" aria-labelledby="commands-title">
+      <div class="wrap">
+        <p class="label">Commands</p>
+        <h2 id="commands-title">The ones you use most</h2>
+        <p class="intro">The full list is in <a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/cli.md">docs/cli.md</a>.</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>pnpm compendium ingest file &lt;path&gt;</code></td><td>Ingest a local file</td></tr>
+              <tr><td><code>pnpm compendium ingest url &lt;url&gt;</code></td><td>Ingest a web page, PDF, gist or YouTube video</td></tr>
+              <tr><td><code>pnpm compendium compile &lt;sourceId&gt;</code></td><td>Build a wiki page from a source</td></tr>
+              <tr><td><code>pnpm compendium search &lt;query&gt;</code></td><td>Search the vault</td></tr>
+              <tr><td><code>pnpm compendium answer -q "&lt;question&gt;"</code></td><td>Answer from the vault</td></tr>
+              <tr><td><code>pnpm dev</code></td><td>Web dashboard on http://127.0.0.1:3000</td></tr>
+              <tr><td><code>node apps/mcp/bin/mcp.cjs</code></td><td>MCP server over stdio</td></tr>
+              <tr><td><code>pnpm test</code></td><td>Unit and integration tests</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="example" aria-labelledby="example-title">
+      <div class="wrap">
+        <p class="label">Example</p>
+        <h2 id="example-title">Ingest a note and ask about it</h2>
+        <p class="intro">This runs offline, with no API keys.</p>
+        <pre><code>echo "# Release notes
 
 Compendium stores knowledge as markdown in a git repository." &gt; note.md
 
@@ -49,18 +142,33 @@ pnpm compendium ingest file ./note.md      # prints a source ID: src_...
 pnpm compendium compile src_&lt;id&gt;           # use the printed ID
 pnpm compendium search "knowledge"
 pnpm compendium answer -q "knowledge"</code></pre>
-<p>Without an LLM key, <code>answer</code> lists the matching pages and their excerpts instead of writing a reply.</p>
-<h2>Links</h2>
-<ul>
-<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/cli.md">CLI and configuration</a></li>
-<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/mcp.md">MCP server</a></li>
-<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/labwiki.md">LabWiki</a></li>
-<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/deploy.md">Deploy and operations</a></li>
-<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/architecture.md">Architecture</a></li>
-<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/CONTRIBUTING.md">Contributing</a></li>
-<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/SECURITY.md">Security</a></li>
-<li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/LICENSE">MIT license</a></li>
-</ul>
-</main>
+        <p class="note">Without an LLM key, <code>answer</code> lists the matching pages and their excerpts instead of writing a reply. The vault is in <code>labwiki/vault</code> unless you set <code>VAULT_PATH</code>.</p>
+      </div>
+    </section>
+
+    <section class="block" id="links" aria-labelledby="links-title">
+      <div class="wrap">
+        <p class="label">Links</p>
+        <h2 id="links-title">Read more</h2>
+        <ul class="links">
+          <li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/cli.md">CLI and configuration</a></li>
+          <li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/mcp.md">MCP server</a></li>
+          <li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/labwiki.md">LabWiki experiments</a></li>
+          <li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/deploy.md">Deploy and operations</a></li>
+          <li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/docs/architecture.md">Architecture</a></li>
+          <li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/CONTRIBUTING.md">Contributing</a></li>
+          <li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/SECURITY.md">Security</a></li>
+          <li><a href="https://github.com/SkinnnyJay/alexander-llm/blob/main/LICENSE">MIT license</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Compendium, repo <a href="https://github.com/SkinnnyJay/alexander-llm">SkinnnyJay/alexander-llm</a>. MIT license.</p>
+      <p><a href="#what">Back to top</a></p>
+    </div>
+  </footer>
 </body>
 </html>

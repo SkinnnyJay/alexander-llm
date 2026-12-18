@@ -1,5 +1,9 @@
 # Compendium (repo: alexander-llm)
 
+<p align="center">
+  <a href="https://skinnnyjay.github.io/alexander-llm/"><img src="docs/assets/banner.png" alt="Compendium: PDFs, URLs, videos and files flowing into one markdown note with a citation" width="720"></a>
+</p>
+
 Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base that people and AI agents can read.
 
 ## What it is
@@ -61,6 +65,7 @@ The vault is in `labwiki/vault` unless you set `VAULT_PATH`.
 
 ## Links
 
+- [Project page](https://skinnnyjay.github.io/alexander-llm/)
 - Docs: [CLI and configuration](docs/cli.md), [MCP server](docs/mcp.md), [LabWiki](docs/labwiki.md), [Deploy and operations](docs/deploy.md), [Architecture](docs/architecture.md)
 - [Contributing](CONTRIBUTING.md) and [Code of conduct](CODE_OF_CONDUCT.md)
 - [Security](SECURITY.md)
