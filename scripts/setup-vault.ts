@@ -28,17 +28,17 @@ const SYSTEM_FILES: Record<string, string> = {
   "system/AGENTS.md": "# Agents\n\nAgent instructions go here.\n",
   "system/SCHEMA.md": `# Schema
 
-Dual-citizen vault conventions (markdown + git is truth).
+How this vault is laid out. The markdown files and their git history are the source of truth.
 
 ## Paths
-- \`raw/<sourceId>.md\` — ingested sources
-- \`wiki/<kind>/<pageId>.md\` — compiled pages (LLM or passthrough)
-- \`system/\` — index, journal, sources, this file
+- \`raw/<sourceId>.md\`: ingested sources
+- \`wiki/<kind>/<pageId>.md\`: compiled pages, written by an LLM or copied from the source
+- \`system/\`: index, journal, sources and this file
 
 ## Page frontmatter (wiki)
 - \`status\`: draft | compiled | verified | stale
-- \`compileMode\`: llm | passthrough (optional on older pages; set by current compilers)
-- \`claimIds\`: always [] until claim extraction ships
+- \`compileMode\`: llm | passthrough (missing on older pages)
+- \`claimIds\`: always an empty list for now
 - \`sourceIds\`: provenance to raw sources
 `,
   ".gitignore": "*.lock\n.DS_Store\ntmp/\n",
