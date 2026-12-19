@@ -1,5 +1,6 @@
 import { useRouter } from "next/navigation"
 import { type FormEvent, useState } from "react"
+import { loginErrorMessage } from "@/lib/login-error"
 
 export function useLogin() {
   const [password, setPassword] = useState("")
@@ -21,7 +22,7 @@ export function useLogin() {
         router.push("/")
         router.refresh()
       } else {
-        setError("Invalid password")
+        setError(loginErrorMessage(res.status))
       }
     } catch {
       setError("Network error")

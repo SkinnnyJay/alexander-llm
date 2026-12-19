@@ -2,7 +2,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 const VARIANT_CLASSES = {
-  default: "bg-amber-600 text-white hover:bg-amber-500 px-4 py-2",
+  default: "bg-amber-600 text-zinc-950 hover:bg-amber-500 px-4 py-2",
   secondary: "bg-zinc-800 text-zinc-100 hover:bg-zinc-700 px-4 py-2",
   outline: "border border-zinc-700 bg-transparent hover:bg-zinc-800/80 px-4 py-2",
   ghost: "hover:bg-zinc-800/60 px-3 py-1.5",

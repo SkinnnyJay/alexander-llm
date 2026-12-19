@@ -1,6 +1,8 @@
 "use client"
 
+import Link from "next/link"
 import { PlainButton } from "@/components/ui/plain-button"
+import { vaultFileHref } from "@/lib/vault-link"
 import { Panel } from "./panel"
 import { type Hit, useWikiSearch } from "./use-wiki-search"
 
@@ -9,8 +11,13 @@ function SearchResults({ hits }: { hits: Hit[] }) {
     <ul className="mt-4 space-y-3" aria-label="Search results">
       {hits.map((h) => (
         <li key={h.vaultPath} className="text-sm border-b border-zinc-800 pb-3">
-          <div className="font-medium text-zinc-200">{h.title}</div>
-          <div className="text-xs text-zinc-500 font-mono">{h.vaultPath}</div>
+          <Link
+            href={vaultFileHref(h.vaultPath)}
+            className="font-medium text-amber-300 hover:text-amber-200 hover:underline"
+          >
+            {h.title}
+          </Link>
+          <div className="text-xs text-zinc-400 font-mono">{h.vaultPath}</div>
           <div className="text-zinc-400 mt-1">{h.snippet}</div>
         </li>
       ))}
@@ -35,15 +42,14 @@ export function SearchPanel() {
         <PlainButton
           onClick={() => void runSearch()}
           disabled={loading}
-          className="rounded-lg bg-amber-600 hover:bg-amber-500 px-4 py-2 text-sm font-medium disabled:opacity-50"
-          aria-label="Run search"
+          className="rounded-lg bg-amber-600 text-zinc-950 hover:bg-amber-500 px-4 py-2 text-sm font-medium disabled:opacity-50"
         >
-          {loading ? "…" : "Search"}
+          {loading ? "Searching…" : "Search"}
         </PlainButton>
       </search>
       {err && <p className="text-red-400 text-sm mt-2">{err}</p>}
       {searched && hits.length === 0 && !err && (
-        <p className="text-sm text-zinc-500 mt-3">No results for &ldquo;{query}&rdquo;</p>
+        <p className="text-sm text-zinc-400 mt-3">No results for &ldquo;{query}&rdquo;</p>
       )}
       <SearchResults hits={hits} />
     </Panel>

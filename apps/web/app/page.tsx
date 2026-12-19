@@ -1,10 +1,11 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useEffect, useState } from "react"
+import { ActivityError } from "@/components/dashboard/activity-error"
 import { EmptyVault } from "@/components/dashboard/empty-vault"
 import { Panel } from "@/components/dashboard/panel"
 import { SearchPanel } from "@/components/dashboard/search-panel"
+import { ActivityStatus, type Day, useGitActivity } from "@/components/dashboard/use-git-activity"
 import { SiteNav } from "@/components/site-nav"
 import { VaultActivityCalendar } from "@/components/vault-activity-calendar"
 import { HISTORY_DAYS, VaultActivityChart } from "@/components/vault-activity-chart"
@@ -15,28 +16,29 @@ const VaultCommitGraph = dynamic(
   { ssr: false, loading: () => <p className={MUTED_TEXT}>Loading commit graph…</p> },
 )
 
-type Day = { date: string; count: number }
+function ActivityPanels({ series }: { series: Day[] }) {
+  return (
+    <>
+      <Panel
+        title="Commits per day"
+        caption={`Last ${Math.min(HISTORY_DAYS, series.length)} days with activity.`}
+      >
+        <VaultActivityChart series={series} />
+      </Panel>
 
-function useGitActivity(): Day[] {
-  const [series, setSeries] = useState<Day[]>([])
+      <Panel title="Activity calendar" caption="Vault changes grouped by day.">
+        <VaultActivityCalendar series={series} />
+      </Panel>
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const res = await fetch("/api/git-activity")
-        const json = (await res.json()) as { ok: boolean; data?: { series: Day[] } }
-        if (json.ok && json.data) setSeries(json.data.series)
-      } catch {
-        // The dashboard shows its empty state when there is no activity data.
-      }
-    })()
-  }, [])
-
-  return series
+      <Panel title="Commit graph" caption="How the vault's history branches and merges.">
+        <VaultCommitGraph />
+      </Panel>
+    </>
+  )
 }
 
 export default function Dashboard() {
-  const series = useGitActivity()
+  const { state, retry } = useGitActivity()
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-8">
@@ -53,27 +55,14 @@ export default function Dashboard() {
       </header>
 
       <main className="max-w-5xl mx-auto flex flex-col gap-10">
-        {series.length === 0 && <EmptyVault />}
-
-        <Panel
-          title="Commits per day (chart)"
-          caption={<>Last {Math.min(HISTORY_DAYS, series.length)} days with data (Recharts).</>}
-        >
-          <VaultActivityChart series={series} />
-        </Panel>
-
-        <Panel
-          title="Activity calendar"
-          caption="Local git log aggregated by day (react-activity-calendar)."
-        >
-          <VaultActivityCalendar series={series} />
-        </Panel>
-
-        <Panel title="Commit graph" caption="DAG from vault git log (commit-graph).">
-          <VaultCommitGraph />
-        </Panel>
-
         <SearchPanel />
+        {state.status === ActivityStatus.error && (
+          <ActivityError message={state.message} onRetry={retry} />
+        )}
+        {state.status === ActivityStatus.ready && state.series.length === 0 && <EmptyVault />}
+        {state.status === ActivityStatus.ready && state.series.length > 0 && (
+          <ActivityPanels series={state.series} />
+        )}
       </main>
     </div>
   )

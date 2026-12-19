@@ -21,7 +21,7 @@ export function FileList({ paths }: { paths: string[] }) {
     .sort()
     .map((top) => (
       <div key={top} className="mb-4 last:mb-0">
-        <div className="sticky top-0 bg-zinc-900/95 py-1 text-xs font-medium uppercase tracking-wide text-zinc-500">
+        <div className="sticky top-0 bg-zinc-900/95 py-1 text-xs font-medium uppercase tracking-wide text-zinc-400">
           {top}/
         </div>
         <ul className="mt-1 space-y-0.5">
