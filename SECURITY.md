@@ -30,7 +30,7 @@ LabWiki `research.yaml` files run commands in Docker with a host directory mount
 - Never commit `.env`, `.env.local`, or API keys
 - Use `.env.example` as the template only
 - Rotate keys if they were ever committed or shared
-- CI runs `pnpm audit --audit-level=high --prod` and gitleaks
+- Run `pnpm audit --audit-level=high --prod` and gitleaks before a release
 
 ## Content and providers
 

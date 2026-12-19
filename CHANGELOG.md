@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-18
+
+### Added
+
+- Ingest web pages, PDFs, YouTube transcripts and local files into a git-versioned markdown vault
+- Compile sources into wiki pages, with an OpenAI or Anthropic key or as a plain copy without one
+- Search, answer, verify, debate, watchlists and vault repair from the CLI, most of them also over MCP
+- Web dashboard with search, activity, vault browser, with an optional password-protected public mode
+- LabWiki research loop that runs experiments in Docker and records the results in the vault
+- Optional Redis-backed compile worker
+- `doctor` and `onboard` commands, and vault backup to a git bundle
+
 ### Changed
 
 - LabWiki containers now run with `--network none`, `--memory 1g`, `--pids-limit 256`, `--cap-drop ALL` and `no-new-privileges`
@@ -32,14 +44,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rate-limit by a verified session cookie only, so a forged cookie no longer gets its own bucket
 - Honor `rediss://` TLS, usernames and percent-encoded passwords in the Redis URL
 
-## [0.1.0] - 2026-04-05
-
-### Added
-
-- Ingest web pages, PDFs, YouTube transcripts and local files into a git-versioned markdown vault
-- Compile sources into wiki pages, with an OpenAI or Anthropic key or as a plain copy without one
-- Search, answer, verify, debate, watchlists and vault repair from the CLI, most of them also over MCP
-- Web dashboard with search, activity, vault browser, with an optional password-protected public mode
-- LabWiki research loop that runs experiments in Docker and records the results in the vault
-- Optional Redis-backed compile worker
-- `doctor` and `onboard` commands, and vault backup to a git bundle
+[Unreleased]: https://github.com/SkinnnyJay/alexander-llm/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/SkinnnyJay/alexander-llm/releases/tag/v0.1.0

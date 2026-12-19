@@ -1,6 +1,6 @@
 # Contributing
 
-Issues and pull requests are welcome. Pull requests need a green CI run and are reviewed by the code owner. For anything large, open an issue first. By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
+Issues and pull requests are welcome. Pull requests need `pnpm lint`, `pnpm typecheck` and `pnpm test` to pass locally and are reviewed by the code owner. For anything large, open an issue first. By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Prerequisites
 
