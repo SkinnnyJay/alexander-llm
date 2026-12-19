@@ -59,7 +59,7 @@
     "vitest": "^4.1.11"
   },
   "dependencies": {
-    "dotenv": "^17.4.2",
+    "dotenv": "^18.0.10",
     "simple-git": "^4.0.1"
   },
   "pnpm": {
