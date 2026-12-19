@@ -32,6 +32,6 @@
     "@alexander-llm/workers": "workspace:*",
     "bullmq": "^5.81.3",
     "dotenv": "^17.4.2",
-    "tsx": "^4.23.12"
+    "tsx": "^4.23.16"
   }
 }
