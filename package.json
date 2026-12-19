@@ -55,7 +55,7 @@
     "lighthouse": "^13.4.1",
     "tsx": "^4.23.12",
     "typescript": "^5.9.3",
-    "vite": "^8.2.2",
+    "vite": "^8.2.6",
     "vitest": "^4.1.11"
   },
   "dependencies": {
