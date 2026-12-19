@@ -9,7 +9,7 @@ function countLabel(total: number, shown: number, filtering: boolean): string {
 export function FileCount(props: { total: number; shown: number; filtering: boolean }) {
   if (props.total === 0) return null
   return (
-    <p className="mb-2 text-xs text-zinc-600">
+    <p className="mb-2 text-xs text-zinc-400">
       {countLabel(props.total, props.shown, props.filtering)}
     </p>
   )

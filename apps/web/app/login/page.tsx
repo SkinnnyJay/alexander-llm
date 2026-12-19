@@ -1,6 +1,9 @@
 "use client"
 
+import { MUTED_TEXT } from "@/lib/styles"
 import { useLogin } from "./use-login"
+
+const PASSWORD_FIELD_ID = "password-field"
 
 export default function LoginPage() {
   const { password, setPassword, error, loading, handleSubmit } = useLogin()
@@ -12,14 +15,17 @@ export default function LoginPage() {
         className="w-full max-w-sm space-y-4 rounded-lg border border-zinc-800 bg-zinc-900 p-6"
       >
         <h1 className="text-xl font-semibold text-zinc-100">Compendium</h1>
-        <p className="text-sm text-zinc-400">Enter password to continue.</p>
+        <p className={MUTED_TEXT}>Enter password to continue.</p>
+        <label htmlFor={PASSWORD_FIELD_ID} className="block text-sm text-zinc-300">
+          Password
+        </label>
         <input
+          id={PASSWORD_FIELD_ID}
           type="password"
           autoFocus
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
-          className="w-full rounded border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-zinc-500"
+          className="w-full rounded border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-500"
         />
         {error && <p className="text-sm text-red-400">{error}</p>}
         <button

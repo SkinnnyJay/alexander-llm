@@ -1,9 +1,10 @@
 import { useVaultStore } from "@alexander-llm/store"
 import { useEffect } from "react"
+import { initialSelection, requestedVaultFile } from "@/lib/vault-link"
 
 type TreeJson = { ok: boolean; data?: { paths: string[] }; error?: string }
 
-/** Loads the file list once and keeps the previous selection when it still exists. */
+/** Loads the file list once and opens the file named in the URL, else the previous selection. */
 export function useVaultTree(): void {
   const setPaths = useVaultStore((s) => s.setPaths)
   const setSelected = useVaultStore((s) => s.setSelected)
@@ -23,8 +24,8 @@ export function useVaultTree(): void {
         }
         const list = json.data?.paths ?? []
         setPaths(list)
-        const prev = useVaultStore.getState().selected
-        setSelected(prev && list.includes(prev) ? prev : (list[0] ?? null))
+        const requested = requestedVaultFile(window.location.search)
+        setSelected(initialSelection(list, requested, useVaultStore.getState().selected))
       } catch (e) {
         setError(String(e))
       } finally {

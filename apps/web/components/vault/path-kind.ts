@@ -17,7 +17,7 @@ export const KIND_CLASSES: Record<PathKind, string> = {
   wiki: "bg-emerald-950 text-emerald-400",
   raw: "bg-amber-950 text-amber-400",
   system: "bg-zinc-800 text-zinc-400",
-  other: "bg-zinc-800 text-zinc-500",
+  other: "bg-zinc-800 text-zinc-400",
 }
 
 /** The bucket a path is listed under in the sidebar. */

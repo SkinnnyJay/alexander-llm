@@ -27,9 +27,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <div className="fixed bottom-2 right-2 z-50 rounded bg-yellow-200 px-2 py-0.5 text-xs font-medium text-yellow-900 opacity-70 select-none">
-          {isPublic ? "public" : "local-only"}
-        </div>
+        <header className="flex justify-end bg-zinc-950 px-4 pt-2">
+          <span className="rounded bg-yellow-200 px-2 py-0.5 text-xs font-medium text-yellow-900 select-none">
+            {isPublic ? "public" : "local-only"}
+          </span>
+        </header>
         {children}
       </body>
     </html>

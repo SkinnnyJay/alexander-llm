@@ -129,7 +129,15 @@ th {
   }
 
   html {
-    scroll-padding-top: 7rem;
+    scroll-padding-top: 9rem;
+  }
+
+  .flow text {
+    font-size: 17px;
+  }
+
+  .flow .vault-tag-text {
+    font-size: 15px;
   }
 
   thead {
