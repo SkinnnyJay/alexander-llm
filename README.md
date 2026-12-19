@@ -66,7 +66,7 @@ The vault is in `labwiki/vault` unless you set `VAULT_PATH`.
 ## Links
 
 - [Project page](https://skinnnyjay.github.io/alexander-llm/)
-- Docs: [CLI and configuration](docs/cli.md), [MCP server](docs/mcp.md), [LabWiki](docs/labwiki.md), [Deploy and operations](docs/deploy.md), [Architecture](docs/architecture.md)
+- Docs ([index](docs/README.md)): [CLI and configuration](docs/cli.md), [MCP server](docs/mcp.md), [LabWiki](docs/labwiki.md), [Deploy and operations](docs/deploy.md), [Architecture](docs/architecture.md)
 - [Contributing](CONTRIBUTING.md) and [Code of conduct](CODE_OF_CONDUCT.md)
 - [Security](SECURITY.md)
 - [Changelog](CHANGELOG.md)
