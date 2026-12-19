@@ -32,6 +32,6 @@
   },
   "devDependencies": {
     "react": "^19.2.8",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }
