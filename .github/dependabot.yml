@@ -7,22 +7,21 @@ updates:
     open-pull-requests-limit: 10
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-and-patch:
         update-types: ["minor", "patch"]
-    ignore:
-      # TypeScript 7 is blocked on an upstream gap, not on this repo:
-      #   - next 16.2 requires the TS 6 compiler API, so `build:web` cannot type check
-      # Revisit once it ships support; the repo-side prerequisite is
-      # `"types": ["node"]` in tsconfig.base.json, which TS 7 needs and TS 5 tolerates.
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       github-actions:
         patterns: ["*"]
