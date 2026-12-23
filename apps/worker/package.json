@@ -30,7 +30,7 @@
     "@alexander-llm/processing": "workspace:*",
     "@alexander-llm/vault": "workspace:*",
     "@alexander-llm/workers": "workspace:*",
-    "bullmq": "^5.81.3",
+    "bullmq": "^6.9.0",
     "dotenv": "^17.4.2",
     "tsx": "^4.23.12"
   }
