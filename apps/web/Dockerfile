@@ -62,10 +62,12 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/
 RUN mkdir /data && chown nextjs:nodejs /data
 ENV COMP_DATA_DIR=/data
 
+COPY --chown=nextjs:nodejs scripts/docker-healthcheck.mjs ./healthcheck.mjs
+
 USER nextjs
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD node -e "require('http').get('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+  CMD ["node", "healthcheck.mjs"]
 
 CMD ["node", "apps/web/server.js"]
