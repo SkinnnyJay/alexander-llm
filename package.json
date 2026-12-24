@@ -34,6 +34,7 @@
     "format:check": "biome format . && uvx ruff@0.17.7 format --check .",
     "mcp": "pnpm --filter @alexander-llm/mcp start",
     "run:labwiki-fixture": "docker compose --profile labwiki run --rm labwiki-fixture",
+    "release": "node scripts/release.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:reset": "rm -rf .tmp/*",
