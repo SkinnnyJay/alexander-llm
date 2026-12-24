@@ -34,4 +34,8 @@ Dependencies point inward only. Read [docs/architecture.md](docs/architecture.md
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<scope>): <summary>` in the imperative, under 72 characters. Types: `feat`, `fix`, `chore`, `refactor`, `docs`, `test`, `ci`, `build`, `perf`. Keep each commit to one concern.
 
+## Releasing
+
+Maintainers cut a release with `pnpm release <patch|minor|major>`. It bumps every manifest at the current version, moves the `Unreleased` notes under the new version, and opens a `release/vX.Y.Z` pull request. Squash-merge it, then run `pnpm release --publish` to tag the commit and create the GitHub release. Add `--dry-run` to either step to print what it would do.
+
 Report security problems as described in [SECURITY.md](SECURITY.md), not in public issues.

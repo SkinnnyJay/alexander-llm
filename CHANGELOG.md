@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Vulnerable dependencies resolve to patched releases.
+
+### Changed
+
+- Dependencies are current within their ranges, including BullMQ 6 for the compile worker.
+- The README links the docs index, and the project site names the repository, states maturity and has readable diagram contrast.
+- Dependabot runs monthly and skips major updates.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added
