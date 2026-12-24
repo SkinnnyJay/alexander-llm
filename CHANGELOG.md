@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-24
+
 ### Fixed
 
 - Vulnerable dependencies resolve to patched releases.
@@ -54,5 +56,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rate-limit by a verified session cookie only, so a forged cookie no longer gets its own bucket
 - Honor `rediss://` TLS, usernames and percent-encoded passwords in the Redis URL
 
-[Unreleased]: https://github.com/SkinnnyJay/alexander-llm/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/SkinnnyJay/alexander-llm/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/SkinnnyJay/alexander-llm/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/SkinnnyJay/alexander-llm/releases/tag/v0.1.0

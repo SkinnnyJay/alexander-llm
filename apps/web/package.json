@@ -1,6 +1,6 @@
 {
   "name": "@alexander-llm/web",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Compendium web dashboard",
   "private": true,
   "license": "MIT",

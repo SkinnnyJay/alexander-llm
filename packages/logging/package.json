@@ -1,6 +1,6 @@
 {
   "name": "@alexander-llm/logging",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Structured logging",
   "private": true,
   "license": "MIT",

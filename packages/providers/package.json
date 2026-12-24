@@ -1,6 +1,6 @@
 {
   "name": "@alexander-llm/providers",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "LLM provider adapters",
   "private": true,
   "license": "MIT",
