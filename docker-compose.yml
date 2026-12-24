@@ -1,8 +1,9 @@
 # LabWiki itself calls `docker run` from the CLI/MCP; `labwiki-fixture` only checks that the fixture prints a metric.
-# Postgres credentials below are local development defaults only.
+# Every credential, port and image tag comes from the environment (copy .env.example to .env).
+# Redis and Postgres bind to loopback; set COMP_BIND_HOST=0.0.0.0 to expose them.
 services:
   labwiki-fixture:
-    image: node:24-bookworm
+    image: ${COMP_FIXTURE_IMAGE:-node:24-bookworm}
     working_dir: /work
     volumes:
       - ./fixtures/labwiki-mini-repo:/work:ro
@@ -10,10 +11,10 @@ services:
     command: ["node", "run.mjs"]
 
   redis:
-    image: redis:7-alpine
+    image: ${COMP_REDIS_IMAGE:-redis:7-alpine}
     profiles: ["worker"]
     ports:
-      - "6379:6379"
+      - "${COMP_BIND_HOST:-127.0.0.1}:${COMP_REDIS_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
     healthcheck:
@@ -23,18 +24,19 @@ services:
       retries: 3
 
   postgres:
-    image: postgres:16-alpine
+    image: ${COMP_POSTGRES_IMAGE:-postgres:16-alpine}
     profiles: ["fts"]
     ports:
-      - "5432:5432"
+      - "${COMP_BIND_HOST:-127.0.0.1}:${COMP_POSTGRES_PORT:-5432}:5432"
     environment:
-      POSTGRES_USER: compendium
-      POSTGRES_PASSWORD: compendium
-      POSTGRES_DB: compendium
+      POSTGRES_USER: ${COMP_POSTGRES_USER:-compendium}
+      # No default: the postgres image refuses to initialise without one.
+      POSTGRES_PASSWORD: ${COMP_POSTGRES_PASSWORD:-}
+      POSTGRES_DB: ${COMP_POSTGRES_DB:-compendium}
     volumes:
       - pg-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U compendium"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -62,7 +64,7 @@ services:
           "CMD",
           "node",
           "-e",
-          "require('http').get('http://127.0.0.1:3000/api/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))",
+          "require('http').get('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))",
         ]
       interval: 30s
       timeout: 5s

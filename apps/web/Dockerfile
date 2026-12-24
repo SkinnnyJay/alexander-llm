@@ -1,9 +1,13 @@
 # Multi-stage build for apps/web (Next.js standalone)
 # Usage: docker build -f apps/web/Dockerfile -t compendium-web .
 
-FROM node:24-bookworm AS base
+ARG NODE_VERSION=24
+ARG PNPM_VERSION=10.13.1
+
+FROM node:${NODE_VERSION}-bookworm AS base
+ARG PNPM_VERSION
 # pnpm 11+ rejects this lockfile (it no longer reads the overrides in package.json).
-RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 
 FROM base AS deps
 WORKDIR /app
@@ -34,7 +38,7 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @alexander-llm/web build
 
-FROM node:24-bookworm-slim AS runner
+FROM node:${NODE_VERSION}-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
