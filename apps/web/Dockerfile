@@ -1,9 +1,13 @@
 # Multi-stage build for apps/web (Next.js standalone)
 # Usage: docker build -f apps/web/Dockerfile -t compendium-web .
 
-FROM node:24-bookworm AS base
+ARG NODE_VERSION=24
+ARG PNPM_VERSION=10.13.1
+
+FROM node:${NODE_VERSION}-bookworm AS base
+ARG PNPM_VERSION
 # pnpm 11+ rejects this lockfile (it no longer reads the overrides in package.json).
-RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 
 FROM base AS deps
 WORKDIR /app
@@ -34,7 +38,7 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @alexander-llm/web build
 
-FROM node:24-bookworm-slim AS runner
+FROM node:${NODE_VERSION}-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -58,10 +62,12 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/
 RUN mkdir /data && chown nextjs:nodejs /data
 ENV COMP_DATA_DIR=/data
 
+COPY --chown=nextjs:nodejs scripts/docker-healthcheck.mjs ./healthcheck.mjs
+
 USER nextjs
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD node -e "require('http').get('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+  CMD ["node", "healthcheck.mjs"]
 
 CMD ["node", "apps/web/server.js"]
