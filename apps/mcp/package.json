@@ -1,6 +1,6 @@
 {
   "name": "@alexander-llm/mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Compendium MCP server over stdio",
   "private": true,
   "license": "MIT",

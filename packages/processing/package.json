@@ -1,6 +1,6 @@
 {
   "name": "@alexander-llm/processing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Compilation of raw sources into wiki pages",
   "private": true,
   "license": "MIT",

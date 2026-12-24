@@ -1,6 +1,6 @@
 {
   "name": "alexander-llm",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Compile PDFs, URLs, videos and files into a git-versioned markdown knowledge base",
   "private": true,
   "author": "Jonathan (https://github.com/SkinnnyJay)",
