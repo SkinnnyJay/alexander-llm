@@ -28,10 +28,10 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.126",
-    "@ai-sdk/openai": "^4.0.142",
+    "@ai-sdk/anthropic": "^4.0.129",
+    "@ai-sdk/openai": "^4.0.145",
     "@alexander-llm/config": "workspace:*",
-    "ai": "^7.1.16",
+    "ai": "^7.1.22",
     "zod": "^4.6.6"
   }
 }
